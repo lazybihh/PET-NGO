@@ -1,0 +1,473 @@
+
+/* =========================================
+   FOOTER FOUNDATION
+========================================= */
+
+.footer-root {
+  background: var(--forest);
+  color: var(--white);
+}
+
+.footer-inner {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0 48px;
+}
+
+
+/* =========================================
+   DONATION CALL TO ACTION
+========================================= */
+
+.footer-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(32px, 6vw, 96px);
+  padding: 24px 5%;
+  background: #105036;
+}
+
+.footer-cta h2 {
+  font-family: var(--font-heading);
+  font-size: clamp(28px, 2.4vw, 36px);
+  font-weight: 600;
+  line-height: 1.25;
+  margin: 0 0 4px;
+}
+
+.footer-cta p {
+  color: #d5e4d9;
+  line-height: 1.55;
+  font-size: 18px;
+  margin: 0;
+}
+
+.footer-donate {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: var(--gold);
+  color: var(--forest);
+  padding: 14px 22px;
+  border-radius: 8px;
+  font-size: 17px;
+  font-weight: 700;
+  text-decoration: none;
+  flex-shrink: 0;
+  transition: background 0.2s ease;
+}
+
+.footer-donate:hover {
+  background: #f0cd69;
+}
+
+
+/* =========================================
+   MAIN FOOTER GRID
+========================================= */
+
+.footer-grid {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1.5fr)
+    minmax(0, 1fr)
+    minmax(0, 1fr)
+    minmax(0, 0.8fr)
+    minmax(0, 1.35fr);
+  gap: 28px;
+  padding: 38px 0;
+}
+
+
+/* =========================================
+   FOOTER BRANDING
+========================================= */
+
+.footer-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  margin-bottom: 18px;
+}
+
+.footer-brand img {
+  width: 76px;
+  height: 76px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.footer-brand strong {
+  display: block;
+  font-family: var(--font-heading);
+  font-size: 29px;
+  line-height: 1.25;
+}
+
+.footer-brand small {
+  display: block;
+  color: var(--gold);
+  font-size: 15px;
+  line-height: 1.5;
+  margin-top: 6px;
+}
+
+.footer-about p {
+  max-width: 29ch;
+  color: #d5e4d9;
+  line-height: 1.55;
+  font-size: 17px;
+  margin: 0;
+}
+
+
+/* =========================================
+   SOCIAL MEDIA
+========================================= */
+
+.footer-social {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 8px;
+  color: var(--gold);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.footer-social:hover {
+  text-decoration: underline;
+}
+
+/* =========================================
+   FOOTER NAVIGATION COLUMNS
+========================================= */
+
+.footer-column {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  min-width: 0;
+}
+
+.footer-column h3 {
+  font-family: var(--font-heading);
+  font-size: 23px;
+  margin: 5px 0 8px;
+  color: var(--gold);
+  font-weight: 600;
+}
+
+.footer-column a {
+  color: #d5e4d9;
+  text-decoration: none;
+  font-size: 17px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  transition: color 0.2s ease;
+}
+
+.footer-contact span {
+  color: #d5e4d9;
+  font-size: 17px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.footer-column a:hover {
+  color: var(--gold);
+}
+
+
+/* =========================================
+   CONTACT INFORMATION
+========================================= */
+
+.footer-contact a {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.footer-contact span {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.footer-contact svg {
+  color: var(--gold);
+  flex-shrink: 0;
+  margin-top: 4px;
+}
+
+
+/* =========================================
+   COPYRIGHT AND LEGAL LINKS
+========================================= */
+
+.footer-bottom {
+  border-top: 1px solid rgba(255, 255, 255, 0.19);
+  padding: 20px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  color: #d5e4d9;
+  font-size: 15px;
+}
+
+.footer-bottom p {
+  font-size: 15px;
+  line-height: 1.6;
+  margin: 0;
+}
+
+.footer-legal {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  flex-wrap: wrap;
+}
+
+.footer-legal a {
+  font-size: 15px;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.footer-legal a:hover {
+  color: var(--gold);
+}
+
+.footer-legal button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.31);
+  border-radius: 50%;
+  color: var(--gold);
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease;
+}
+
+.footer-legal button:hover {
+  background: var(--gold);
+  color: var(--forest);
+}
+
+
+/* =========================================
+   SMALL DESKTOP SCREENS
+========================================= */
+
+@media (max-width: 1280px) {
+  .footer-inner {
+    padding: 0 32px;
+  }
+
+  .footer-grid {
+    gap: 22px;
+  }
+
+  .footer-brand strong {
+    font-size: 23px;
+  }
+
+  .footer-column h3 {
+    font-size: 22px;
+  }
+}
+
+
+/* =========================================
+   TABLET SCREENS
+========================================= */
+
+@media (max-width: 1100px) {
+  .footer-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 32px;
+  }
+
+  .footer-bottom {
+    flex-wrap: wrap;
+  }
+
+  .footer-about {
+    grid-column: span 2;
+  }
+}
+
+
+/* =========================================
+   MOBILE SCREENS
+========================================= */
+
+.footer-group button {
+  display: none;
+}
+
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: inherit;
+}
+
+@media (max-width: 650px) {
+  .footer-inner {
+    padding: 0 5%;
+  }
+
+  .footer-cta {
+    flex-direction: column;
+    align-items: stretch;
+    text-align: center;
+    padding: 28px 0;
+    gap: 18px;
+  }
+
+  .footer-cta h2 {
+    margin: 0 0 8px;
+  }
+
+  .footer-cta p,
+  .footer-about p {
+    font-size: 15px;
+    line-height: 1.5;
+    text-wrap: balance;
+  }
+
+  .footer-donate {
+    gap: 10px;
+    padding: 14px;
+  }
+
+  .footer-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding: 24px 0 16px;
+  }
+
+  .footer-about {
+    grid-column: 1;
+    display: grid;
+    justify-items: center;
+    text-align: center;
+    gap: 8px;
+    padding-bottom: 20px;
+  }
+
+  .footer-brand,
+  .footer-social {
+    margin: 0;
+  }
+
+  .footer-brand {
+    gap: 8px;
+  }
+
+  .footer-brand img {
+    width: 60px;
+    height: 60px;
+  }
+
+  .footer-about p {
+    max-width: 34ch;
+  }
+
+  .footer-column {
+    align-items: stretch;
+    gap: 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.19);
+  }
+
+  .footer-column h3 {
+    margin: 0;
+    font-size: 20px;
+  }
+
+  .footer-group h3 span,
+  .footer-links[data-expanded="false"] {
+    display: none;
+  }
+
+  .footer-group button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 54px;
+    padding: 0;
+    background: transparent;
+    border: none;
+    color: inherit;
+    font: inherit;
+  }
+
+  .footer-group button[aria-expanded="true"] svg {
+    transform: rotate(180deg);
+  }
+
+  .footer-links {
+    align-items: stretch;
+    padding-bottom: 10px;
+  }
+
+  .footer-contact h3 {
+    margin: 16px 0 8px;
+  }
+
+  .footer-column a,
+  .footer-contact span,
+  .footer-legal a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .footer-contact svg {
+    margin: 0;
+  }
+
+  .footer-bottom {
+    flex-direction: column-reverse;
+    gap: 8px;
+    padding: 12px 0 20px;
+  }
+
+  .footer-legal {
+    width: 100%;
+    justify-content: center;
+    gap: 0 14px;
+  }
+
+  .footer-legal a {
+    font-size: 13px;
+  }
+
+  .footer-legal button {
+    width: 44px;
+    height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .footer-donate,
+  .footer-social,
+  .footer-column a,
+  .footer-legal a,
+  .footer-legal button {
+    transition: none;
+  }
+}

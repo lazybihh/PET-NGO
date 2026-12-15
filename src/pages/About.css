@@ -1,0 +1,701 @@
+/* KIND PET SOUL — ABOUT PAGE */
+.about-page {
+  --about-forest: #063d28;
+  --about-green: #246344;
+  --about-gold: #e5b83e;
+  --about-ochre: #927018;
+  --about-ivory: #f8f7f0;
+  --about-text: #202020;
+  --about-shadow: 0 10px 30px rgba(6, 61, 40, .10);
+  background: #fff;
+  color: var(--about-text);
+  font-family: var(--font-body, "DM Sans", sans-serif);
+  line-height: 1.65;
+}
+
+.about-page *,
+.about-page *::before,
+.about-page *::after {
+  box-sizing: border-box;
+}
+
+.about-page h1,
+.about-page h2,
+.about-page h3,
+.about-page p {
+  margin: 0;
+}
+
+.about-page h1,
+.about-page h2,
+.about-page h3 {
+  font-family: var(--font-heading, "Libre Baskerville", Georgia, serif);
+  font-weight: 700;
+  color: var(--about-forest);
+  line-height: 1.25;
+}
+
+.about-page h2 {
+  font-size: clamp(28px, 2.7vw, 36px);
+}
+
+.about-page h3 {
+  font-size: clamp(20px, 1.8vw, 23px);
+}
+
+.about-page p {
+  font-size: 19px;
+  line-height: 1.7;
+  color: var(--about-text);
+}
+
+.about-page a {
+  text-decoration: none;
+}
+
+.about-page a:focus-visible {
+  outline: 3px solid #b88915;
+  outline-offset: 4px;
+}
+
+.about-container {
+  width: min(1360px, calc(100% - 80px));
+  margin-inline: auto;
+}
+
+.about-section {
+  padding: 32px 0;
+}
+
+/* Image frames: preserve the complete supplied photograph. */
+.about-image {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #e8ede4;
+}
+
+.about-image-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  padding: 16px;
+  text-align: center;
+  color: var(--about-green);
+  font-size: 14px;
+}
+
+.about-image img {
+  position: static;
+  width: 100%;
+  height: auto;
+  display: block;
+  opacity: 0;
+}
+
+.about-image img.about-image-loaded {
+  opacity: 1;
+}
+
+/* Compact static inner-page hero. Labels only, no full-image tint. */
+.about-hero {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  aspect-ratio: 1920 / 427;
+  background: var(--about-ivory);
+  overflow: hidden;
+}
+
+.about-hero-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  border-radius: 0;
+  background: var(--about-ivory);
+}
+
+.about-hero-content {
+  position: relative;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding-block: 22px;
+  pointer-events: none;
+}
+
+.about-page .about-hero-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: var(--about-ivory);
+  font-size: 22px;
+  box-shadow: 0 2px 12px rgba(6, 61, 40, .12);
+}
+
+.about-location {
+  position: absolute;
+  top: 22px;
+  right: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--about-gold);
+  color: var(--about-forest);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.about-breadcrumb {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--about-forest);
+  color: #fff;
+  border-radius: 999px;
+  padding: 7px 13px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.about-breadcrumb a {
+  color: inherit;
+}
+
+.about-breadcrumb a:hover {
+  text-decoration: underline;
+}
+
+/* Editorial content */
+.about-heading {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.about-heading-center {
+  align-items: center;
+  text-align: center;
+  margin: 0 auto 28px;
+  max-width: 800px;
+}
+
+.about-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--about-ochre);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  line-height: 1.5;
+}
+
+.about-eyebrow::before {
+  content: '';
+  width: 30px;
+  height: 1px;
+  background: var(--about-gold);
+  flex-shrink: 0;
+}
+
+.about-heading-center .about-eyebrow::after {
+  content: '';
+  width: 30px;
+  height: 1px;
+  background: var(--about-gold);
+}
+
+.about-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 480px);
+  align-items: start;
+  gap: 40px;
+}
+
+.about-story,
+.about-values {
+  background: var(--about-ivory);
+}
+
+.about-intro,
+.about-purpose,
+.about-team {
+  background: #fff;
+}
+
+.about-text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 17px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--about-forest);
+  padding: 10px 16px;
+  border-radius: 8px;
+}
+
+.about-text-link:hover {
+  text-decoration: underline;
+}
+
+/* Compact editorial photographs */
+.about-heading h2 em {
+  color: var(--about-ochre);
+  font-style: normal;
+}
+
+.about-story-grid {
+  grid-template-columns: minmax(0, 460px) minmax(0, 1fr);
+}
+
+.about-photo {
+  position: relative;
+  min-width: 0;
+  width: 100%;
+}
+
+.about-photo-intro {
+  padding: 9px 9px 0 0;
+}
+
+.about-photo-intro::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 42%;
+  height: 55%;
+  background: var(--about-gold);
+  border-radius: 16px;
+}
+
+.about-photo .about-image {
+  box-shadow: var(--about-shadow);
+}
+
+.about-photo-label {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: #fff;
+  color: var(--about-forest);
+  border-radius: 999px;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.about-photo-story {
+  border-left: 3px solid var(--about-gold);
+  padding-left: 9px;
+}
+
+/* Mission and vision */
+.about-purpose-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+}
+
+.about-purpose-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+  padding: 28px;
+  background: var(--about-ivory);
+  border: 1px solid #e1e8df;
+  border-radius: 18px;
+  box-shadow: var(--about-shadow);
+}
+
+.about-purpose-card h3 {
+  margin-bottom: 9px;
+}
+
+.about-purpose-card>div {
+  min-width: 0;
+}
+
+.about-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 64px;
+  height: 64px;
+  background: #e8ede4;
+  color: var(--about-forest);
+  border-radius: 14px;
+}
+
+/* Core values — editorial cards */
+.about-values-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.about-value {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 16px;
+  padding: 24px;
+  min-width: 0;
+  background: #fff;
+  border: 1px solid #dfe6dc;
+  border-radius: 16px;
+  text-align: left;
+  box-shadow: 0 6px 22px rgba(6, 61, 40, .06);
+}
+
+.about-value-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.about-value-icon {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  flex-shrink: 0;
+  background: #e8ede4;
+  color: var(--about-forest);
+  border-radius: 12px;
+}
+
+.about-value-number {
+  font-family: var(--font-heading, Georgia, serif);
+  font-size: 25px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--about-ochre);
+}
+
+.about-value-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.about-page .about-value-content h3 {
+  font-size: 22px;
+  margin-bottom: 9px;
+  overflow-wrap: anywhere;
+}
+
+.about-page .about-value-content p {
+  font-size: 18px;
+  line-height: 1.6;
+}
+
+.about-value-accent {
+  display: block;
+  width: 30px;
+  height: 2px;
+  margin-top: 2px;
+  background: var(--about-gold);
+  border-radius: 2px;
+}
+
+/* Team */
+.about-team-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 320px));
+  justify-content: center;
+  gap: 24px;
+}
+
+.about-team-card {
+  overflow: hidden;
+  border-radius: 18px;
+  background: #fff;
+  border: 1px solid #e1e8df;
+  box-shadow: var(--about-shadow);
+}
+
+.about-team-image {
+  border-radius: 0;
+}
+
+.about-team-info {
+  padding: 16px;
+  text-align: center;
+}
+
+.about-team-info p {
+  margin-top: 5px;
+  font-size: 18px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .about-value {
+    transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+  }
+
+  .about-value:hover {
+    transform: translateY(-4px);
+    border-color: #c5d4c4;
+    box-shadow: 0 12px 28px rgba(6, 61, 40, .11);
+  }
+
+  .about-purpose-card,
+  .about-team-card {
+    transition: transform .25s ease, box-shadow .25s ease;
+  }
+
+  .about-purpose-card:hover,
+  .about-team-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 16px 36px rgba(6, 61, 40, .15);
+  }
+}
+
+@media (max-width: 1250px) {
+  .about-split {
+    gap: 32px;
+  }
+
+  .about-purpose-card {
+    padding: 24px;
+  }
+
+  .about-values-grid {
+    gap: 16px;
+  }
+
+  .about-value {
+    padding: 20px;
+  }
+
+  .about-page .about-value-content h3 {
+    font-size: 20px;
+  }
+}
+
+@media (max-width: 900px) {
+  .about-container {
+    width: calc(100% - 48px);
+  }
+
+  .about-section {
+    padding: 32px 0;
+  }
+
+  .about-split {
+    gap: 24px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .about-story-grid .about-heading {
+    order: -1;
+  }
+
+  .about-photo {
+    max-width: 480px;
+    margin-inline: auto;
+  }
+
+  .about-page p {
+    font-size: 18px;
+  }
+
+  .about-purpose-card {
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .about-icon {
+    flex-basis: auto;
+    width: 56px;
+    height: 56px;
+  }
+
+  .about-values-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .about-value {
+    padding: 22px;
+  }
+
+  .about-page .about-value-content h3 {
+    font-size: 22px;
+  }
+
+  .about-team-grid {
+    gap: 14px;
+  }
+
+  .about-team-info {
+    padding: 14px 8px;
+  }
+}
+
+@media (max-width: 600px) {
+  .about-container {
+    width: calc(100% - 32px);
+  }
+
+  .about-section {
+    padding: 32px 0;
+  }
+
+  .about-hero-content {
+    padding-block: 12px;
+  }
+
+  .about-page .about-hero-label {
+    font-size: 17px;
+    padding: 7px 12px;
+  }
+
+  .about-breadcrumb {
+    font-size: 12px;
+  }
+
+  .about-location {
+    top: 12px;
+    font-size: 11px;
+    padding: 7px 9px;
+  }
+
+  .about-team-grid {
+    grid-template-columns: minmax(0, 320px);
+  }
+
+  .about-page h2 {
+    font-size: 28px;
+  }
+
+  .about-page p {
+    font-size: 17px;
+  }
+
+  .about-heading {
+    gap: 11px;
+  }
+
+  .about-heading-center {
+    margin-bottom: 22px;
+  }
+
+  .about-split,
+  .about-purpose-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+
+  .about-story-grid .about-heading {
+    order: -1;
+  }
+
+  .about-purpose-card {
+    padding: 20px;
+  }
+
+  .about-values-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .about-value {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 18px;
+    border-radius: 14px;
+  }
+
+  .about-value-top {
+    flex-shrink: 0;
+  }
+
+  .about-value-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+  }
+
+  .about-value-icon svg {
+    width: 24px;
+    height: 24px;
+  }
+
+  .about-value-number,
+  .about-value-accent {
+    display: none;
+  }
+
+  .about-page .about-value-content h3 {
+    font-size: 20px;
+    margin-bottom: 6px;
+  }
+
+  .about-page .about-value-content p {
+    font-size: 16px;
+    line-height: 1.6;
+  }
+
+  .about-location,
+  .about-breadcrumb {
+    display: none;
+  }
+
+  .about-page .about-hero-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .about-hero-image .about-image-placeholder svg {
+    width: 22px;
+    height: 22px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .about-page *,
+  .about-page *::before,
+  .about-page *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .about-purpose-card:hover,
+  .about-team-card:hover,
+  .about-value:hover {
+    transform: none;
+  }
+}

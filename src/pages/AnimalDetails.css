@@ -1,0 +1,16 @@
+.adoption-details-page {
+  min-height: 360px;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 64px 24px;
+}
+
+.adoption-details-page h1 {
+  color: var(--forest);
+  font-size: clamp(2rem, 4vw, 3rem);
+  margin: 0 0 16px;
+}
+
+.adoption-details-page p {
+  color: var(--green);
+}

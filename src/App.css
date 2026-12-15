@@ -1,0 +1,26 @@
+.app-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-main {
+  flex: 1;
+}
+
+.app-skip {
+  position: fixed;
+  top: -100px;
+  left: 16px;
+  z-index: 100;
+  padding: 12px;
+  background: white;
+}
+
+.app-skip:focus {
+  top: 12px;
+}
+
+.app-not-found {
+  padding: 64px 24px;
+}

@@ -1,0 +1,16 @@
+.gallery-page {
+  min-height: 360px;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 64px 24px;
+}
+
+.gallery-page h1 {
+  color: var(--forest);
+  font-size: clamp(2rem, 4vw, 3rem);
+  margin: 0 0 16px;
+}
+
+.gallery-page p {
+  color: var(--green);
+}
