@@ -68,6 +68,13 @@ const items = [
 export default function Navbar() {
   const [open, setOpen] = useState("");
   const [mobile, setMobile] = useState(false);
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    // two thresholds stop the header flickering as its height changes
+    const onScroll = () => setCompact(was => window.scrollY > (was ? 40 : 160));
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   const brandRef = useRef(null);
   const linksRef = useRef(null);
@@ -230,7 +237,7 @@ export default function Navbar() {
       ===================================== */}
 
       <header
-        className="nav-header"
+        className={compact ? "nav-header nav-compact" : "nav-header"}
         ref={brandRef}
       >
         <div className="nav-brand-row">

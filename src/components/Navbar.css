@@ -1656,3 +1656,8 @@
     animation: none;
   }
 }
+/* Slimmer header after scrolling */
+.nav-header.nav-compact .nav-brand-row { padding-block: 4px; }
+.nav-header.nav-compact .nav-brand img { width: 52px; height: 52px; }
+.nav-header.nav-compact .nav-brand strong { font-size: 26px; }
+.nav-header.nav-compact .nav-brand small, .nav-header.nav-compact .nav-mission { display: none; }
