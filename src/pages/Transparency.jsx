@@ -8,11 +8,11 @@ const sections = [
   ],
   [
     "Responsible contributions",
-    "Contributions should be matched to current welfare needs. Contact the team before donating supplies or arranging assistance. Online payments and receipt procedures will be confirmed before payment collection begins."
+    "Contributions should be matched to current welfare needs. Contact the team before donating supplies or arranging assistance. Online payments are unavailable. Ask the team about receipts before donating."
   ],
   [
     "Records and accountability",
-    "Verified registration information, financial statements and activity reports can be published here when approved for public release. No financial totals, registration credentials or tax benefits are asserted without supporting records."
+    "Contact the team to ask which registration documents, financial statements and activity reports are available. No financial totals, registration credentials or tax benefits are asserted without supporting records."
   ],
   [
     "Respectful communication",
