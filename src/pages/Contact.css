@@ -430,6 +430,51 @@
   .ct-aside {
     position: static;
   }
+
+  .ct-page h1 {
+    font-size: 34px;
+  }
+
+  .ct-page h2 {
+    font-size: 29px;
+  }
+
+  .ct-page h3 {
+    font-size: 22px;
+  }
+
+  .ct-intro p {
+    font-size: 19px;
+  }
+
+  .ct-page p,
+  .ct-lead,
+  .ct-small,
+  .ct-page .ct-urgent,
+  .ct-help-text span,
+  .ct-channels a,
+  .ct-channels strong,
+  .ct-ch-hint,
+  .ct-field label,
+  .ct-page input,
+  .ct-page select,
+  .ct-page textarea {
+    font-size: 17px !important;
+  }
+
+  .ct-eyebrow {
+    font-size: 13px;
+  }
+
+  .ct-button {
+    font-size: 16px;
+  }
+
+  .ct-channels a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
 }
 
 @media (max-width: 600px) {
@@ -437,54 +482,59 @@
     width: calc(100% - 32px);
   }
 
-  .ct-page p {
-    font-size: 19px;
+  .ct-page p,
+  .ct-lead,
+  .ct-small,
+  .ct-page .ct-urgent,
+  .ct-help-text span,
+  .ct-channels a,
+  .ct-channels strong,
+  .ct-ch-hint {
+    font-size: 16px !important;
+  }
+
+  .ct-intro p {
+    font-size: 17px !important;
   }
 
   .ct-page h1 {
-    font-size: 34px;
+    font-size: 29px;
   }
 
   .ct-page h2 {
-    font-size: 28px;
+    font-size: 26px;
   }
 
-  .ct-field label {
-    font-size: 19px;
+  .ct-page h3 {
+    font-size: 20px;
   }
 
-  .ct-section {
-    padding: 40px 0;
+  .ct-eyebrow {
+    font-size: 12px;
   }
 
-  .ct-main {
-    padding-top: 48px;
-  }
-
-  .ct-intro {
-    padding-bottom: 56px;
-  }
-
-  .ct-crumb {
-    margin-bottom: 28px;
-  }
-
-  .ct-channels {
-    grid-template-columns: 1fr;
-  }
-
-  .ct-fields {
-    grid-template-columns: 1fr;
-  }
-
-  .ct-form,
-  .ct-aside {
-    padding: 22px;
+  .ct-field label,
+  .ct-page input,
+  .ct-page select,
+  .ct-page textarea,
+  .ct-field small {
+    font-size: 16px !important;
   }
 
   .ct-button {
     width: 100%;
+    font-size: 15px;
   }
+}
+
+@media (max-width: 375px) {
+  .ct-page h1 { font-size: 26px; }
+  .ct-page h2 { font-size: 23px; }
+  .ct-page h3 { font-size: 19px; }
+  .ct-intro p { font-size: 16px !important; }
+  .ct-page p, .ct-lead, .ct-small, .ct-page .ct-urgent, .ct-help-text span, .ct-ch-hint { font-size: 15px !important; }
+  .ct-eyebrow { font-size: 11px; }
+  .ct-button { font-size: 14px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
