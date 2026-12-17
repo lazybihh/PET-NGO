@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { useEffect } from "react";
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
@@ -23,11 +23,97 @@ import Contact from "./pages/Contact";
 import Transparency from "./pages/Transparency";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
 import Terms from "./pages/Terms";
+import {
+  PanelsTopLeft, HeartHandshake, PawPrint, Users,
+  Images, HandCoins, Inbox, Settings
+} from "lucide-react";
+import AdminLayout from "./pages/admin/AdminLayout";
+import Dashboard from "./pages/admin/Dashboard";
+import Login from "./pages/admin/Login";
+import AdminAbout from "./pages/admin/About";
 import "./App.css";
+
+// Register a module here by adding its Component to the corresponding child.
+// A destination without a Component remains inactive and is not registered as a route.
+const adminGroups = [
+  {
+    title: 'Website',
+    Icon: PanelsTopLeft,
+    children: [
+      { title: 'Home', path: '/admin/home' },
+      { title: 'About Us', path: '/admin/about', Component: AdminAbout }
+    ]
+  },
+  {
+    title: 'Our Work',
+    Icon: HeartHandshake,
+    children: [
+      { title: 'Animal Rescue & Care', path: '/admin/animal-rescue' },
+      { title: 'Animal Feeding', path: '/admin/animal-feeding' },
+      { title: 'Human Welfare', path: '/admin/human-welfare' }
+    ]
+  },
+  {
+    title: 'Adoption',
+    Icon: PawPrint,
+    children: [
+      { title: 'Animal Profiles', path: '/admin/adoption' },
+      { title: 'Adoption Applications', path: '/admin/adoption/applications' }
+    ]
+  },
+  {
+    title: 'Get Involved',
+    Icon: Users,
+    children: [
+      { title: 'Volunteer', path: '/admin/volunteer' },
+      { title: 'Report an Animal', path: '/admin/report-animal' },
+      { title: 'Request Assistance', path: '/admin/request-help' },
+      { title: 'Donate Supplies', path: '/admin/donate-supplies' }
+    ]
+  },
+  {
+    title: 'Media',
+    Icon: Images,
+    children: [
+      { title: 'Activities', path: '/admin/activities' },
+      { title: 'Success Stories', path: '/admin/stories' },
+      { title: 'Gallery', path: '/admin/gallery' }
+    ]
+  },
+  {
+    title: 'Donations',
+    Icon: HandCoins,
+    children: [
+      { title: 'Donation Management', path: '/admin/donations' },
+      { title: 'Donation Page', path: '/admin/donate' }
+    ]
+  },
+  {
+    title: 'Enquiries',
+    Icon: Inbox,
+    children: [
+      { title: 'Contact Enquiries', path: '/admin/contact' }
+    ]
+  },
+  {
+    title: 'Settings',
+    Icon: Settings,
+    children: [
+      { title: 'Site Settings', path: '/admin/settings' },
+      { title: 'Transparency', path: '/admin/transparency' },
+      { title: 'Privacy Policy', path: '/admin/privacy-policy' },
+      { title: 'Terms & Conditions', path: '/admin/terms' },
+      { title: 'Administrators', path: '/admin/administrators' }
+    ]
+  },
+];
+
 
 function AppLayout() {
   const { pathname } = useLocation();
-  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
   return (
     <div className="app-shell">
       <a className="app-skip" href="#main-content">Skip to content</a>
@@ -55,7 +141,13 @@ function AppLayout() {
           <Route path="/transparency" element={<Transparency />} />
           <Route path="/privacy-policy" element={<PrivacyPolicy />} />
           <Route path="/terms" element={<Terms />} />
-          <Route path="*" element={<section className="app-not-found"><h1>Page not found</h1><a href="/">Return home</a></section>} />
+          <Route
+            path="*"
+            element={<section className="app-not-found">
+              <h1>Page not found</h1>
+              <a href="/">Return home</a>
+            </section>}
+          />
         </Routes>
       </main>
       <Footer />
@@ -64,5 +156,28 @@ function AppLayout() {
 }
 
 export default function App() {
-  return <BrowserRouter><AppLayout /></BrowserRouter>;
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/admin">
+          <Route path="login" element={<Login />} />
+          <Route element={<AdminLayout groups={adminGroups} />}>
+            <Route index element={<Dashboard />} />
+            {adminGroups
+              .flatMap(group => group.children)
+              .filter(item => item.Component)
+              .map(({ path, Component }) => (
+                <Route
+                  key={path}
+                  path={path.slice('/admin/'.length)}
+                  element={<Component />}
+                />
+              ))}
+          </Route>
+          <Route path="*" element={<Navigate to="/admin" replace />} />
+        </Route>
+        <Route path="*" element={<AppLayout />} />
+      </Routes>
+    </BrowserRouter>
+  );
 }
