@@ -20,18 +20,26 @@ function PhotoButton({ photo, onClick, onFailure, imageFailed }) {
   );
 }
 
-function PhotoPreview({ photos, initialIndex, onClose, onFailure }) {
+function PhotoPreview({ photos, initialIndex, onClose, onFailure, failedPhotos }) {
   const [index, setIndex] = useState(initialIndex);
   const [failed, setFailed] = useState(false);
   const dialog = useRef(null);
   const touch = useRef(null);
   const photo = photos[index];
-  const multiple = photos.length > 1;
+  const availablePhotos = photos.filter(item => !failedPhotos.has(item.src));
+  const multiple = availablePhotos.length > 1;
 
   function move(delta) {
     if (!multiple) return;
-    setFailed(false);
-    setIndex(i => (i + delta + photos.length) % photos.length);
+    let next = index;
+    for (let count = 0; count < photos.length; count += 1) {
+      next = (next + delta + photos.length) % photos.length;
+      if (!failedPhotos.has(photos[next].src)) {
+        setFailed(false);
+        setIndex(next);
+        return;
+      }
+    }
   }
 
   useEffect(() => {
@@ -86,7 +94,7 @@ function PhotoPreview({ photos, initialIndex, onClose, onFailure }) {
         </div>
         <footer aria-live="polite">
           <span>{failed ? '' : photo.caption || photo.alt}</span>
-          <span>{index + 1} / {photos.length}</span>
+          <span>{failed ? '' : availablePhotos.findIndex(item => item.src === photo.src) + 1} / {availablePhotos.length}</span>
         </footer>
       </div>
     </dialog>
@@ -160,9 +168,10 @@ function StoryArticle({ story }) {
   const main = cover(story);
   const extra = Array.from(story.images || [], p => ({ ...p, sample: story.sample }));
   const photos = [main, ...extra].filter(p => p.src);
+  const imageSlots = new Set(story.imageSlots || []);
 
   function photoButton(photo, group = photos) {
-    const available = group.filter(p => p.src);
+    const available = group.filter(p => p.src && !failedPhotos.has(p.src));
     return (
       <PhotoButton key={photo.src} photo={photo}
         onClick={() => setPreview({ photos: available, initialIndex: available.indexOf(photo) })}
@@ -175,7 +184,7 @@ function StoryArticle({ story }) {
     return (
       <figure key={key}>
         {photoButton(photo)}
-        {photo.src && !failedPhotos.has(photo.src) && photo.caption && photo.caption !== photo.alt &&
+        {photo.src && !failedPhotos.has(photo.src) && photo.caption &&
           <figcaption>{photo.caption}</figcaption>}
       </figure>
     );
@@ -192,7 +201,7 @@ function StoryArticle({ story }) {
 
   return (
     <div className="std-page">
-      {preview && <PhotoPreview {...preview}
+      {preview && <PhotoPreview {...preview} failedPhotos={failedPhotos}
         onFailure={src => setFailedPhotos(previous => new Set(previous).add(src))}
         onClose={() => setPreview(null)} />}
       <div className="std-container">
@@ -215,15 +224,19 @@ function StoryArticle({ story }) {
             {photoButton(main)}
           </div>
           <div className="std-reading">
-            {story.content.map((block, index) => (
-              <section key={block.heading} className={extra[index] ? 'std-pair' : 'std-text'}>
-                <div>
-                  <h2>{block.heading}</h2>
-                  {block.paragraphs.map(text => <p key={text}>{text}</p>)}
-                </div>
-                {extra[index] && storyFigure(extra[index], index)}
-              </section>
-            ))}
+            {story.content.map((block, index) => {
+              const hasImageSlot = imageSlots.has(index);
+              const photo = extra[index] || { src: '' };
+              return (
+                <section key={block.heading} className={hasImageSlot ? 'std-pair' : 'std-text'}>
+                  <div>
+                    <h2>{block.heading}</h2>
+                    {block.paragraphs.map(text => <p key={text}>{text}</p>)}
+                  </div>
+                  {hasImageSlot && storyFigure(photo, index)}
+                </section>
+              );
+            })}
             {remainingPhotos.length > 0 && (
               <div className="std-gallery">{remainingPhotos.map((photo, index) =>
                 storyFigure(photo, story.content.length + index))}</div>
