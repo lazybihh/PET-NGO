@@ -78,7 +78,7 @@ function PhotoViewer({ photos, initial, onClose, trigger }) {
           <button type="button" disabled={photos.length < 2} onClick={() => move(1)} aria-label="Next photograph"><ChevronRight /></button>
         </div>
         <div className="gal-viewer-bottom">
-          <div aria-live="polite"><strong>{photo.title}</strong><span>{photo.category} · Illustrative image</span></div>
+          <div aria-live="polite"><strong>{photo.title}</strong><span>{photo.category}</span></div>
         </div>
       </div>
     </dialog>
@@ -132,7 +132,7 @@ export default function Gallery() {
             {categories.map(c => <button type="button" key={c} aria-pressed={category === c} onClick={() => choose(c)}>{c}</button>)}
           </div>
           <label className="gal-select">Category<select value={category} onChange={e => choose(e.target.value)}>{categories.map(c => <option key={c}>{c}</option>)}</select></label>
-          <p className="gal-note">Illustrative photographs of animal and community welfare. These images are not verified records of Kind Pet Soul activities.</p>
+          <p className="gal-note">These photos illustrate animal and community care. They do not document verified Kind Pet Soul activities.</p>
           <div className="gal-results"><span aria-live="polite">{filtered.length} {filtered.length === 1 ? 'photograph' : 'photographs'} · {category}</span>{(query || category !== categories[0]) && <button type="button" onClick={reset}>Reset filters</button>}</div>
           {!filtered.length && <div className="gal-empty"><Search size={28}/><h3>No matching photographs</h3><p>Try another search or choose a different category.</p><button type="button" onClick={reset}>Show all photographs</button></div>}
           <div className="gal-grid">
