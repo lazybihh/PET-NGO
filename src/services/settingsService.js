@@ -1,15 +1,51 @@
 import { createContext, createElement, useContext, useCallback, useEffect, useRef, useState } from 'react';
+import {
+  AtSign, Facebook, Instagram, Linkedin, Link2, MessageCircle, Pin, Send, Twitter, Youtube,
+} from 'lucide-react';
 import { api, imageUrl } from './api';
 
 // The original static content keeps the public shell usable if the API is offline.
 const defaults = {
   branding: { name: 'Kind Pet Soul', logo: '/images/branding/logo.webp', logoAlt: 'Kind Pet Soul emblem', tagline: 'Every Life Deserves Love' },
   contact: { phone: '+91 72062 02992', email: 'samsuhag143@gmail.com', city: 'Rohtak', state: 'Haryana', country: 'India', postalCode: '124001' },
-  socialLinks: { facebook: 'https://www.facebook.com/kindpetsoul/', instagram: '', youtube: '', linkedin: '' },
+  socialLinks: [{ platform: 'facebook', label: 'Facebook', url: 'https://www.facebook.com/kindpetsoul/', order: 0 }],
   navbar: { missionLabel: 'ONE MISSION. EVERY LIFE.', missionLineOne: 'Compassion for animals.', missionLineTwo: 'Dignity for people.' },
   footer: { description: 'Compassion for animals. Dignity for people. A commitment to kindness in Rohtak and our community.', cta: { eyebrow: 'COMPASSION IN ACTION', heading: 'Kindness begins with you.', description: 'Help create a kinder world for animals and people in need.', buttonText: 'Support Our Mission' } },
   metadata: { title: 'Kind Pet Soul | Animal & Human Welfare', description: 'Discover Kind Pet Soul and its focus on animal welfare, responsible adoption and community care in Rohtak, Haryana.', ogImage: '' },
 };
+
+export const socialPlatformOptions = [
+  { value: 'facebook', label: 'Facebook', Icon: Facebook },
+  { value: 'instagram', label: 'Instagram', Icon: Instagram },
+  { value: 'youtube', label: 'YouTube', Icon: Youtube },
+  { value: 'linkedin', label: 'LinkedIn', Icon: Linkedin },
+  { value: 'x', label: 'X', Icon: Twitter },
+  { value: 'whatsapp', label: 'WhatsApp', Icon: MessageCircle },
+  { value: 'telegram', label: 'Telegram', Icon: Send },
+  { value: 'threads', label: 'Threads', Icon: AtSign },
+  { value: 'pinterest', label: 'Pinterest', Icon: Pin },
+  { value: 'other', label: 'Other', Icon: Link2 },
+];
+
+const socialPlatformMap = new Map(socialPlatformOptions.map(option => [option.value, option]));
+
+export function orderedSocialLinks(links) {
+  return Array.isArray(links)
+    ? links.filter(link => link && typeof link.url === 'string' && link.url.trim())
+      .slice()
+      .sort((a, b) => a.order - b.order)
+    : [];
+}
+
+export function socialPlatformIcon(platform) {
+  return socialPlatformMap.get(platform)?.Icon || Link2;
+}
+
+export function socialPlatformName(link) {
+  return link.platform === 'other'
+    ? link.label
+    : socialPlatformMap.get(link.platform)?.label || link.label;
+}
 
 export const getSettings = signal => api('/settings', { signal, cache: 'no-cache' });
 export const getAdminSettings = signal => api('/admin/settings', { signal, cache: 'no-store' });
