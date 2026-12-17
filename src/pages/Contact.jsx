@@ -81,7 +81,7 @@ function ContactForm() {
             <div className="ct-wide"><Field id="ct-message" label="Your message" error={errors.message} hint={`${values.message.length} / ${limit} characters`}><textarea id="ct-message" name="message" rows={6} maxLength={limit} value={values.message} onChange={set('message')} {...aria('message')}/></Field></div>
         </div>
         <p className="ct-small">We need at least one way to reply: an email or a mobile number.</p>
-        <button className="ct-button" type="submit">Send message <Send size={19}/></button>
+        <button className="ct-button" type="submit">Open email app <Send size={19}/></button>
         {sent && <p className="ct-status" role="status">Your email app should now be open with the message ready to send. If nothing opened, write to us at <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.</p>}
     </form>;
 }
