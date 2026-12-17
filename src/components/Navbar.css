@@ -304,7 +304,7 @@
   color: var(--forest);
   border-radius: 7px;
   font-family: var(--font-body);
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 500;
   line-height: 1.5;
   text-decoration: none;
@@ -842,7 +842,7 @@
   }
 
   .nav-mobile-dropdown-inner a {
-    font-size: 16px;
+    font-size: 17px;
   }
 
   .nav-mobile-contact {
