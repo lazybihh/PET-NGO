@@ -413,6 +413,16 @@
 
 }
 
+@media (max-width: 900px) {
+  .std-hero h1, .std-page h1 { font-size: 34px; }
+  .std-page h2, .std-reading h2, .std-outcome h2 { font-size: 29px; }
+  .std-related h3 { font-size: 22px; }
+  .std-intro p { font-size: 19px; }
+  .std-page p, .std-related p, .std-reading aside p, .std-outcome p { font-size: 17px; }
+  .std-category { font-size: 13px; }
+  .std-share button { font-size: 16px; }
+}
+
 @media (max-width:760px) {
 
   .std-hero, .std-reading {
@@ -465,29 +475,48 @@
     padding-block: 16px 28px;
   }
 
-  .std-page p {
-    font-size: 19px;
+  .std-page p,
+  .std-reading aside p,
+  .std-outcome p {
+    font-size: 16px;
   }
 
-  .std-page h1 {
-    font-size: 34px;
+  .std-page h1,
+  .std-hero h1 {
+    font-size: 29px;
   }
 
   .std-page h2 {
-    font-size: 28px;
+    font-size: 26px;
+  }
+
+  .std-related h3 {
+    font-size: 20px;
   }
 
   .std-intro p {
-    font-size: 19px;
+    font-size: 17px;
   }
 
   .std-reading h2,
   .std-outcome h2 {
-    font-size: 28px;
+    font-size: 26px;
   }
 
   .std-related p {
-    font-size: 19px;
+    font-size: 16px;
+  }
+
+  .std-category {
+    font-size: 12px;
+  }
+
+  .std-share button {
+    font-size: 15px;
+  }
+
+  .std-page figcaption {
+    font-size: 14px;
   }
 
   .std-viewer {
@@ -527,9 +556,39 @@
 .std-stage button:last-child { right: 0; }
 .std-viewer footer { font-size: 18px; font-weight: 500; line-height: 1.4; }
 @media (max-width: 600px) {
-  .std-stage { padding-inline: 0; }
-  .std-stage button { width: 44px; height: 44px; background: #183b2aee; }
+  .std-stage {
+    padding-inline: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: minmax(0, 1fr) auto;
+    justify-items: center;
+    gap: 10px;
+  }
+  .std-stage img, .std-stage > span, .std-stage > p {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    max-height: calc(92dvh - 220px);
+  }
+  .std-stage button {
+    position: static;
+    transform: none;
+    grid-row: 2;
+    width: 44px;
+    height: 44px;
+    background: #183b2aee;
+  }
   .std-viewer footer { font-size: 16px; }
+}
+
+@media (max-width: 375px) {
+  .std-page h1, .std-hero h1 { font-size: 26px; }
+  .std-page h2, .std-reading h2, .std-outcome h2 { font-size: 23px; }
+  .std-related h3 { font-size: 19px; }
+  .std-intro p { font-size: 16px; }
+  .std-page p, .std-related p, .std-reading aside p, .std-outcome p { font-size: 15px; }
+  .std-category { font-size: 11px; }
+  .std-share button { font-size: 14px; }
+  .std-page figcaption { font-size: 13px; }
 }
 
 .std-view-label svg { width: 14px; height: 14px; flex: 0 0 14px; }
