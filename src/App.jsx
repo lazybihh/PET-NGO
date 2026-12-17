@@ -32,6 +32,9 @@ import Dashboard from "./pages/admin/Dashboard";
 import Login from "./pages/admin/Login";
 import AdminAbout from "./pages/admin/About";
 import SiteSettings from "./pages/admin/SiteSettings";
+import AdminHumanWelfare from "./pages/admin/HumanWelfare";
+import AdminAnimalFeeding from "./pages/admin/AnimalFeeding";
+import AdminAnimalRescue from "./pages/admin/AnimalRescue";
 import { SettingsProvider, useSettings, usePageMetadata } from "./services/settingsService";
 import "./App.css";
 
@@ -50,9 +53,9 @@ const adminGroups = [
     title: 'Our Work',
     Icon: HeartHandshake,
     children: [
-      { title: 'Animal Rescue & Care', path: '/admin/animal-rescue' },
-      { title: 'Animal Feeding', path: '/admin/animal-feeding' },
-      { title: 'Human Welfare', path: '/admin/human-welfare' }
+      { title: 'Animal Rescue & Care', path: '/admin/animal-rescue', Component: AdminAnimalRescue },
+      { title: 'Animal Feeding', path: '/admin/animal-feeding', Component: AdminAnimalFeeding },
+      { title: 'Human Welfare', path: '/admin/human-welfare', Component: AdminHumanWelfare }
     ]
   },
   {
@@ -114,7 +117,7 @@ const adminGroups = [
 function AppLayout() {
   const { pathname } = useLocation();
   const { settings } = useSettings();
-  usePageMetadata(pathname.replace(/\/$/, '').toLowerCase() === '/about' ? null : settings.metadata);
+  usePageMetadata(['/about', '/animal-rescue', '/animal-feeding', '/human-welfare'].includes(pathname.replace(/\/$/, '').toLowerCase()) ? null : settings.metadata);
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [pathname]);
