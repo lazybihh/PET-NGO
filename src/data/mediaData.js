@@ -27,7 +27,8 @@ const examples = [
       src: '/images/home/activity-1.jpg',
       alt: 'Volunteers washing a dog outdoors',
       caption: 'Volunteers helping with animal care'
-    }]
+    }],
+    additionalPhotoSlots: 1
   },
   {
     slug: 'animal-rescue-care',
@@ -200,6 +201,7 @@ const storyExamples = [
     summary: "What happens between a rescue call and the next visit to the vet? A few lines in a care notebook can connect the two.",
     coverImage: "/images/home/animal-rescue.jpg",
     coverAlt: "A veterinary caregiver examines a dog",
+    imageSlots: [0, 1],
     images: [],
     content: [
       {
@@ -229,6 +231,7 @@ const storyExamples = [
     coverImage: "/images/adoption-2.jpg",
     coverAlt: "A ginger and white cat looking into the camera",
     portrait: true,
+    imageSlots: [0, 1],
     images: [
       {
         src: "/images/adoption-2-2.jpg",
@@ -268,6 +271,7 @@ const storyExamples = [
     summary: "A meal ready to eat and a bag of ingredients serve different needs. A private conversation can help a volunteer understand which would be welcome.",
     coverImage: "/images/home/human-welfare.jpg",
     coverAlt: "A volunteer offers a meal to an older man",
+    imageSlots: [0, 1],
     images: [],
     content: [
       {
@@ -296,7 +300,8 @@ const storyExamples = [
     summary: "A feeding round starts well before the bowls come out. Behind it are people checking supplies, arranging lifts and covering shifts.",
     coverImage: "/images/volunteer-intro.jpg",
     coverAlt: "Volunteers caring for dogs outdoors",
-    images: [{ src: '' }, { src: '' }],
+    imageSlots: [0, 1],
+    images: [],
     content: [
       {
         heading: "The work before a round",
@@ -325,6 +330,7 @@ const storyExamples = [
     coverImage: "/images/adoption-3.jpg",
     coverAlt: "A black and tan dog outdoors",
     portrait: true,
+    imageSlots: [0],
     images: [
       {
         src: "/images/adoption-3-2.jpg",
@@ -360,6 +366,7 @@ const storyExamples = [
     coverImage: "/images/adoption-4.jpg",
     coverAlt: "A white and brown dog facing the camera",
     portrait: true,
+    imageSlots: [0],
     images: [
       {
         src: "/images/adoption-4-2.jpg",
@@ -394,6 +401,7 @@ const storyExamples = [
     summary: "A donated blanket has a journey of its own. Its size, condition and even the way it is packed can determine whether someone can use it.",
     coverImage: "/images/donate-supplies-intro.jpg",
     coverAlt: "Volunteers sort supplies at a collection point",
+    imageSlots: [0, 1],
     images: [],
     content: [
       {
