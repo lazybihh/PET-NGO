@@ -120,8 +120,8 @@ h4 {
 
 p {
   font-family: var(--font-body);
-  font-size: var(--text-body);
-  line-height: 1.75;
+  font-size: 22px;
+  line-height: 1.7;
 }
 
 small {
@@ -146,17 +146,17 @@ button {
 
 input {
   font-family: var(--font-body);
-  font-size: 16px;
+  font-size: 19px;
 }
 
 textarea {
   font-family: var(--font-body);
-  font-size: 16px;
+  font-size: 19px;
 }
 
 select {
   font-family: var(--font-body);
-  font-size: 16px;
+  font-size: 19px;
 }
 
 
@@ -191,5 +191,10 @@ select {
     --text-body: 1.0625rem;
     --text-button: 1rem;
     --text-small: 0.875rem;
+  }
+
+  p {
+    font-size: 19px;
+    line-height: 1.7;
   }
 }
