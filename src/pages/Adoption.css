@@ -230,7 +230,15 @@
   .adp-container {
   width:calc(100% - 48px)
 }
-
+.adp-page h1 { font-size:34px }
+.adp-page h2 { font-size:29px }
+.adp-page h3, .adp-card-top h3, .adp-steps h3 { font-size:22px }
+.adp-intro p { font-size:19px }
+.adp-page p, .adp-faq summary, .adp-faq details p { font-size:17px }
+.adp-card-body p, .adp-steps p { font-size:17px }
+.adp-page label, .adp-page input:not([type=checkbox]), .adp-page select, .adp-page textarea { font-size:17px }
+.adp-eyebrow { font-size:13px }
+.adp-button { font-size:16px }
 }
 @media(max-width:600px) {
   .adp-container {
@@ -260,19 +268,28 @@
   padding:40px 0
 }
 .adp-page h1 {
-  font-size:34px
+  font-size:29px
 }
 .adp-page h2 {
-  font-size:28px
+  font-size:26px
 }
-.adp-page h3 {
-  font-size:22px
+.adp-page h3, .adp-card-top h3, .adp-steps h3 {
+  font-size:20px
 }
-.adp-page label {
-  font-size:19px
+.adp-page label, .adp-page input:not([type=checkbox]), .adp-page select, .adp-page textarea {
+  font-size:16px
 }
-.adp-page p {
-  font-size:19px
+.adp-intro p {
+  font-size:17px
+}
+.adp-page p, .adp-demo, .adp-note {
+  font-size:16px!important
+}
+.adp-eyebrow {
+  font-size:12px
+}
+.adp-button {
+  font-size:15px
 }
 
 }
@@ -333,11 +350,12 @@
   display:flex;
   align-items:center;
   gap:8px;
+  min-height:44px;
   background:none;
   border:0;
   color:#246344;
   font-weight:600;
-  padding:5px 0
+  padding:8px 4px
 }
 .adp-advanced {
   grid-template-columns:repeat(2,minmax(0,1fr));
@@ -363,13 +381,16 @@
 .adp-card:hover {
   transform:translateY(-4px)
 }
+.adp-photo {
+  background:#e8ede4
+}
 .adp-photo img {
   display:block;
   width:100%;
-  aspect-ratio:4/3;
+  aspect-ratio:1/1;
   height:auto;
-  object-fit:cover;
-  object-position:center 30%
+  object-fit:contain;
+  object-position:center
 }
 .adp-card-body {
   padding:16px 18px 18px
@@ -546,7 +567,22 @@
 
 }
 
-.adp-active{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.adp-active button{border:1px solid #b9c9bc;border-radius:8px;padding:8px 12px;background:#e8ede4;color:#063D28}.adp-card{display:flex;flex-direction:column}.adp-card-body{flex:1;display:flex;flex-direction:column}.adp-card-link{margin-top:auto}.adp-status{font-size:17px}
+@media(max-width:480px) {
+  .adp-filter-grid:not(.adp-advanced) {
+    grid-template-columns:1fr
+  }
+}
+@media(max-width:375px) {
+  .adp-page h1 { font-size:26px }
+  .adp-page h2 { font-size:23px }
+  .adp-page h3, .adp-card-top h3, .adp-steps h3 { font-size:19px }
+  .adp-intro p { font-size:16px }
+  .adp-page p, .adp-card-body p, .adp-steps p, .adp-faq summary, .adp-faq details p { font-size:15px!important }
+  .adp-eyebrow { font-size:11px }
+  .adp-button { font-size:14px }
+}
+
+.adp-active{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.adp-active button{min-height:44px;border:1px solid #b9c9bc;border-radius:8px;padding:8px 12px;background:#e8ede4;color:#063D28}.adp-card{display:flex;flex-direction:column}.adp-card-body{flex:1;display:flex;flex-direction:column}.adp-card-link{margin-top:auto}.adp-status{font-size:17px}
 
 .adp-page input:not([type=checkbox]), .adp-page select, .adp-page textarea {
   box-sizing:border-box;
@@ -560,4 +596,4 @@
 .adp-reset{border:1px solid #b9c9bc!important;border-radius:8px;padding:8px 14px!important;background:#fff!important}
 .adp-reset:hover{background:#e8ede4!important}
 .adp-count{scroll-margin-top:150px}
-@media(max-width:600px){.adp-filter-actions{flex-wrap:wrap}.adp-card-body p,.adp-steps p,.adp-faq summary,.adp-faq details p{font-size:19px}}
+@media(max-width:600px){.adp-filter-actions{flex-wrap:wrap}.adp-card-body p,.adp-steps p,.adp-faq summary,.adp-faq details p{font-size:16px}}
