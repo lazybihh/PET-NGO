@@ -76,7 +76,7 @@ export default function DonateSupplies() {
     <p>Useful essentials can bring comfort to animals and people. Choose the supplies you would like to contribute and tell us how we can coordinate a handover.</p>
     <p>Thoughtfully chosen, clean and usable donations are easier to distribute. Please confirm current needs and handover arrangements with the team before bringing supplies.</p><a className="supplies-button" href="#supplies-form">Contribute supplies <ArrowUpRight size={18} /></a>
     </div>
-    <div className="supplies-photo">{!imageReady && <div className="supplies-placeholder"><ImageIcon size={36} /><span>Illustrative photograph</span></div>}{!imageFailed && <img src="/images/donate-supplies/intro.jpg" alt="Illustrative scene of donated essentials" hidden={!imageReady} onLoad={() => setImageReady(true)} onError={() => setImageFailed(true)} />}</div>
+    <div className="supplies-photo">{!imageReady && <div className="supplies-placeholder"><ImageIcon size={36} />{imageFailed && <span>Photograph unavailable</span>}</div>}{!imageFailed && <img src="/images/donate-supplies/intro.jpg" alt="Donated supplies ready for distribution" hidden={!imageReady} onLoad={() => setImageReady(true)} onError={() => setImageFailed(true)} />}</div>
     </div>
     </section>
     <section className="supplies-section supplies-ivory" id="supplies-form">
@@ -87,8 +87,8 @@ export default function DonateSupplies() {
           setError("");
         }} onSubmit={handleSubmit}>
     <span className="supplies-eyebrow">YOUR DETAILS</span>
-    <h2>Register your contribution</h2>
-    <p>All fields are required unless marked optional. This preview does not send information.</p>
+    <h2>Plan your contribution</h2>
+    <p>All fields are required unless marked optional. This form cannot send contributions. Contact the team to arrange a handover.</p>
     <div className="supplies-choice"><label>Supply type<select value={supply} onChange={e => {
                 setSupply(e.target.value);
                 setNotice(false);
@@ -114,14 +114,14 @@ export default function DonateSupplies() {
     </label>
     </div>
     <label className="supplies-consent"><input type="checkbox" required /> I confirm that the information is accurate and agree to be contacted about this request.</label>
-    <button className="supplies-button" type="submit">Register contribution <ArrowUpRight size={18} />
-    </button>{error && <p role="alert" className="supplies-notice">{error}</p>}{notice && <p role="status" className="supplies-notice">Form validated locally. Nothing has been sent because the submission service is not connected yet.</p>}</form>
+    <button className="supplies-button" type="submit">Review contribution <ArrowUpRight size={18} />
+    </button>{error && <p role="alert" className="supplies-notice">{error}</p>}{notice && <p role="status" className="supplies-notice">Nothing was sent. Contact the team to arrange a handover.</p>}</form>
     <aside className="supplies-sidebar"><ShieldCheck size={34} />
     <h3>Give responsibly</h3><p>Offer clean, usable supplies and sealed, unexpired food. Avoid damaged items and unsolicited medicines.</p><hr /><h3>Arrange your handover</h3><p>Tell us your preferred method. Please wait for confirmation before travelling or arranging transport.</p><hr />
-    <h3>What happens next?</h3>
+    <h3>After you contact the team</h3>
     <ol>
     <li>Choose supplies</li>
-    <li>Register items</li>
+    <li>Discuss items</li>
     <li>Confirmation</li>
     <li>Handover</li>
     </ol>
