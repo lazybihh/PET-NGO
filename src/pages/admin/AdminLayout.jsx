@@ -1,3 +1,4 @@
+import { useSettings } from '../../services/settingsService';
 import { useEffect, useRef, useState } from 'react';
 import { matchPath, Navigate, Outlet, useLocation } from 'react-router-dom';
 import AdminSidebar from './AdminSidebar';
@@ -84,6 +85,7 @@ export default function AdminLayout({ groups }) {
 }
 
 function AdminWorkspace({ groups, admin, onLogout, signingOut, authError }) {
+  const { settings } = useSettings();
   const { pathname } = useLocation();
   const activeItem = groups.flatMap(group => group.children.map(item => ({ ...item, group: group.title })))
     .filter(item => item.Component && matchPath({ path: item.path, end: false }, pathname))
@@ -196,7 +198,7 @@ function AdminWorkspace({ groups, admin, onLogout, signingOut, authError }) {
           <Outlet />
         </main>
         <footer className="adm-layout-footer">
-          <span>Kind Pet Soul · Administration</span>
+          <span>{settings.branding.name} · Administration</span>
         </footer>
       </div>
     </div>
