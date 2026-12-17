@@ -52,7 +52,7 @@ export default function Volunteer() {
     <p>Give your time and skills to support animals and people. Whether you enjoy organising supplies, spreading awareness or supporting community initiatives, there are many meaningful ways to contribute.</p>
     <p>Volunteering is about showing up with patience, respect and a willingness to learn. You can offer practical help or contribute behind the scenes, depending on your skills and the opportunities available.</p><a className="vol-button" href="#vol-form">Become a volunteer <ArrowUpRight size={18} /></a>
     </div>
-    <div className="vol-photo">{!imageReady && <div className="vol-placeholder"><ImageIcon size={36} /><span>Illustrative photograph</span></div>}{!imageFailed && <img src="/images/volunteer/intro.jpg" alt="Illustrative scene of community volunteers" hidden={!imageReady} onLoad={() => setImageReady(true)} onError={() => setImageFailed(true)} />}</div>
+    <div className="vol-photo">{!imageReady && <div className="vol-placeholder"><ImageIcon size={36} />{imageFailed && <span>Photograph unavailable</span>}</div>}{!imageFailed && <img src="/images/volunteer/intro.jpg" alt="Community volunteers working together" hidden={!imageReady} onLoad={() => setImageReady(true)} onError={() => setImageFailed(true)} />}</div>
     </div>
     </section>
     <section className="vol-section vol-ivory" id="vol-form">
@@ -64,7 +64,7 @@ export default function Volunteer() {
         }} onSubmit={handleSubmit}>
     <span className="vol-eyebrow">YOUR DETAILS</span>
     <h2>Join our team</h2>
-    <p>All fields are required unless marked optional. This preview does not send information.</p>
+    <p>All fields are required unless marked optional. This form cannot send applications. Contact the team to volunteer.</p>
     <fieldset className="vol-choice"><legend>Volunteering interests</legend>
       <details className="vol-dropdown" id="vol-choices" onKeyDown={e => {
               if (e.key === 'Escape') {
@@ -106,11 +106,11 @@ export default function Volunteer() {
     </label>
     </div>
     <label className="vol-consent"><input type="checkbox" required /> I confirm that the information is accurate and agree to be contacted about this request.</label>
-    <button className="vol-button" type="submit">Submit application <ArrowUpRight size={18} />
-    </button>{error && <p role="alert" className="vol-notice">{error}</p>}{notice && <p role="status" className="vol-notice">Form validated locally. Nothing has been sent because the submission service is not connected yet.</p>}</form>
+    <button className="vol-button" type="submit">Review application <ArrowUpRight size={18} />
+    </button>{error && <p role="alert" className="vol-notice">{error}</p>}{notice && <p role="status" className="vol-notice">Nothing was sent. Contact the team to volunteer.</p>}</form>
     <aside className="vol-sidebar"><ShieldCheck size={34} />
     <h3>Before you apply</h3>
-    <p>Respect every life. Follow team guidance and participate only in suitable, supervised activities. Applicants under 18 require guardian consent and approved age-appropriate roles.</p><hr /><h3>What happens next?</h3><ol><li>Application review</li><li>Discussion of suitable roles</li><li>Orientation and supervised participation</li></ol>
+    <p>Respect every life. Follow team guidance and participate only in suitable, supervised activities. Applicants under 18 require guardian consent and approved age-appropriate roles.</p><hr /><h3>After you contact the team</h3><ol><li>Application review</li><li>Discussion of suitable roles</li><li>Orientation and supervised participation</li></ol>
     </aside>
     </div>
     </section>
