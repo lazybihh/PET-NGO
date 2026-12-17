@@ -4,7 +4,7 @@ import './PrivacyPolicy.css';
 const sections = [
   [
     "Scope",
-    "This notice describes the intended handling of information submitted through the Kind Pet Soul website. The final notice must reflect the services and systems actually deployed."
+    "This notice explains how the website handles enquiries and how Kind Pet Soul intends to use information you share."
   ],
   [
     "Information you choose to share",
@@ -12,19 +12,19 @@ const sections = [
   ],
   [
     "Why information may be used",
-    "Information supplied through these forms is intended to help the team respond to enquiries, assess requests, coordinate welfare activities and communicate about contributions or volunteering."
+    "The contact form opens your email app. You choose whether to send the message. Other forms check entries on your device without sending them to the team. Information you share directly can help the team respond to enquiries and coordinate support."
   ],
   [
     "Payments and external services",
-    "Online payment processing is not yet enabled in this frontend. Before launch, this notice will need to identify any payment, hosting, messaging or analytics providers and explain their handling of information. External websites have their own privacy notices."
+    "Online payments are unavailable. Details of any hosting, messaging, analytics or payment providers and their data practices are still under review. External websites have their own privacy notices."
   ],
   [
     "Cookies and browser storage",
-    "The final website notice will identify any cookies or browser storage used by the deployed website, their purposes and available controls. No claim is made here that tracking is absent."
+    "The use of cookies, browser storage and tracking, including their purposes and available controls, is still under review."
   ],
   [
     "Sharing, security and retention",
-    "Access, sharing, security measures and retention periods must be confirmed before live collection begins. The intended approach is to limit information to what is necessary for the relevant welfare purpose."
+    "Who can access information, how it is shared and protected, and how long it is kept are still under review. The intended approach is to limit information to what is necessary for the relevant welfare purpose."
   ],
   [
     "Children and photographs",
@@ -32,11 +32,11 @@ const sections = [
   ],
   [
     "Your choices and requests",
-    "You may contact the team about access, correction, withdrawal of consent where applicable, or deletion of information. Requests will need to be handled in accordance with applicable law and the final operating procedures."
+    "You may contact the team about access, correction, withdrawal of consent where applicable, or deletion of information. Applicable law governs these requests."
   ],
   [
     "Contact and updates",
-    "For questions or requests, contact Kind Pet Soul in Rohtak, Haryana at samsuhag143@gmail.com or +91 72062 02992. This draft will be updated before live data collection begins."
+    "For questions or requests, contact Kind Pet Soul in Rohtak, Haryana at samsuhag143@gmail.com or +91 72062 02992."
   ]
 ];
 
@@ -52,7 +52,7 @@ export default function PrivacyPolicy() {
           <span className="privacy-rule" aria-hidden="true" />
         </div>
       </header>
-      <div className="privacy-wrap privacy-notice"><strong>Pre-launch draft</strong><p>For review before public launch and live data collection or payments.</p></div>
+      <div className="privacy-wrap privacy-notice"><strong>Privacy notice under review</strong><p>This draft has not yet been approved.</p></div>
       <div className="privacy-wrap privacy-layout">
         <div className="privacy-content">
           {sections.map(([heading, body], index) => <section key={heading} id={`privacy-section-${index+1}`} className="privacy-section"><span className="privacy-eyebrow">{String(index+1).padStart(2,'0')}</span><h2>{heading}</h2><p>{body}</p></section>)}
