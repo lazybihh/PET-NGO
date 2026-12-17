@@ -355,3 +355,28 @@
     width: 100%;
   }
 }
+
+/* Keep the save action visible while scrolling long editor sections. */
+.adm-about .adm-about-savebar {
+  position: sticky;
+  bottom: 12px;
+  z-index: 4;
+  box-shadow: 0 4px 18px rgb(6 61 40 / 10%);
+}
+
+@container adm-workspace (max-width: 480px) {
+  .adm-about .adm-about-savebar {
+    bottom: 0;
+    padding: 12px;
+    gap: 10px;
+  }
+  .adm-about .adm-about-save-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .adm-about .adm-about-save-actions > button {
+    min-width: 0;
+    padding: 10px 8px;
+    font-size: 15px;
+  }
+}
