@@ -1,3 +1,4 @@
+import { useSettings, contactDetails, usePageMetadata } from '../services/settingsService';
 
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -30,41 +31,6 @@ const valueIcons = {
   responsibility: ShieldCheck,
   community: Users,
 };
-
-// Restore page metadata when navigating away, so it never leaks to other routes.
-function useAboutMetadata(metadata) {
-  useEffect(() => {
-    if (!metadata) return;
-    const previousTitle = document.title;
-    const changes = [];
-    function setMeta(attribute, name, value) {
-      let element = document.head.querySelector(`meta[${attribute}="${name}"]`);
-      const existing = Boolean(element);
-      if (!element) {
-        element = document.createElement('meta');
-        element.setAttribute(attribute, name);
-        document.head.appendChild(element);
-      }
-      changes.push({ element, existing, previous: element.getAttribute('content') });
-      element.setAttribute('content', value);
-    }
-    document.title = metadata.title;
-    setMeta('name', 'description', metadata.description);
-    setMeta('property', 'og:title', metadata.title);
-    setMeta('property', 'og:description', metadata.description);
-    if (metadata.ogImage) {
-      setMeta('property', 'og:image', new URL(imageUrl(metadata.ogImage), window.location.origin).href);
-    }
-    return () => {
-      document.title = previousTitle;
-      changes.forEach(({ element, existing, previous }) => {
-        if (!existing) element.remove();
-        else if (previous === null) element.removeAttribute('content');
-        else element.setAttribute('content', previous);
-      });
-    };
-  }, [metadata]);
-}
 
 /* =========================================
    IMAGE COMPONENT
@@ -121,6 +87,8 @@ function AboutImage({
 ========================================= */
 
 export default function About() {
+  const { settings } = useSettings();
+  const contact = contactDetails(settings.contact);
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -135,7 +103,7 @@ export default function About() {
     return () => controller.abort();
   }, [attempt]);
 
-  useAboutMetadata(data?.metadata);
+  usePageMetadata(data?.metadata ? { ...settings.metadata, ...data.metadata, ogImage: data.metadata.ogImage || settings.metadata.ogImage } : settings.metadata);
 
   if (!data) {
     return (
@@ -190,7 +158,7 @@ export default function About() {
 
           <span className="about-location">
             <MapPin size={15} aria-hidden="true" />
-            Rohtak, Haryana
+            {contact.location}
           </span>
 
           <nav
