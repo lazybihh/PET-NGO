@@ -1,3 +1,4 @@
+import { useSettings, contactDetails } from '../services/settingsService';
 import { useEffect, useState, useLayoutEffect, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Maximize2, X, ArrowUpRight, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Image as ImageIcon, MapPin, Search } from 'lucide-react';
@@ -146,6 +147,8 @@ const activityDate = item => Date.parse(item.eventDate || item.publishedAt);
 const canSort = new Set(visibleActivities.map(activityDate).filter(Number.isFinite)).size > 1;
 
 export default function Activities() {
+  const { settings } = useSettings();
+  const contact = contactDetails(settings.contact);
   const { photoButton, viewer } = useGallery();
   const heading = useRef(null);
   const reposition = useRef(false);
@@ -224,7 +227,7 @@ export default function Activities() {
           <Link to="/">Home</Link><ChevronRight size={16} /> Activities
         </nav>
         <h1>Compassion in action</h1>
-        <p>{visibleActivities.every(item => item.sample) ? 'These examples and photos show how neighbours can help in Rohtak. They do not document Kind Pet Soul events.' : 'Explore how neighbours and volunteers can support animals and families in Rohtak.'}</p>
+        <p>{visibleActivities.every(item => item.sample) ? `These examples and photos show how neighbours can help in ${contact.city}. They do not document ${settings.branding.name} events.` : `Explore how neighbours and volunteers can support animals and families in ${contact.city}.`}</p>
       </header>
       {featured && (
         <section className="act-feature-section">
