@@ -1,7 +1,9 @@
-import { useSettings, contactDetails } from '../services/settingsService';
-import { useState } from 'react';
+import {
+  useSettings, contactDetails, orderedSocialLinks, socialPlatformIcon, socialPlatformName,
+} from '../services/settingsService';
+import { createElement, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Phone, Mail, MapPin, Facebook, Instagram, Youtube, Linkedin, ArrowUpRight, PawPrint, HeartHandshake, Users, Heart, Send } from 'lucide-react';
+import { Phone, Mail, MapPin, ArrowUpRight, PawPrint, HeartHandshake, Users, Heart, Send } from 'lucide-react';
 import './Contact.css';
 
 const topics = ['General enquiry', 'Adoption', 'Volunteering', 'Donations and supplies', 'Request help', 'Partnerships and media', 'Something else'];
@@ -78,11 +80,24 @@ function ContactForm({ email }) {
 export default function Contact() {
   const { settings } = useSettings();
   const contact = contactDetails(settings.contact);
+  const socialChannels = orderedSocialLinks(settings.socialLinks).map(link => {
+    const label = socialPlatformName(link);
+    return {
+      Icon: socialPlatformIcon(link.platform),
+      label,
+      value: link.platform === 'facebook'
+        ? link.url.replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, '')
+        : label,
+      href: link.url,
+      hint: 'Updates, stories and appeals',
+      external: true,
+    };
+  });
   const channels = [
     { Icon: Phone, label: 'Call us', value: contact.phone, href: contact.phoneLink, hint: 'Best for urgent animal matters' },
     { Icon: Mail, label: 'Email us', value: contact.email, href: contact.emailLink, hint: 'For enquiries and partnerships' },
     { Icon: MapPin, label: 'Our base', value: contact.address, hint: 'Visits by prior arrangement' },
-    ...[['facebook', Facebook, 'Facebook'], ['instagram', Instagram, 'Instagram'], ['youtube', Youtube, 'YouTube'], ['linkedin', Linkedin, 'LinkedIn']].filter(([key]) => settings.socialLinks[key]).map(([key, Icon, label]) => ({ Icon, label, value: key === 'facebook' ? settings.socialLinks[key].replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, '') : label, href: settings.socialLinks[key], hint: 'Updates, stories and appeals', external: true })),
+    ...socialChannels,
   ];
     return <div className="ct-page">
         <section className="ct-intro">
@@ -98,7 +113,7 @@ export default function Contact() {
             <div className="ct-container">
                 <ul className="ct-channels">
                     {channels.map(({ Icon, label, value, href, hint, external }) => <li key={label}>
-                        <span className="ct-icon"><Icon size={26}/></span>
+                        <span className="ct-icon">{createElement(Icon, { size: 26 })}</span>
                         <span className="ct-ch-label">{label}</span>
                         {href ? <a href={href} {...(external ? { target: '_blank', rel: 'noreferrer' } : {})}>{value}</a> : <strong>{value}</strong>}
                         <span className="ct-ch-hint">{hint}</span>
