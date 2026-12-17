@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Image as ImageIcon, ShieldCheck, Plus } from 'lucide-react';
+import { ArrowUpRight, ChevronDown, Image as ImageIcon, ShieldCheck } from 'lucide-react';
 import './DonateSupplies.css';
 const categories = ["Animal food", "Feeding bowls", "Bedding", "Clean blankets", "Cleaning supplies", "Other animal essentials"];
 export default function DonateSupplies() {
@@ -128,17 +128,17 @@ export default function DonateSupplies() {
     </aside>
     </div>
     </section>
-    <section className="supplies-section supplies-ivory">
+    <section className="supplies-section supplies-faq-section">
     <div className="supplies-container supplies-faq">
-    <span className="supplies-eyebrow">GOOD TO KNOW</span>
-    <h2>Frequently asked questions</h2>
+    <span className="supplies-eyebrow">Helpful information</span>
+    <h2>Frequently asked questions.</h2>
     <details>
-    <summary>Can I donate used items?<Plus size={18} />
+    <summary>Can I donate used items?<ChevronDown size={21} aria-hidden="true" />
     </summary>
     <p>Clean, usable items may be considered. Confirm suitability with the team.</p>
     </details>
     <details>
-    <summary>Is pickup available?<Plus size={18} />
+    <summary>Is pickup available?<ChevronDown size={21} aria-hidden="true" />
     </summary>
     <p>You can request pickup, but arrangements must be confirmed.</p>
     </details>
