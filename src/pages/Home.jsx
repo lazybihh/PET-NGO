@@ -596,6 +596,12 @@ export default function Home() {
             </p>
           )}
 
+          {adoptionList.some((p) => p.sample) && (
+            <p className="home-adoption-disclosure">
+              Preview only: these are sample profiles, not live adoptions.
+            </p>
+          )}
+
           <div className="home-adoption-grid">
             {adoptionList.map((p) => (
               <article
@@ -608,25 +614,19 @@ export default function Home() {
                   <h3>{p.name}</h3>
 
                   {p.meta && (
-                    <span className="home-adoption-meta">
+                    <p className="home-adoption-meta">
                       {p.meta}
-                    </span>
+                    </p>
                   )}
 
-                  <p>{p.trait}</p>
-
-                  {p.sample && (
-                    <span className="home-adoption-meta">
-                      Illustrative profile
-                    </span>
-                  )}
+                  <p className="home-adoption-summary">{p.trait}</p>
 
                   <Link
                     className="home-text-link"
                     to={p.to}
                   >
                     Meet {p.name}
-                    <ArrowUpRight size={16} />
+                    <ArrowUpRight size={20} />
                   </Link>
                 </div>
               </article>
