@@ -48,19 +48,37 @@
 .report-container { width:calc(100% - 48px); }
 .report-intro, .report-form-layout { grid-template-columns:1fr; gap:24px; }
 .report-photo { justify-self:start; }
+.report-page h2 { font-size:29px; }
+.report-page h3 { font-size:22px; }
+.report-intro p { font-size:19px; }
+.report-page p, .report-sidebar p, .report-fields label, .report-fields input, .report-fields select, .report-fields textarea, .report-form label, .report-form legend, .report-form input:not([type=checkbox]):not([type=radio]), .report-form select, .report-form textarea, .report-form summary { font-size:17px; }
+.report-eyebrow { font-size:13px; }
+.report-button { font-size:16px; }
 }
 @media(max-width:600px) {
 .report-container { width:calc(100% - 32px); }
 .report-crumb { display:none; }
 .report-fields { grid-template-columns:1fr; }
 .report-form, .report-sidebar { padding:20px; }
-.report-page p { font-size:19px; }
-.report-page h2 { font-size:28px; }
-.report-page h3 { font-size:22px; }
-.report-form .report-fields label, .report-form legend { font-size:19px; }
-.report-form .report-consent { font-size:19px; }
-.report-button { width:100%; }
+.report-page p, .report-sidebar p { font-size:16px; }
+.report-intro p { font-size:17px; }
+.report-page h2 { font-size:26px; }
+.report-page h3 { font-size:20px; }
+.report-eyebrow { font-size:12px; }
+.report-form .report-fields label, .report-form legend, .report-form label { font-size:16px; }
+.report-form input:not([type=checkbox]):not([type=radio]), .report-form select, .report-form textarea, .report-form summary { font-size:16px; }
+.report-form input::placeholder, .report-form textarea::placeholder { font-size:16px; }
+.report-form .report-consent, .report-notice, .report-group { font-size:16px!important; }
+.report-button { width:100%; font-size:15px; }
 .report-photo { max-width:100%; box-shadow:4px 4px 0 var(--gold); }
+}
+@media(max-width:375px) {
+.report-page h2 { font-size:23px; }
+.report-page h3 { font-size:19px; }
+.report-intro p { font-size:16px; }
+.report-page p, .report-sidebar p { font-size:15px; }
+.report-eyebrow { font-size:11px; }
+.report-button { font-size:14px; }
 }
 .report-intro { grid-template-columns:1.5fr 1fr; }
 @media(max-width:900px) {
@@ -79,7 +97,7 @@
 .report-group { border-bottom:1px solid #dce5da; padding:14px 0 10px; color:var(--o)!important; font-size:19px!important; }
 .report-preview { display:flex; flex-wrap:wrap; align-items:center; gap:12px; }
 .report-preview img { width:100px; height:80px; object-fit:contain; }
-.report-preview button { background:white; border:1px solid #bdcbbd; border-radius:6px; padding:6px 12px; }
+.report-preview button { background:white; border:1px solid #bdcbbd; border-radius:6px; min-height:44px; padding:8px 14px; }
 @media(max-width:900px) {
 .report-intro { grid-template-columns:1fr }
 }
@@ -118,3 +136,31 @@
 @media (min-width:901px) { .report-sidebar { position:sticky; top:132px; } }
 @media (max-width:900px) { .report-sidebar { position:static; } }
 @media (prefers-reduced-motion:reduce) { .report-form select::picker-icon { transition:none; } }
+@media(max-width:900px) {
+.report-page h2 { font-size:29px; }
+.report-page h3 { font-size:22px; }
+.report-intro p { font-size:19px; }
+.report-page p, .report-sidebar p, .report-fields label, .report-fields input, .report-fields select, .report-fields textarea, .report-form label, .report-form legend, .report-form input:not([type=checkbox]):not([type=radio]), .report-form select, .report-form textarea, .report-form summary { font-size:17px; }
+.report-eyebrow { font-size:13px; }
+.report-button { font-size:16px; }
+}
+@media(max-width:600px) {
+.report-page p, .report-sidebar p { font-size:16px; }
+.report-intro p { font-size:17px; }
+.report-page h2 { font-size:26px; }
+.report-page h3 { font-size:20px; }
+.report-eyebrow { font-size:12px; }
+.report-form .report-fields label, .report-form legend, .report-form label { font-size:16px; }
+.report-form input:not([type=checkbox]):not([type=radio]), .report-form select, .report-form textarea, .report-form summary { font-size:16px; }
+.report-form input::placeholder, .report-form textarea::placeholder { font-size:16px; }
+.report-form .report-consent, .report-notice, .report-group { font-size:16px!important; }
+.report-button { width:100%; font-size:15px; }
+}
+@media(max-width:375px) {
+.report-page h2 { font-size:23px; }
+.report-page h3 { font-size:19px; }
+.report-intro p { font-size:16px; }
+.report-page p, .report-sidebar p { font-size:15px; }
+.report-eyebrow { font-size:11px; }
+.report-button { font-size:14px; }
+}
