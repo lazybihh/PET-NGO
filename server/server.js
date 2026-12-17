@@ -4,6 +4,8 @@ import cors from 'cors';
 import multer from 'multer';
 import { connectDB } from './config/db.js';
 import { initializeOwner } from './models/Admin.js';
+import { initializeSettings } from './models/SiteSettings.js';
+import settingsRoutes, { serveSettingsImage } from './routes/settingsRoutes.js';
 import { initializeAbout } from './models/About.js';
 import { requireTrustedOrigin } from './middleware/auth.js';
 import authRoutes from './routes/authRoutes.js';
@@ -17,16 +19,18 @@ app.use((req, res, next) => {
 });
 app.use(cors({ origin: process.env.CLIENT_ORIGIN, credentials: true, methods: ['GET', 'POST', 'PUT', 'OPTIONS'] }));
 app.get('/uploads/about/:filename', servePublicAboutImage);
+app.get('/uploads/settings/:filename', serveSettingsImage);
 app.use('/api', requireTrustedOrigin, express.json({ limit: '128kb' }));
 app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
 app.use('/api/auth', authRoutes);
 app.use('/api', aboutRoutes);
+app.use('/api', settingsRoutes);
 app.use('/api', (req, res) => res.status(404).json({ message: 'Endpoint not found.' }));
 app.use((error, req, res, next) => {
   if (res.headersSent) return next(error);
   if (error instanceof multer.MulterError) return res.status(400).json({ message: 'Upload limit exceeded or invalid upload fields (5 MB per image).' });
   if (['ValidationError', 'CastError', 'StrictModeError'].includes(error.name)) {
-    return res.status(400).json({ message: 'Invalid content. Check required fields, text lengths, team details and value order.' });
+    return res.status(400).json({ message: 'Invalid content. Check required fields, text lengths, URLs and contact details.' });
   }
   if (error.status === 400 || error.status === 413) return res.status(error.status).json({ message: error.status === 413 ? 'Request too large.' : error.message });
   console.error(error);
@@ -43,6 +47,7 @@ try {
   await connectDB();
   await initializeOwner();
   await initializeAbout();
+  await initializeSettings();
   app.listen(Number(process.env.PORT || 5000), () => console.log(`Kind Pet Soul API listening on port ${process.env.PORT || 5000}`));
 } catch (error) {
   console.error('Startup failed:', error.message);
