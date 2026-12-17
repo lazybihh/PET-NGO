@@ -31,6 +31,8 @@ import AdminLayout from "./pages/admin/AdminLayout";
 import Dashboard from "./pages/admin/Dashboard";
 import Login from "./pages/admin/Login";
 import AdminAbout from "./pages/admin/About";
+import SiteSettings from "./pages/admin/SiteSettings";
+import { SettingsProvider, useSettings, usePageMetadata } from "./services/settingsService";
 import "./App.css";
 
 // Register a module here by adding its Component to the corresponding child.
@@ -99,7 +101,7 @@ const adminGroups = [
     title: 'Settings',
     Icon: Settings,
     children: [
-      { title: 'Site Settings', path: '/admin/settings' },
+      { title: 'Site Settings', path: '/admin/settings', Component: SiteSettings },
       { title: 'Transparency', path: '/admin/transparency' },
       { title: 'Privacy Policy', path: '/admin/privacy-policy' },
       { title: 'Terms & Conditions', path: '/admin/terms' },
@@ -111,6 +113,8 @@ const adminGroups = [
 
 function AppLayout() {
   const { pathname } = useLocation();
+  const { settings } = useSettings();
+  usePageMetadata(pathname.replace(/\/$/, '').toLowerCase() === '/about' ? null : settings.metadata);
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [pathname]);
@@ -155,9 +159,33 @@ function AppLayout() {
   );
 }
 
+function AdminIndexGuard() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    if (!/^\/admin(?:\/|$)/i.test(pathname)) return;
+    let robots = document.querySelector('meta[name="robots"]');
+    const previous = robots?.getAttribute('content');
+    const created = !robots;
+    if (!robots) {
+      robots = document.createElement('meta');
+      robots.name = 'robots';
+      document.head.appendChild(robots);
+    }
+    robots.content = 'noindex, nofollow';
+    return () => {
+      if (created) robots.remove();
+      else if (previous == null) robots.removeAttribute('content');
+      else robots.content = previous;
+    };
+  }, [pathname]);
+  return null;
+}
+
 export default function App() {
   return (
-    <BrowserRouter>
+    <SettingsProvider>
+      <BrowserRouter>
+      <AdminIndexGuard />
       <Routes>
         <Route path="/admin">
           <Route path="login" element={<Login />} />
@@ -179,5 +207,6 @@ export default function App() {
         <Route path="*" element={<AppLayout />} />
       </Routes>
     </BrowserRouter>
+    </SettingsProvider>
   );
 }
