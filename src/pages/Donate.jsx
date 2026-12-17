@@ -70,7 +70,7 @@ export default function Donate() {
       <section className="don-section don-container don-layout" aria-label="Donation information and form">
         <form className="don-form" ref={formRef} onSubmit={submit} noValidate>
           <div className="don-form-heading"><h2>Make a contribution</h2><span>One-time donation</span></div>
-          <div className="don-preview"><Info size={21} /><p>Online payments are not enabled yet. This form is a preview; no information or money is sent.</p></div>
+          <div className="don-preview"><Info size={21} /><p>Online payments are unavailable. You can review your contribution here. No information or money is sent.</p></div>
           <fieldset>
             <legend><span>01</span> Your contribution</legend>
             <label className="don-label">Select an amount</label>
@@ -92,7 +92,7 @@ export default function Donate() {
           </fieldset>
           <div className="don-total"><span>Donation total</span><strong>{money(total)}</strong></div>
           <button className="don-submit" type="submit">Review contribution <ArrowRight size={21} /></button>
-          {review && <div className="don-preview don-review" ref={noticeRef} tabIndex={-1} role="status"><Info size={21}/><p>Your preview is ready. No payment has been initiated. Contact our team for verified donation arrangements.</p></div>}
+          {review && <div className="don-preview don-review" ref={noticeRef} tabIndex={-1} role="status"><Info size={21}/><p>No payment has been made. Contact our team for verified donation arrangements.</p></div>}
         </form>
         <aside className="don-sidebar">
           <div className="don-side-card"><span className="don-eyebrow">Where kindness goes</span><h2>Your support in action.</h2><p>Help sustain care and assistance across our welfare initiatives.</p>
