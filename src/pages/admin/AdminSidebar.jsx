@@ -1,3 +1,5 @@
+import { useSettings } from '../../services/settingsService';
+import { imageUrl } from '../../services/api';
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { LayoutDashboard, PawPrint, ChevronDown, X, LogOut, LockKeyhole } from 'lucide-react';
@@ -17,7 +19,9 @@ export default function AdminSidebar({
   const [open, setOpen] = useState({});
   const { key: locationKey } = useLocation();
   const [closedActiveKey, setClosedActiveKey] = useState(null);
-  const [logoFailed, setLogoFailed] = useState(false);
+  const { settings } = useSettings();
+  const logo = imageUrl(settings.branding.logo) || '/images/branding/logo.webp';
+  const [failedLogo, setFailedLogo] = useState('');
   function toggleGroup(title) {
     if (collapsed) {
       onExpand?.();
@@ -34,13 +38,13 @@ export default function AdminSidebar({
       aria-label="Administration sidebar"
     >
       <div className="adm-side-brand">
-        {logoFailed
+        {failedLogo === logo
           ? <div className="adm-side-brand-fallback" aria-hidden="true">
             <PawPrint size={26} />
           </div>
-          : <img src="/images/branding/logo.webp" alt="" onError={() => setLogoFailed(true)} />}
+          : <img src={logo} alt="" onError={() => setFailedLogo(logo)} />}
         {!collapsed && <div>
-          <strong>Kind Pet Soul</strong>
+          <strong>{settings.branding.name}</strong>
           <span>ADMINISTRATION</span>
         </div>}
         {mobile && <button
