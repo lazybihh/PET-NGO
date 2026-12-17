@@ -86,19 +86,90 @@ export default function AnimalRescue() {
     </header>
     <section className="rescue-hero">
       <div className="rescue-wrap">
-
         <div className="rescue-hero-grid">
-          <div className="rescue-hero-copy"><div className="rescue-eyebrow"><PawPrint size={19} /> Animal Rescue &amp; Care</div><h1>Every life deserves a second chance.</h1><div className="rescue-gold-rule" /><p>Compassion begins with noticing an animal in need. We believe vulnerable animals deserve protection, appropriate care and the opportunity to recover in comfort.</p><Link className="rescue-primary" to="/report-animal">Report an animal <ArrowUpRight size={20} /></Link></div>
-          <figure className="rescue-hero-figure">{photo(0, true)}<figcaption><PawPrint size={17} /> Every life matters. <span>Representative imagery</span></figcaption></figure>
+          <div className="rescue-hero-copy">
+            <div className="rescue-eyebrow"><PawPrint size={19} aria-hidden="true" /> Animal Rescue &amp; Care</div>
+            <h1>Every life deserves <span>a second chance.</span></h1>
+            <div className="rescue-gold-rule" aria-hidden="true" />
+            <p>Compassion begins with noticing an animal in need. We believe vulnerable animals deserve protection, appropriate care and the opportunity to recover in comfort.</p>
+            <Link className="rescue-primary" to="/report-animal">Report an animal <ArrowUpRight size={20} aria-hidden="true" /></Link>
+          </div>
+          <figure className="rescue-hero-figure">
+            {photo(0, true)}
+            <figcaption><PawPrint size={17} aria-hidden="true" /> Every life matters. <span>Representative imagery</span></figcaption>
+          </figure>
         </div>
-        <div className="rescue-assistance"><span className="rescue-assistance-icon"><PhoneCall size={27} /></span><div><h2>Found an animal in need?</h2><p>Keep a safe distance and contact the team to discuss available assistance.</p></div><a href="tel:+917206202992">+91 72062 02992 <ArrowUpRight size={18} /></a></div>
+        <div className="rescue-assistance">
+          <span className="rescue-assistance-icon"><PhoneCall size={27} aria-hidden="true" /></span>
+          <div><h2>Found an animal in need?</h2><p>Keep a safe distance and contact the team to discuss available assistance.</p></div>
+          <a href="tel:+917206202992"><span>+91 72062 02992</span><ArrowUpRight size={18} aria-hidden="true" /></a>
+        </div>
       </div>
     </section>
-    <section className="rescue-section rescue-wrap"><div className="rescue-section-head"><div><div className="rescue-eyebrow">01 / Our approach</div><h2>Care beyond the rescue.</h2></div><p>Animal welfare involves more than responding to immediate distress. Each stage of care deserves attention, patience and respect.</p></div><div className="rescue-programmes">{programmes.map((item, i) => <article key={item.title}>{photo(i + 1)}<div className="rescue-programme-heading"><item.icon size={25} /><span>0{i + 1}</span></div><h3>{item.title}</h3><p>{item.text}</p></article>)}</div></section>
-    <section className="rescue-journey"><div className="rescue-wrap"><div className="rescue-eyebrow">02 / The care journey</div><h2>Small steps. Meaningful change.</h2><p className="rescue-journey-intro">A responsible approach to animal welfare, from the first report to ongoing care.</p><ol className="rescue-steps">{steps.map((step, i) => <li key={step.title}><div className="rescue-step-top"><span className="rescue-step-icon"><step.icon size={28} /></span><span>0{i + 1}</span></div><h3>{step.title}</h3><p>{step.text}</p></li>)}</ol></div></section>
-    <section className="rescue-section rescue-wrap rescue-awareness"><figure>{photo(4)}<figcaption>Community awareness</figcaption></figure><div><div className="rescue-eyebrow">03 / Awareness</div><h2>Compassion begins with noticing.</h2><p>Animals cannot always communicate when something is wrong. Paying attention to their surroundings and behaviour can help us recognise when trained assistance may be needed.</p><ul>{['Visible illness, injury or unusual distress', 'Animals abandoned or in unsafe surroundings', 'A situation requiring professional welfare assistance'].map(text => <li key={text}><ShieldCheck size={22} />{text}</li>)}</ul><p>Observe from a safe distance, avoid handling the animal and share relevant information with a qualified responder.</p><Link className="rescue-text-link" to="/report-animal">Learn how to report an animal <ArrowUpRight size={18} /></Link></div></section>
-    <section className="rescue-support"><div className="rescue-wrap"><div className="rescue-section-head"><div><div className="rescue-eyebrow">04 / Get involved</div><h2>Small acts, meaningful help.</h2></div><p>There are different ways to contribute to a more compassionate community.</p></div><div className="rescue-ways">{ways.map(way => <article key={way.title}><way.icon size={32} /><h3>{way.title}</h3><p>{way.text}</p><Link className="rescue-text-link" to={way.link}>{way.action} <ArrowUpRight size={18} /></Link></article>)}</div></div></section>
-    {stories.length > 0 && <section className="rescue-section rescue-wrap"><div className="rescue-section-head"><div><div className="rescue-eyebrow">05 / Stories of care</div><h2>Explore the recovery journey.</h2></div><Link className="rescue-text-link" to="/stories">All success stories <ArrowUpRight size={18} /></Link></div><div className="rescue-stories">{stories.map((story, i) => <article key={story.slug}>{photo(photos.length + i)}<div><span className="rescue-story-meta">{story.sample ? 'Example recovery journey' : story.category}</span><h3><Link to={`/stories/${story.slug}`}>{story.title}</Link></h3><p>{story.summary}</p><Link className="rescue-text-link" to={`/stories/${story.slug}`}>Read story <ArrowUpRight size={17} /></Link></div></article>)}</div></section>}
+
+    <section className="rescue-section rescue-wrap rescue-approach">
+      <div className="rescue-section-head">
+        <div><div className="rescue-eyebrow">01 / Our approach</div><h2>Care beyond the rescue.</h2></div>
+        <p>Animal welfare involves more than responding to immediate distress. Each stage of care deserves attention, patience and respect.</p>
+      </div>
+      <div className="rescue-programmes">
+        {programmes.map((item, i) => <article key={item.title}>
+          {photo(i + 1)}
+          <div className="rescue-programme-body">
+            <div className="rescue-programme-heading"><span className="rescue-programme-icon"><item.icon size={25} aria-hidden="true" /></span><span className="rescue-programme-number" aria-hidden="true">0{i + 1}</span></div>
+            <h3>{item.title}</h3><p>{item.text}</p>
+            <span className="rescue-programme-rule" aria-hidden="true" />
+          </div>
+        </article>)}
+      </div>
+    </section>
+
+    <section className="rescue-journey">
+      <div className="rescue-wrap">
+        <div className="rescue-section-head rescue-journey-head">
+          <div><div className="rescue-eyebrow">02 / The care journey</div><h2>Small steps. Meaningful change.</h2></div>
+          <p className="rescue-journey-intro">A responsible approach to animal welfare, from the first report to ongoing care.</p>
+        </div>
+        <ol className="rescue-steps">{steps.map((step, i) => <li key={step.title}>
+          <div className="rescue-step-top"><span className="rescue-step-icon"><step.icon size={28} aria-hidden="true" /></span><span className="rescue-step-number" aria-hidden="true">0{i + 1}</span></div>
+          <h3>{step.title}</h3><p>{step.text}</p>
+        </li>)}</ol>
+      </div>
+    </section>
+
+    <section className="rescue-section rescue-wrap rescue-awareness">
+      <figure className="rescue-awareness-figure">
+        {photo(4)}
+        <figcaption><span className="rescue-awareness-caption-icon"><PawPrint size={23} aria-hidden="true" /></span><span>Community awareness</span><span className="rescue-caption-index" aria-hidden="true">03 /</span></figcaption>
+      </figure>
+      <div className="rescue-awareness-copy">
+        <div className="rescue-eyebrow">03 / Awareness</div>
+        <h2>Compassion begins with <span>noticing.</span></h2>
+        <p>Animals cannot always communicate when something is wrong. Paying attention to their surroundings and behaviour can help us recognise when trained assistance may be needed.</p>
+        <ul>{['Visible illness, injury or unusual distress', 'Animals abandoned or in unsafe surroundings', 'A situation requiring professional welfare assistance'].map((text, i) => <li key={text}><span className="rescue-awareness-number" aria-hidden="true">0{i + 1}</span><span>{text}</span><ShieldCheck size={22} aria-hidden="true" /></li>)}</ul>
+        <div className="rescue-safety"><ShieldCheck size={25} aria-hidden="true" /><p>Observe from a safe distance, avoid handling the animal and share relevant information with a qualified responder.</p></div>
+        <Link className="rescue-primary rescue-awareness-action" to="/report-animal">Learn how to report an animal <ArrowUpRight size={20} aria-hidden="true" /></Link>
+      </div>
+    </section>
+
+    <section className="rescue-support">
+      <div className="rescue-wrap rescue-support-grid">
+        <div className="rescue-support-copy"><div className="rescue-eyebrow">04 / Get involved</div><h2>Small acts, meaningful help.</h2><div className="rescue-gold-rule" aria-hidden="true" /><p>There are different ways to contribute to a more compassionate community.</p><PawPrint className="rescue-support-mark" size={112} strokeWidth={0.8} aria-hidden="true" /></div>
+        <div className="rescue-ways">{ways.map(way => <Link className="rescue-way" key={way.title} to={way.link}>
+          <span className="rescue-way-icon"><way.icon size={28} aria-hidden="true" /></span>
+          <div className="rescue-way-copy"><h3>{way.title}</h3><p>{way.text}</p><span className="rescue-way-action">{way.action}</span></div>
+          <span className="rescue-way-arrow"><ArrowUpRight size={22} aria-hidden="true" /></span>
+        </Link>)}</div>
+      </div>
+    </section>
+
+    {stories.length > 0 && <section className="rescue-section rescue-wrap rescue-story-section">
+      <div className="rescue-section-head"><div><div className="rescue-eyebrow">05 / Stories of care</div><h2>Explore the recovery journey.</h2></div><Link className="rescue-outline" to="/stories">All success stories <ArrowUpRight size={18} aria-hidden="true" /></Link></div>
+      <div className="rescue-stories">{stories.map((story, i) => <article key={story.slug}>
+        {photo(photos.length + i)}
+        <div className="rescue-story-copy"><span className="rescue-story-meta">{story.sample ? 'Example recovery journey' : story.category}</span><h3><Link to={`/stories/${story.slug}`}>{story.title}</Link></h3><p>{story.summary}</p><Link className="rescue-outline" to={`/stories/${story.slug}`}>Read story <ArrowUpRight size={17} aria-hidden="true" /></Link></div>
+      </article>)}</div>
+    </section>}
     <section className="rescue-faq"><div className="rescue-wrap rescue-faq-grid"><div><div className="rescue-eyebrow">Helpful information</div><h2>Frequently asked questions.</h2></div><div>{faqs.map(([question, answer]) => <details key={question}><summary>{question}<ChevronDown size={21} aria-hidden="true" /></summary><p>{answer}</p></details>)}</div></div></section>
     {preview !== null && <RescueViewer initial={preview} trigger={trigger.current} onClose={() => setPreview(null)} />}
   </div>;
