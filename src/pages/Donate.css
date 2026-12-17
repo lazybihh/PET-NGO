@@ -240,6 +240,18 @@
     appearance: base-select;
   }
 
+  .don-field select {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .don-field select::picker-icon {
+    color: #927018;
+    flex-shrink: 0;
+  }
+
   .don-field select::picker(select) {
     border: 1px solid #cbd8ca;
     border-radius: 8px;
@@ -542,6 +554,44 @@
   .don-amounts {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
+
+  .don-page h1 {
+    font-size: 34px;
+  }
+
+  .don-page h2 {
+    font-size: 29px;
+  }
+
+  .don-page h3,
+  .don-cause h3 {
+    font-size: 22px;
+  }
+
+  .don-intro p {
+    font-size: 19px;
+  }
+
+  .don-page p,
+  .don-preview,
+  .don-other p,
+  .don-faq summary,
+  .don-faq details p {
+    font-size: 17px;
+  }
+
+  .don-eyebrow {
+    font-size: 13px;
+  }
+
+  .don-field input,
+  .don-field select,
+  .don-label,
+  .don-field label,
+  .don-check,
+  .don-field small {
+    font-size: 17px;
+  }
 }
 
 @media (max-width: 600px) {
@@ -569,33 +619,47 @@
   }
 
   .don-page {
-    font-size: 18px;
+    font-size: 16px;
   }
 
   .don-page h1 {
-    font-size: 34px;
+    font-size: 29px;
   }
 
   .don-page h2 {
-    font-size: 28px;
+    font-size: 26px;
   }
 
   .don-page h3,
   .don-cause h3 {
-    font-size: 22px;
+    font-size: 20px;
+  }
+
+  .don-eyebrow {
+    font-size: 12px;
   }
 
   .don-label,
-  .don-field label {
-    font-size: 19px;
+  .don-field label,
+  .don-check,
+  .don-field small,
+  .don-error {
+    font-size: 16px;
   }
 
-  .don-check {
-    font-size: 19px;
+  .don-field input,
+  .don-field select {
+    font-size: 16px;
   }
 
   .don-intro p {
-    font-size: 19px;
+    font-size: 17px;
+  }
+
+  .don-page p,
+  .don-preview,
+  .don-other p {
+    font-size: 16px;
   }
 
   .don-other {
@@ -604,7 +668,43 @@
 
   .don-faq summary,
   .don-faq details p {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 375px) {
+  .don-page h1 {
+    font-size: 26px;
+  }
+
+  .don-page h2 {
+    font-size: 23px;
+  }
+
+  .don-page h3,
+  .don-cause h3 {
     font-size: 19px;
+  }
+
+  .don-intro p {
+    font-size: 16px;
+  }
+
+  .don-page p,
+  .don-preview,
+  .don-other p,
+  .don-faq summary,
+  .don-faq details p {
+    font-size: 15px;
+  }
+
+  .don-eyebrow {
+    font-size: 11px;
+  }
+
+  .don-amounts button {
+    font-size: 18px;
+    min-height: 52px;
   }
 }
 
