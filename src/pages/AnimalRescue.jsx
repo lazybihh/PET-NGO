@@ -28,7 +28,7 @@ const ways = [
   { icon: Heart, title: 'Support animal care', text: 'Learn about contributing towards the organisation’s welfare mission.', link: '/donate', action: 'Explore donations' },
 ];
 const faqs = [
-  ['How can I report an animal in need?', 'Use the Report an Animal page or contact the team directly. Share clear information so the team can consider appropriate assistance.'],
+  ['How can I report an animal in need?', 'Contact the team directly. The online form cannot send reports. Share clear information so the team can consider appropriate assistance.'],
   ['What information should I provide?', 'Include the location, nearby landmarks and a brief description of the animal’s condition. A photograph can help if it is safe to take one.'],
   ['Should I approach an injured or frightened animal?', 'Keep a safe distance and seek trained assistance. Do not attempt to restrain, move or treat an injured animal yourself.'],
   ['Is assistance available in my area?', 'Contact Kind Pet Soul to confirm current coverage and availability. Assistance depends on the situation and available resources.'],
@@ -96,7 +96,7 @@ export default function AnimalRescue() {
           </div>
           <figure className="rescue-hero-figure">
             {photo(0, true)}
-            <figcaption><PawPrint size={17} aria-hidden="true" /> Every life matters. <span>Representative imagery</span></figcaption>
+            <figcaption><PawPrint size={17} aria-hidden="true" /> Every life matters.</figcaption>
           </figure>
         </div>
         <div className="rescue-assistance">
@@ -153,21 +153,24 @@ export default function AnimalRescue() {
     </section>
 
     <section className="rescue-support">
-      <div className="rescue-wrap rescue-support-grid">
-        <div className="rescue-support-copy"><div className="rescue-eyebrow">04 / Get involved</div><h2>Small acts, meaningful help.</h2><div className="rescue-gold-rule" aria-hidden="true" /><p>There are different ways to contribute to a more compassionate community.</p><PawPrint className="rescue-support-mark" size={112} strokeWidth={0.8} aria-hidden="true" /></div>
-        <div className="rescue-ways">{ways.map(way => <Link className="rescue-way" key={way.title} to={way.link}>
+      <div className="rescue-wrap">
+        <div className="rescue-section-head">
+          <div><div className="rescue-eyebrow">04 / Get involved</div><h2>Small acts, meaningful help.</h2></div>
+          <p>There are different ways to contribute to a more compassionate community.</p>
+        </div>
+        <div className="rescue-ways">{ways.map(way => <article className="rescue-way" key={way.title}>
           <span className="rescue-way-icon"><way.icon size={28} aria-hidden="true" /></span>
-          <div className="rescue-way-copy"><h3>{way.title}</h3><p>{way.text}</p><span className="rescue-way-action">{way.action}</span></div>
-          <span className="rescue-way-arrow"><ArrowUpRight size={22} aria-hidden="true" /></span>
-        </Link>)}</div>
+          <h3>{way.title}</h3><p>{way.text}</p>
+          <Link className="rescue-way-action" to={way.link}>{way.action}<span className="rescue-way-arrow"><ArrowUpRight size={18} aria-hidden="true" /></span></Link>
+        </article>)}</div>
       </div>
     </section>
 
     {stories.length > 0 && <section className="rescue-section rescue-wrap rescue-story-section">
-      <div className="rescue-section-head"><div><div className="rescue-eyebrow">05 / Stories of care</div><h2>Explore the recovery journey.</h2></div><Link className="rescue-outline" to="/stories">All success stories <ArrowUpRight size={18} aria-hidden="true" /></Link></div>
+      <div className="rescue-section-head"><div><div className="rescue-eyebrow">05 / Stories of care</div><h2>{stories.every(entry => entry.sample) ? 'Fictional recovery stories.' : 'Explore the recovery journey.'}</h2></div><Link className="rescue-outline" to="/stories">All success stories <ArrowUpRight size={18} aria-hidden="true" /></Link></div>
       <div className="rescue-stories">{stories.map((story, i) => <article key={story.slug}>
         {photo(photos.length + i)}
-        <div className="rescue-story-copy"><span className="rescue-story-meta">{story.sample ? 'Example recovery journey' : story.category}</span><h3><Link to={`/stories/${story.slug}`}>{story.title}</Link></h3><p>{story.summary}</p><Link className="rescue-outline" to={`/stories/${story.slug}`}>Read story <ArrowUpRight size={17} aria-hidden="true" /></Link></div>
+        <div className="rescue-story-copy"><span className="rescue-story-meta">{story.category}{story.sample && stories.some(other => !other.sample) && ' · Fiction'}</span><h3><Link to={`/stories/${story.slug}`}>{story.title}</Link></h3><p>{story.summary}</p><Link className="rescue-text-link rescue-story-action" to={`/stories/${story.slug}`}>Read story <ArrowUpRight size={18} aria-hidden="true" /></Link></div>
       </article>)}</div>
     </section>}
     <section className="rescue-faq"><div className="rescue-wrap rescue-faq-grid"><div><div className="rescue-eyebrow">Helpful information</div><h2>Frequently asked questions.</h2></div><div>{faqs.map(([question, answer]) => <details key={question}><summary>{question}<ChevronDown size={21} aria-hidden="true" /></summary><p>{answer}</p></details>)}</div></div></section>
