@@ -128,7 +128,8 @@
 }
 
 .adm-settings .adm-settings-field input,
-.adm-settings .adm-settings-field textarea {
+.adm-settings .adm-settings-field textarea,
+.adm-settings .adm-settings-field select {
   width: 100%;
   min-width: 0;
   border: 1px solid #cbd6cc;
@@ -142,6 +143,53 @@
 .adm-settings .adm-settings-field textarea {
   min-height: 112px;
   resize: vertical;
+}
+
+.adm-settings .adm-social-link-list {
+  display: grid;
+  gap: 12px;
+}
+
+.adm-settings .adm-social-link-row {
+  display: grid;
+  grid-template-columns: 44px minmax(160px, 0.8fr) minmax(220px, 1.4fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  border: 1px solid var(--adm-line);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.adm-settings .adm-social-link-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 9px;
+  background: #e7efe6;
+  color: var(--adm-forest);
+}
+
+.adm-settings .adm-social-link-fields {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.adm-settings .adm-social-link-row .adm-settings-field {
+  font-size: 16px;
+}
+
+.adm-settings .adm-social-link-row .adm-settings-field input,
+.adm-settings .adm-social-link-row .adm-settings-field select {
+  font-size: 17px;
+}
+
+.adm-settings .adm-social-link-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .adm-settings .adm-settings-image-preview {
@@ -305,6 +353,19 @@
 @container adm-workspace (max-width: 760px) {
   .adm-settings .adm-settings-editor-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .adm-settings .adm-social-link-row {
+    grid-template-columns: 42px minmax(0, 1fr);
+  }
+
+  .adm-settings .adm-social-link-url,
+  .adm-settings .adm-social-link-actions {
+    grid-column: 2;
+  }
+
+  .adm-settings .adm-social-link-actions {
+    justify-content: flex-end;
   }
 }
 
