@@ -1,3 +1,5 @@
+import { useSettings } from '../../services/settingsService';
+import { imageUrl } from '../../services/api';
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck, PawPrint } from 'lucide-react';
@@ -6,7 +8,9 @@ import './Login.css';
 
 export default function Login() {
   const [visible, setVisible] = useState(false);
-  const [logoFailed, setLogoFailed] = useState(false);
+  const { settings } = useSettings();
+  const logo = imageUrl(settings.branding.logo) || '/images/branding/logo.webp';
+  const [failedLogo, setFailedLogo] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -41,13 +45,13 @@ export default function Login() {
     <main className="adm-login">
       <section className="adm-login-brand" aria-label="Kind Pet Soul administration">
         <div className="adm-login-brandmark">
-          {logoFailed
+          {failedLogo === logo
             ? <div className="adm-login-brand-fallback" aria-hidden="true">
               <PawPrint size={28} />
             </div>
-            : <img src="/images/branding/logo.webp" alt="" onError={() => setLogoFailed(true)} />}
+            : <img src={logo} alt="" onError={() => setFailedLogo(logo)} />}
           <div>
-            <strong>Kind Pet Soul</strong>
+            <strong>{settings.branding.name}</strong>
             <span>ADMINISTRATION</span>
           </div>
         </div>
