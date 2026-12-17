@@ -1,3 +1,4 @@
+import { useSettings, contactDetails } from '../services/settingsService';
 import { Link } from 'react-router-dom';
 import './PrivacyPolicy.css';
 
@@ -36,11 +37,13 @@ const sections = [
   ],
   [
     "Contact and updates",
-    "For questions or requests, contact Kind Pet Soul in Rohtak, Haryana at samsuhag143@gmail.com or +91 72062 02992."
+    (contact, name) => `For questions or requests, contact ${name} in ${contact.location} at ${contact.email} or ${contact.phone}.`
   ]
 ];
 
 export default function PrivacyPolicy() {
+  const { settings } = useSettings();
+  const contact = contactDetails(settings.contact);
   return (
     <div className="privacy-page">
       <header className="privacy-intro">
@@ -55,7 +58,7 @@ export default function PrivacyPolicy() {
       <div className="privacy-wrap privacy-notice"><strong>Privacy notice under review</strong><p>This draft has not yet been approved.</p></div>
       <div className="privacy-wrap privacy-layout">
         <div className="privacy-content">
-          {sections.map(([heading, body], index) => <section key={heading} id={`privacy-section-${index+1}`} className="privacy-section"><span className="privacy-eyebrow">{String(index+1).padStart(2,'0')}</span><h2>{heading}</h2><p>{body}</p></section>)}
+          {sections.map(([heading, body], index) => <section key={heading} id={`privacy-section-${index+1}`} className="privacy-section"><span className="privacy-eyebrow">{String(index+1).padStart(2,'0')}</span><h2>{heading}</h2><p>{typeof body === "function" ? body(contact, settings.branding.name) : body.replaceAll("Kind Pet Soul", () => settings.branding.name)}</p></section>)}
           <div className="privacy-contact"><h2>Have a question?</h2><p>Reach out to the Kind Pet Soul team.</p><Link className="privacy-button" to="/contact">Contact us <span aria-hidden="true">↗</span></Link></div>
           <nav className="privacy-related" aria-label="Related information"><Link to="/transparency">Transparency <span aria-hidden="true">↗</span></Link><Link to="/terms">Terms & conditions <span aria-hidden="true">↗</span></Link></nav>
         </div>
