@@ -212,7 +212,7 @@
   background:#246344
 }
 .adp-placeholder {
-  aspect-ratio:4/3;
+  aspect-ratio:1/1;
   display:grid;
   place-content:center;
   justify-items:center;
