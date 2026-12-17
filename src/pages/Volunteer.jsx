@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronDown, ArrowUpRight, Image as ImageIcon, ShieldCheck, Plus } from 'lucide-react';
+import { ChevronDown, ArrowUpRight, Image as ImageIcon, ShieldCheck } from 'lucide-react';
 import './Volunteer.css';
 const categories = ["Animal welfare", "Feeding initiatives", "Human welfare", "Awareness", "Donation drives", "Digital support", "Not sure yet"];
 export default function Volunteer() {
@@ -114,17 +114,17 @@ export default function Volunteer() {
     </aside>
     </div>
     </section>
-    <section className="vol-section vol-ivory">
+    <section className="vol-section vol-faq-section">
     <div className="vol-container vol-faq">
-    <span className="vol-eyebrow">GOOD TO KNOW</span>
-    <h2>Frequently asked questions</h2>
+    <span className="vol-eyebrow">Helpful information</span>
+    <h2>Frequently asked questions.</h2>
     <details>
-    <summary>Do I need previous experience?<Plus size={18} />
+    <summary>Do I need previous experience?<ChevronDown size={21} aria-hidden="true" />
     </summary>
     <p>Tell the team about your interests and experience. Suitable roles depend on availability.</p>
     </details>
     <details>
-    <summary>Can students participate?<Plus size={18} />
+    <summary>Can students participate?<ChevronDown size={21} aria-hidden="true" />
     </summary>
     <p>Age-appropriate opportunities require team approval and guardian consent for minors.</p>
     </details>
