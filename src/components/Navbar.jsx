@@ -1,12 +1,13 @@
-import { useSettings, contactDetails } from '../services/settingsService';
+import {
+  useSettings, contactDetails, orderedSocialLinks, socialPlatformIcon, socialPlatformName,
+} from '../services/settingsService';
 
-import { useEffect, useRef, useState } from "react";
+import { createElement, useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import {
   MapPin,
   Phone,
   Mail,
-  Facebook, Instagram, Youtube, Linkedin,
   Heart,
   PawPrint,
   ChevronDown,
@@ -71,6 +72,7 @@ export default function Navbar() {
   const { settings, status } = useSettings();
   const contact = contactDetails(settings.contact);
   const { branding, navbar, socialLinks } = settings;
+  const socialItems = orderedSocialLinks(socialLinks);
   const [open, setOpen] = useState("");
   const [mobile, setMobile] = useState(false);
   const [compact, setCompact] = useState(false);
@@ -225,11 +227,25 @@ export default function Navbar() {
               {contact.email}
             </a>
 
-            {[["facebook", Facebook, "Facebook"], ["instagram", Instagram, "Instagram"], ["youtube", Youtube, "YouTube"], ["linkedin", Linkedin, "LinkedIn"]].map(([key, Icon, label]) => socialLinks[key] && (
-              <a key={key} className="nav-social" href={socialLinks[key]} aria-label={`${branding.name} on ${label}`} target="_blank" rel="noopener noreferrer">
-                <Icon size={18} />
-              </a>
-            ))}
+            {socialItems.length > 0 && (
+              <div className="nav-social-links">
+                {socialItems.map(link => {
+                  const Icon = socialPlatformIcon(link.platform);
+                  return (
+                    <a
+                      key={`${link.order}-${link.platform}-${link.url}`}
+                      className="nav-social"
+                      href={link.url}
+                      aria-label={`${branding.name} on ${socialPlatformName(link)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {createElement(Icon, { size: 18 })}
+                    </a>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
       </div>
