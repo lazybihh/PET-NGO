@@ -1,3 +1,4 @@
+import { useSettings, contactDetails } from '../services/settingsService';
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, ArrowRight, PawPrint, Utensils, HeartHandshake, Phone, Mail, Package, Users, ChevronDown, Info } from 'lucide-react';
@@ -20,6 +21,8 @@ const faqs = [
 const money = value => Number(value).toLocaleString('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
 
 export default function Donate() {
+  const { settings } = useSettings();
+  const contact = contactDetails(settings.contact);
   const [selected, setSelected] = useState(500);
   const [custom, setCustom] = useState('');
   const [values, setValues] = useState({ purpose: purposes[0], name: '', phone: '', email: '', anonymous: false, consent: false });
@@ -98,7 +101,7 @@ export default function Donate() {
           <div className="don-side-card"><span className="don-eyebrow">Where kindness goes</span><h2>Your support in action.</h2><p>Help sustain care and assistance across our welfare initiatives.</p>
             {causes.map(({ Icon, title, text }) => <div className="don-cause" key={title}><span className="don-icon"><Icon size={25}/></span><div><h3>{title}</h3><p>{text}</p></div></div>)}
             <div className="don-summary"><h3>Donation summary</h3><dl><div><dt>Contribution</dt><dd>One-time</dd></div><div><dt>Purpose</dt><dd>{values.purpose}</dd></div><div><dt>Total</dt><dd>{money(total)}</dd></div></dl></div>
-            <div className="don-assistance"><h3>Need assistance?</h3><p>Contact our team for donation enquiries.</p><a href="tel:+917206202992"><Phone size={19}/> +91 72062 02992</a><a href="mailto:samsuhag143@gmail.com"><Mail size={19}/> samsuhag143@gmail.com</a></div>
+            <div className="don-assistance"><h3>Need assistance?</h3><p>Contact our team for donation enquiries.</p><a href={contact.phoneLink}><Phone size={19}/> {contact.phone}</a><a href={contact.emailLink}><Mail size={19}/> {contact.email}</a></div>
           </div>
         </aside>
       </section>
