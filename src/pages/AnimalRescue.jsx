@@ -1,3 +1,4 @@
+import { useSettings, contactDetails } from '../services/settingsService';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, PawPrint, PhoneCall, ShieldCheck, HeartPulse, Sprout, MapPin, ClipboardCheck, HandHeart, Package, Heart, Maximize2, X, ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react';
@@ -72,6 +73,8 @@ function RescueViewer({ initial, onClose, trigger }) {
 }
 
 export default function AnimalRescue() {
+  const { settings } = useSettings();
+  const contact = contactDetails(settings.contact);
   const [preview, setPreview] = useState(null);
   const trigger = useRef(null);
   function open(index, event) { trigger.current = event.currentTarget; setPreview(index); }
@@ -80,7 +83,7 @@ export default function AnimalRescue() {
     <header className="rescue-banner">
       <img src="/images/banner-share.jpg" alt="Animal welfare banner" width={1920} height={427} />
       <div className="rescue-wrap rescue-banner-content">
-        <span className="rescue-banner-location"><MapPin size={15} aria-hidden="true" /> Rohtak, Haryana</span>
+        <span className="rescue-banner-location"><MapPin size={15} aria-hidden="true" /> {contact.location}</span>
         <nav className="rescue-breadcrumb" aria-label="Breadcrumb"><Link to="/">Home</Link><ChevronRight size={14} aria-hidden="true" /><span>Our Work</span><ChevronRight size={14} aria-hidden="true" /><span aria-current="page">Animal Rescue &amp; Care</span></nav>
       </div>
     </header>
@@ -102,7 +105,7 @@ export default function AnimalRescue() {
         <div className="rescue-assistance">
           <span className="rescue-assistance-icon"><PhoneCall size={27} aria-hidden="true" /></span>
           <div><h2>Found an animal in need?</h2><p>Keep a safe distance and contact the team to discuss available assistance.</p></div>
-          <a href="tel:+917206202992"><span>+91 72062 02992</span><ArrowUpRight size={18} aria-hidden="true" /></a>
+          <a href={contact.phoneLink}><span>{contact.phone}</span><ArrowUpRight size={18} aria-hidden="true" /></a>
         </div>
       </div>
     </section>
