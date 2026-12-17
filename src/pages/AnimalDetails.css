@@ -114,6 +114,7 @@
 
 .and-page label {
   display: grid;
+  align-content: start;
   gap: 7px;
   font-size: 19px;
   font-weight: 600;
@@ -239,6 +240,14 @@
     width: calc(100% - 48px)
   }
 
+  .and-page h1 { font-size: 34px }
+  .and-page h2 { font-size: 29px }
+  .and-page h3, .and-more-card strong { font-size: 22px }
+  .and-profile > p { font-size: 19px }
+  .and-page p, .and-sidebar p, .and-cta p, .and-errors p, .and-info-row, .and-info-row strong, .and-side-item, .and-facts strong { font-size: 17px }
+  .and-page label, .and-page input:not([type=checkbox]), .and-page select, .and-page textarea { font-size: 17px }
+  .and-eyebrow { font-size: 13px }
+  .and-button { font-size: 16px }
 }
 
 @media(max-width:600px) {
@@ -265,16 +274,30 @@
     padding: 40px 0
   }
 
-  .and-page p {
-    font-size: 19px
+  .and-page p,
+  .and-profile > p,
+  .and-sidebar p,
+  .and-cta p,
+  .and-errors p,
+  .and-info-row,
+  .and-info-row strong,
+  .and-side-item,
+  .and-facts strong,
+  .and-demo,
+  .and-req {
+    font-size: 16px !important
   }
 
   .and-profile > p {
-    font-size: 19px
+    font-size: 17px !important
   }
 
-  .and-info-row {
-    font-size: 19px
+  .and-eyebrow {
+    font-size: 12px
+  }
+
+  .and-button {
+    font-size: 15px
   }
 
 }
@@ -299,9 +322,14 @@
 
 .and-overview {
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
   gap: 40px;
   align-items: start
+}
+
+.and-gallery {
+  width: 100%;
+  max-width: 500px
 }
 
 .and-main-photo {
@@ -313,8 +341,8 @@
 }
 
 .and-main-photo {
-  aspect-ratio: 5/4;
-  max-height: 520px;
+  width: 100%;
+  aspect-ratio: 1/1;
   display: grid;
   place-items: center
 }
@@ -329,8 +357,8 @@
   width: 100%;
   height: 100%;
   min-height: 0;
-  object-fit: cover;
-  object-position: center 30%
+  object-fit: contain;
+  object-position: center
 }
 
 .and-prev,
@@ -388,7 +416,7 @@
   width: 100%;
   height: 100%;
   min-height: 0;
-  object-fit: cover
+  object-fit: contain
 }
 
 .and-thumbs button>svg {
@@ -606,6 +634,10 @@
     gap: 24px
   }
 
+  .and-gallery {
+    max-width: 100%
+  }
+
   .and-sidebar {
     position: static;
     order: -1
@@ -629,23 +661,23 @@
   }
 
   .and-info-row {
-    font-size: 19px
+    font-size: 16px
   }
 
   .and-page h1 {
-    font-size: 34px
+    font-size: 29px
   }
 
-  .and-page h2 {
-    font-size: 28px
+  .and-page h2, .and-sidebar h2 {
+    font-size: 26px
   }
 
-  .and-page h3 {
-    font-size: 22px
+  .and-page h3, .and-more-card strong, .and-form legend {
+    font-size: 20px
   }
 
-  .and-page label {
-    font-size: 19px
+  .and-page label, .and-page input:not([type=checkbox]), .and-page select, .and-page textarea, .and-form small {
+    font-size: 16px
   }
 
   .and-thumbs {
@@ -654,11 +686,21 @@
 
 }
 
+@media(max-width:375px) {
+  .and-page h1 { font-size: 26px }
+  .and-page h2, .and-sidebar h2 { font-size: 23px }
+  .and-page h3, .and-more-card strong, .and-form legend { font-size: 19px }
+  .and-profile > p { font-size: 16px !important }
+  .and-page p, .and-sidebar p, .and-cta p, .and-errors p, .and-info-row, .and-info-row strong, .and-side-item, .and-facts strong, .and-demo, .and-req { font-size: 15px !important }
+  .and-eyebrow { font-size: 11px }
+  .and-button { font-size: 14px }
+}
+
 .and-counter {
   text-align: center;
-  margin: 12px 0 0;
+  margin: 14px 0 0;
   font-weight: 500;
-  font-size: 17px !important
+  font-size: 15px !important
 }
 
 .and-form small {
@@ -682,11 +724,12 @@
 .and-errors button {
   background: none;
   border: 0;
-  padding: 3px 0;
+  min-height: 44px;
+  padding: 6px 0;
   color: #8b2822;
   text-align: left;
   text-decoration: underline;
-  font-size: 18px
+  font-size: 16px
 }
 
 .and-page input:not([type=checkbox]),
@@ -794,10 +837,6 @@
 @media(max-width:900px) {
   .and-more-grid {
     grid-template-columns: 1fr
-  }
-
-  .and-main-photo {
-    max-height: 420px
   }
 }
 
