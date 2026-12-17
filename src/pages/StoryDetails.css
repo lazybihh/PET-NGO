@@ -1,13 +1,13 @@
 .std-page {
-  background: white;
+  background: #fdfcf8;
   color: #202020;
   font: 17px/1.5 var(--font-body);
 }
 
 .std-container {
-  width: min(1360px, calc(100% - clamp(48px, 6vw, 80px)));
+  width: min(1280px, calc(100% - clamp(48px, 6vw, 80px)));
   margin: auto;
-  padding-block: 20px 44px;
+  padding-block: 24px 64px;
 }
 
 .std-page :is(h1, h2, h3) {
@@ -18,12 +18,13 @@
 }
 
 .std-page h1 {
-  font-size: clamp(44px,3.3vw,52px);
-  line-height: 1.22;
+  font-size: clamp(34px, 4vw, 60px);
+  line-height: 1.14;
+  letter-spacing: -.025em;
 }
 
 .std-page p {
-  font-size: 23px;
+  font-size: clamp(17px, 1.5vw, 20px);
   line-height: 1.7;
   margin: 0;
   text-wrap: pretty;
@@ -76,7 +77,9 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 6px 12px;
-  font-size: 17px;
+  font-size: 13px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
   font-weight: 700;
   color: #246344;
 }
@@ -92,9 +95,9 @@
   position: relative;
   display: block;
   width: 100%;
-  aspect-ratio: 1.48;
+  aspect-ratio: 4 / 3;
   overflow: hidden;
-  border-radius: 10px;
+  border-radius: 16px;
   background: #edf0ea;
 }
 
@@ -111,25 +114,15 @@
 
 .std-view-label {
   position: absolute;
-  bottom: 9px;
-  right: 9px;
-  display: flex;
-  gap: 5px;
-  align-items: center;
-  justify-content: center;
-  background: rgb(6 61 40 / 89%);
+  inset: auto 14px 14px auto;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid #ffffff80;
   color: white;
-  width: max-content;
-  height: 29px;
-  border-radius: 6px;
-  font-size: 13px;
-  font-weight: 500;
-  min-width: 98px;
-  max-width: calc(100% - 18px);
-  padding: 0 8px;
-  white-space: nowrap;
-  line-height: 1;
-  flex-wrap: nowrap;
+  background: #063d28dc;
 }
 
 .std-photo-trigger:hover .std-view-label {
@@ -140,8 +133,6 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 8px;
-  font-size: 17px;
   color: #246344;
 }
 
@@ -220,14 +211,17 @@
   object-fit: contain;
 }
 
-.std-hero {
+.std-hero, .std-pair {
   display: grid;
-  grid-template-columns: 1fr min(45%,520px);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: center;
-  gap: 4%;
-  margin: 22px 0 32px;
-  padding-bottom: 30px;
-  border-bottom: 1px solid #d3ded6;
+  gap: clamp(28px, 5vw, 72px);
+}
+
+.std-hero {
+  margin-top: 28px;
+  padding-bottom: clamp(32px, 4vw, 60px);
+  border-bottom: 1px solid #d5dfd4;
 }
 
 .std-intro {
@@ -237,11 +231,11 @@
 
 .std-meta, .std-page figcaption {
   color: #505b53;
-  font-size: 17px;
+  font-size: 15px;
 }
 
 .std-intro p {
-  font-size: 23px;
+  font-size: clamp(18px, 1.65vw, 22px);
 }
 
 .std-share {
@@ -262,7 +256,7 @@
   border-radius: 7px;
   padding: 0 14px;
   min-height: 44px;
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 600;
 }
 
@@ -276,105 +270,95 @@
 
 .std-reading {
   display: grid;
-  grid-template-columns: minmax(0,1.85fr) minmax(0,1fr);
-  gap: 5%;
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(36px, 5vw, 72px);
+  margin: clamp(36px, 5vw, 72px) auto;
+  max-width: 1160px;
 }
 
-.std-narrative, .std-reading aside {
+.std-text {
+  width: min(100%, 760px);
+  margin: auto;
+}
+
+.std-reading h2, .std-related h2 {
+  font-size: clamp(26px, 2.5vw, 36px);
+}
+
+.std-reading p {
+  margin-top: 16px;
+  color: #2c4036;
+}
+
+.std-reading figure { margin: 0; }
+.std-pair:first-child img { object-position: center top; }
+.std-reading figcaption { margin-top: 8px; }
+
+.std-gallery, .std-related-grid {
   display: grid;
-  gap: 26px;
-}
-
-.std-narrative:only-child {
-  grid-column: 1/-1;
-  max-width: 740px;
-}
-
-.std-reading h2 {
-  margin-bottom: 12px;
-  font-size: clamp(30px, 2.2vw, 34px);
-}
-
-.std-reading aside p {
-  font-size: 19px;
-  line-height: 1.7;
-}
-
-.std-narrative p {
-  line-height: 1.72;
-}
-
-.std-narrative p+p {
-  margin-top: 12px;
-}
-
-.std-reading figure {
-  margin: 0;
-}
-
-.std-reading .std-photo-trigger {
-  aspect-ratio: 4/3;
-  max-height: 300px;
-}
-
-.std-reading img {
-  object-position: center top;
-}
-
-.std-page figcaption {
-  margin-top: 7px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 32px 26px;
 }
 
 .std-outcome {
-  padding: 20px 22px;
-  border-left: 4px solid #E5B83E;
-  background: #F8F7F0;
+  padding: clamp(28px, 4vw, 48px) 24px;
+  text-align: center;
+  background: #f6efdb;
+  border-radius: 18px;
 }
 
-.std-outcome h2 {
-  font-size: 30px;
-  margin-bottom: 8px;
+.std-outcome svg {
+  color: #906812;
+  margin-bottom: 10px;
 }
 
 .std-outcome p {
-  font-size: 19px;
-  line-height: 1.65;
+  max-width: 62ch;
+  margin: 12px auto 0;
+  text-wrap: balance;
 }
 
-.std-related {
-  margin-top: 34px;
-  padding-top: 24px;
-  border-top: 1px solid #d3ded6;
+.std-related-heading, .std-related a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
-.std-related-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 32px;
-  margin-top: 20px;
+.std-related-heading {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
 }
 
-.std-related article {
-  display: grid;
-  grid-template-columns: min(36%,200px) 1fr;
-  gap: 18px;
+.std-related a {
+  color: #146042;
+  font-weight: 700;
+  font-size: 16px;
+  min-height: 44px;
 }
 
-.std-related .std-photo-trigger {
-  aspect-ratio: 40/29;
+.std-related article, .std-related article > div {
+  display: flex;
+  flex-direction: column;
 }
 
-.std-related h3 {
-  font-size: 24px;
-  margin-block: 6px;
+.std-related article > div {
+  position: relative;
+  flex: 1;
+  gap: 9px;
+  padding-top: 20px;
 }
 
-.std-related p {
-  font-size: 20px;
-  line-height: 1.7;
-  margin-bottom: 6px;
+.std-related article a { margin-top: auto; }
+.std-related article a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
 }
+
+.std-related h3 { font-size: clamp(22px, 1.8vw, 26px); }
+.std-related p { font-size: 17px; }
+.std-related .std-photo-trigger { aspect-ratio: 3 / 2; }
 
 .std-empty a {
   display: inline-block;
@@ -383,142 +367,28 @@
   text-decoration: underline;
 }
 
-@media (max-width:1080px) {
+@media (min-width: 801px) {
+  .std-pair:nth-child(odd) figure { order: -1; }
+}
 
-  .std-related-grid {
-    grid-template-columns: 1fr;
+@media (max-width: 800px) {
+  .std-container { width: calc(100% - 36px); }
+  .std-hero, .std-pair {
+    grid-template-columns: minmax(0, 1fr);
     gap: 22px;
   }
-
-  .std-reading {
-    grid-template-columns: minmax(0,1.6fr) minmax(0,1fr);
-    gap: 4%;
-  }
-
-  .std-hero h1 {
-    font-size: clamp(36px,4vw,44px);
-  }
-
-  .std-intro {
-    gap: 10px;
-  }
-
-  .std-intro p {
-    font-size: 23px;
-  }
-
-  .std-reading h2 {
-    font-size: 30px;
-  }
-
+  .std-crumb span, .std-crumb svg:last-of-type { display: none; }
+  .std-category { font-size: 12px; }
+  .std-share button { font-size: 15px; }
+  .std-intro { gap: 12px; }
 }
 
-@media (max-width: 900px) {
-  .std-hero h1, .std-page h1 { font-size: 34px; }
-  .std-page h2, .std-reading h2, .std-outcome h2 { font-size: 29px; }
-  .std-related h3 { font-size: 22px; }
-  .std-intro p { font-size: 19px; }
-  .std-page p, .std-related p, .std-reading aside p, .std-outcome p { font-size: 17px; }
-  .std-category { font-size: 13px; }
-  .std-share button { font-size: 16px; }
-}
-
-@media (max-width:760px) {
-
-  .std-hero, .std-reading {
-    grid-template-columns: 1fr;
-    gap: 20px;
-  }
-
-  .std-hero {
-    margin: 16px 0 22px;
-    padding-bottom: 20px;
-  }
-
-  .std-hero .std-photo-trigger, .std-reading figure {
-    max-width: 520px;
-    justify-self: center;
-    width: 100%;
-  }
-
-  .std-crumb span, .std-crumb svg:last-of-type {
-    display: none;
-  }
-
-  .std-related article {
-    grid-template-columns: min(38%,200px) 1fr;
-  }
-
-}
-
-@media (max-width:520px) {
-
-  .std-related article {
-    grid-template-columns: 1fr;
-    gap: 10px;
-  }
-
-  .std-related .std-photo-trigger {
-    width: min(100%,260px);
-  }
-
-  .std-outcome {
-    padding: 16px;
-  }
-
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .std-photo-trigger img { transition: transform .35s ease; }
+  .std-photo-trigger:hover img { transform: scale(1.03); }
 }
 
 @media (max-width:600px) {
-
-  .std-container {
-    width: calc(100% - 32px);
-    padding-block: 16px 28px;
-  }
-
-  .std-page p,
-  .std-reading aside p,
-  .std-outcome p {
-    font-size: 16px;
-  }
-
-  .std-page h1,
-  .std-hero h1 {
-    font-size: 29px;
-  }
-
-  .std-page h2 {
-    font-size: 26px;
-  }
-
-  .std-related h3 {
-    font-size: 20px;
-  }
-
-  .std-intro p {
-    font-size: 17px;
-  }
-
-  .std-reading h2,
-  .std-outcome h2 {
-    font-size: 26px;
-  }
-
-  .std-related p {
-    font-size: 16px;
-  }
-
-  .std-category {
-    font-size: 12px;
-  }
-
-  .std-share button {
-    font-size: 15px;
-  }
-
-  .std-page figcaption {
-    font-size: 14px;
-  }
-
   .std-viewer {
     padding: 10px;
   }
@@ -551,6 +421,7 @@
 .std-viewer { box-sizing: border-box; height: 100%; min-height: 0; padding: 12px; display: grid; grid-template-rows: auto minmax(0,1fr) auto; align-content: stretch; gap: 8px; }
 .std-stage { position: relative; display: grid; grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(0,1fr); place-items: center; min-height: 0; min-width: 0; padding-inline: 60px; box-sizing: border-box; touch-action: pan-y; }
 .std-stage img, .std-stage > span, .std-stage > p { grid-area: 1 / 1; max-width: 100%; max-height: 100%; min-height: 0; width: auto; height: auto; object-fit: contain; }
+.std-missing { color: #b4c7b9; }
 .std-stage button { position: absolute; top: 50%; transform: translateY(-50%); z-index: 1; width: 48px; height: 48px; pointer-events: auto; }
 .std-stage button:first-child { left: 0; }
 .std-stage button:last-child { right: 0; }
@@ -579,16 +450,3 @@
   }
   .std-viewer footer { font-size: 16px; }
 }
-
-@media (max-width: 375px) {
-  .std-page h1, .std-hero h1 { font-size: 26px; }
-  .std-page h2, .std-reading h2, .std-outcome h2 { font-size: 23px; }
-  .std-related h3 { font-size: 19px; }
-  .std-intro p { font-size: 16px; }
-  .std-page p, .std-related p, .std-reading aside p, .std-outcome p { font-size: 15px; }
-  .std-category { font-size: 11px; }
-  .std-share button { font-size: 14px; }
-  .std-page figcaption { font-size: 13px; }
-}
-
-.std-view-label svg { width: 14px; height: 14px; flex: 0 0 14px; }
