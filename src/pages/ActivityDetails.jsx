@@ -191,7 +191,14 @@ function ActivityArticle({ item }) {
   const related = visibleActivities.filter(other => other.id !== item.id)
     .sort((a, b) => Number(b.category === item.category) - Number(a.category === item.category))
     .slice(0, 3);
-  const photos = [cover(item), ...(item.images || []).map(p => ({ ...p, sample: item.sample }))];
+  const extraPhotoCount = Math.max(item.additionalPhotoSlots || 0, (item.images || []).length);
+  const photos = [
+    cover(item),
+    ...Array.from({ length: extraPhotoCount }, (_, index) => ({
+      ...item.images?.[index],
+      sample: item.sample
+    }))
+  ];
   const relatedPhotos = related.map(cover);
 
   return (
