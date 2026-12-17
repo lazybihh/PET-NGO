@@ -70,7 +70,7 @@ function PhotoPreview({ photos, initialIndex, onClose }) {
       onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
       <div className="sts-viewer">
         <header>
-          <span>{photo.sample ? 'Illustrative photograph' : 'Photo preview'}</span>
+          <span>Photo preview</span>
           <button type="button" aria-label="Close photo preview" onClick={onClose}><X /></button>
         </header>
         <div className="sts-stage" onTouchEnd={finishSwipe}
@@ -151,13 +151,13 @@ function StoryRow({ story, featured, onOpen }) {
       <div className="sts-copy">
         <div className="sts-category">
           {featured && <strong>Featured story</strong>}
-          {story.category}
+          {story.category}{story.sample && visibleStories.some(other => !other.sample) && ' · Fiction'}
         </div>
         <Heading><Link to={url}>{story.title}</Link></Heading>
         <p>{story.summary}</p>
         <div className="sts-actions">
           <Link className="sts-link" to={url}>Read story <ArrowUpRight size={19} /></Link>
-          <span>{story.sample ? 'Illustrative story' : formatMediaDate(story.publishedAt)}</span>
+          {!story.sample && story.publishedAt && <span>{formatMediaDate(story.publishedAt)}</span>}
         </div>
       </div>
     </article>
@@ -235,7 +235,7 @@ export default function Stories() {
         </nav>
         <header className="sts-intro">
           <h1>Success Stories</h1>
-          <p>Explore animal care, adoption and community support through illustrative stories and photographs.</p>
+          <p>{visibleStories.every(story => story.sample) ? 'These fictional stories and photos illustrate animal care, adoption and community support. They do not document Kind Pet Soul cases.' : 'Explore stories of animal care, adoption and community support.'}</p>
         </header>
         {featured && row(featured)}
         <section className="sts-list" ref={list} aria-labelledby="sts-heading">
