@@ -1,3 +1,4 @@
+import { useSettings, contactDetails } from '../services/settingsService';
 import { Link } from 'react-router-dom';
 import './Transparency.css';
 
@@ -20,11 +21,13 @@ const sections = [
   ],
   [
     "Questions and feedback",
-    "For questions or requests, contact Kind Pet Soul in Rohtak, Haryana at samsuhag143@gmail.com or +91 72062 02992. You can ask about current needs, available records or how to raise a concern."
+    (contact, name) => `For questions or requests, contact ${name} in ${contact.location} at ${contact.email} or ${contact.phone}. You can ask about current needs, available records or how to raise a concern.`
   ]
 ];
 
 export default function Transparency() {
+  const { settings } = useSettings();
+  const contact = contactDetails(settings.contact);
   return (
     <div className="transparency-page">
       <header className="transparency-intro">
@@ -37,11 +40,11 @@ export default function Transparency() {
         </div>
       </header>
       <section className="transparency-wrap transparency-principles" aria-label="Our commitments">
-        {[['01','Clarity','Communicate needs and available support clearly.'],['02','Responsibility','Encourage thoughtful, appropriate contributions.'],['03','Dignity','Respect people, animals and their communities.']].map(([number,heading,body]) => <article key={number}><span className="transparency-eyebrow">{number}</span><h2>{heading}</h2><p>{body}</p></article>)}
+        {[['01','Clarity','Communicate needs and available support clearly.'],['02','Responsibility','Encourage thoughtful, appropriate contributions.'],['03','Dignity','Respect people, animals and their communities.']].map(([number,heading,body]) => <article key={number}><span className="transparency-eyebrow">{number}</span><h2>{heading}</h2><p>{typeof body === "function" ? body(contact, settings.branding.name) : body.replaceAll("Kind Pet Soul", () => settings.branding.name)}</p></article>)}
       </section>
       <div className="transparency-wrap transparency-layout">
         <div className="transparency-content">
-          {sections.map(([heading, body], index) => <section key={heading} id={`transparency-section-${index+1}`} className="transparency-section"><span className="transparency-eyebrow">{String(index+1).padStart(2,'0')}</span><h2>{heading}</h2><p>{body}</p></section>)}
+          {sections.map(([heading, body], index) => <section key={heading} id={`transparency-section-${index+1}`} className="transparency-section"><span className="transparency-eyebrow">{String(index+1).padStart(2,'0')}</span><h2>{heading}</h2><p>{typeof body === "function" ? body(contact, settings.branding.name) : body.replaceAll("Kind Pet Soul", () => settings.branding.name)}</p></section>)}
           <div className="transparency-contact"><h2>Have a question?</h2><p>Reach out to the Kind Pet Soul team.</p><Link className="transparency-button" to="/contact">Contact us <span aria-hidden="true">↗</span></Link></div>
           <nav className="transparency-related" aria-label="Related information"><Link to="/privacy-policy">Privacy policy <span aria-hidden="true">↗</span></Link><Link to="/terms">Terms & conditions <span aria-hidden="true">↗</span></Link></nav>
         </div>
