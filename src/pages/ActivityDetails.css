@@ -487,6 +487,16 @@
   }
 }
 
+@media (max-width: 900px) {
+  .atd-page h1 { font-size: 34px; }
+  .atd-page h2, .atd-sidebar h2 { font-size: 29px; }
+  .atd-page h3, .atd-sidebar h3 { font-size: 22px; }
+  .atd-heading p { font-size: 19px; }
+  .atd-page p, .atd-block p, .atd-sidebar p, .atd-card-body p { font-size: 17px; }
+  .atd-eyebrow { font-size: 13px; }
+  .atd-page .atd-button, .atd-sidebar .atd-button, .atd-outline, .atd-sidebar .atd-share { font-size: 16px; }
+}
+
 @media (max-width: 650px) {
   .atd-crumb span, .atd-crumb svg:last-of-type {
     display: none;
@@ -502,7 +512,7 @@
   }
 
   .atd-sidebar h2, .atd-sidebar h3 {
-    font-size: 23px;
+    font-size: 20px;
   }
 
 
@@ -510,12 +520,36 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .atd-page h1 {
+    font-size: 29px;
+  }
+
   .atd-page h2 {
     font-size: 26px;
   }
 
-  .atd-page p {
-    font-size: 19px;
+  .atd-page h3 {
+    font-size: 20px;
+  }
+
+  .atd-heading p {
+    font-size: 17px;
+  }
+
+  .atd-page p, .atd-block p, .atd-sidebar p, .atd-card-body p {
+    font-size: 16px;
+  }
+
+  .atd-eyebrow {
+    font-size: 12px;
+  }
+
+  .atd-page .atd-button, .atd-sidebar .atd-button, .atd-outline, .atd-sidebar .atd-share {
+    font-size: 15px;
+  }
+
+  .atd-page figcaption {
+    font-size: 14px;
   }
 
   .atd-container {
@@ -562,14 +596,46 @@
 .atd-stage button:last-child { right: 0; }
 .atd-viewer footer { font-size: 18px; font-weight: 500; line-height: 1.4; }
 @media (max-width: 600px) {
-  .atd-stage { padding-inline: 0; }
-  .atd-stage button { width: 44px; height: 44px; background: #183b2aee; }
+  .atd-stage {
+    padding-inline: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: minmax(0, 1fr) auto;
+    justify-items: center;
+    gap: 10px;
+  }
+  .atd-stage img, .atd-stage > span, .atd-stage > p {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    max-height: calc(92dvh - 220px);
+  }
+  .atd-stage button {
+    position: static;
+    transform: none;
+    grid-row: 2;
+    width: 44px;
+    height: 44px;
+    background: #183b2aee;
+  }
   .atd-viewer footer { font-size: 16px; }
+}
+
+@media (max-width: 375px) {
+  .atd-page h1 { font-size: 26px; }
+  .atd-page h2 { font-size: 23px; }
+  .atd-page h3, .atd-sidebar h2, .atd-sidebar h3 { font-size: 19px; }
+  .atd-heading p { font-size: 16px; }
+  .atd-page p, .atd-block p, .atd-sidebar p, .atd-card-body p { font-size: 15px; }
+  .atd-eyebrow { font-size: 11px; }
+  .atd-page .atd-button, .atd-sidebar .atd-button, .atd-outline, .atd-sidebar .atd-share { font-size: 14px; }
+  .atd-page figcaption { font-size: 13px; }
 }
 
 .atd-article { min-width: 0; }
 .atd-sidebar dd { min-width: 0; overflow-wrap: anywhere; }
 .atd-heading p { font-size: 23px; }
-@media (max-width: 650px) { .atd-heading p, .atd-block p { font-size: 19px; } }
+@media (max-width: 900px) { .atd-heading p { font-size: 19px; } }
+@media (max-width: 650px) { .atd-heading p, .atd-block p { font-size: 16px; } }
+@media (max-width: 375px) { .atd-heading p, .atd-block p { font-size: 15px; } }
 
 .atd-view-label svg { width: 14px; height: 14px; flex: 0 0 14px; }
