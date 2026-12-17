@@ -90,7 +90,7 @@ export default function ReportAnimal() {
     <div>
     <span className="report-eyebrow">GET INVOLVED / REPORT AN ANIMAL</span>
     <h2>Help an animal in need.</h2>
-    <p>Share the situation and location of an animal so the team can assess your report.</p><a className="report-button" href="#report-form">Report an animal <ArrowUpRight size={18} /></a>
+    <p>Contact the team directly with the animal’s location and a description of the situation.</p><a className="report-button" href="#report-form">Report an animal <ArrowUpRight size={18} /></a>
     </div>
     <aside className="report-urgent"><Phone size={28} />
     <h3>Need urgent help?</h3>
@@ -105,8 +105,8 @@ export default function ReportAnimal() {
           setNotice(false);
         }} onSubmit={handleSubmit}>
     <span className="report-eyebrow">YOUR DETAILS</span>
-    <h2>Submit an animal report</h2>
-    <p>All fields are required unless marked optional. This preview does not send information.</p>
+    <h2>Prepare an animal report</h2>
+    <p>All fields are required unless marked optional. This form cannot send reports. Call +91 72062 02992 to report an animal in need.</p>
     <div className="report-fields">
     <h3 className="report-wide report-group">01 — Animal details</h3>
     <label>Animal type<select required name="animalType" value={animal} onChange={e => setAnimal(e.target.value)}><option value="">Select an option</option><option>Dog</option><option>Cat</option><option>Other</option></select>
@@ -132,16 +132,16 @@ export default function ReportAnimal() {
     </label>
     </div>
     <label className="report-consent"><input type="checkbox" required /> I confirm that the information is accurate and agree to be contacted about this request.</label>
-    <button className="report-button" type="submit" disabled={loading || Boolean(photoError)}>Submit report <ArrowUpRight size={18} />
-    </button>{notice && <p role="status" className="report-notice">Form validated locally. Nothing has been sent because the submission service is not connected yet.</p>}</form>
+    <button className="report-button" type="submit" disabled={loading || Boolean(photoError)}>Review report <ArrowUpRight size={18} />
+    </button>{notice && <p role="status" className="report-notice">Nothing was sent. Call +91 72062 02992 to report an animal in need.</p>}</form>
     <aside className="report-sidebar"><ShieldCheck size={34} />
     <h3>Stay safe</h3>
     <p>Keep a safe distance from distressed animals. Do not attempt to restrain or treat them yourself. Contact trained responders.</p><hr />
     <h3>What to report</h3>
     <p>Injured or unwell animals, animals in distress, suspected cruelty or abandoned animals.</p><hr />
-    <h3>What happens next?</h3>
+    <h3>After you contact the team</h3>
     <ol>
-    <li>Submit</li>
+    <li>Share details</li>
     <li>Assessment</li>
     <li>Follow-up</li>
     </ol>
