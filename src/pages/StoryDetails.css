@@ -18,13 +18,13 @@
 }
 
 .std-page h1 {
-  font-size: clamp(30px,4vw,44px);
+  font-size: clamp(44px,3.3vw,52px);
   line-height: 1.22;
 }
 
 .std-page p {
-  font-size: 19px;
-  line-height: 1.6;
+  font-size: 23px;
+  line-height: 1.7;
   margin: 0;
   text-wrap: pretty;
 }
@@ -62,7 +62,7 @@
   gap: 8px;
   align-items: center;
   flex-wrap: wrap;
-  font-size: 16px;
+  font-size: 17px;
   color: #515b55;
 }
 
@@ -76,7 +76,7 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 6px 12px;
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 700;
   color: #246344;
 }
@@ -119,11 +119,17 @@
   justify-content: center;
   background: rgb(6 61 40 / 89%);
   color: white;
-  width: 98px;
+  width: max-content;
   height: 29px;
   border-radius: 6px;
   font-size: 13px;
   font-weight: 500;
+  min-width: 98px;
+  max-width: calc(100% - 18px);
+  padding: 0 8px;
+  white-space: nowrap;
+  line-height: 1;
+  flex-wrap: nowrap;
 }
 
 .std-photo-trigger:hover .std-view-label {
@@ -135,7 +141,7 @@
   justify-content: center;
   align-items: center;
   gap: 8px;
-  font-size: 16px;
+  font-size: 17px;
   color: #246344;
 }
 
@@ -174,7 +180,7 @@
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  font-size: 16px;
+  font-size: 17px;
 }
 
 .std-viewer footer span:last-child {
@@ -231,7 +237,11 @@
 
 .std-meta, .std-page figcaption {
   color: #505b53;
-  font-size: 16px;
+  font-size: 17px;
+}
+
+.std-intro p {
+  font-size: 23px;
 }
 
 .std-share {
@@ -239,7 +249,7 @@
   align-items: center;
   gap: 8px 12px;
   flex-wrap: wrap;
-  font-size: 16px;
+  font-size: 17px;
 }
 
 .std-share button {
@@ -252,7 +262,7 @@
   border-radius: 7px;
   padding: 0 14px;
   min-height: 44px;
-  font-size: 17px;
+  font-size: 18px;
   font-weight: 600;
 }
 
@@ -283,6 +293,12 @@
 
 .std-reading h2 {
   margin-bottom: 12px;
+  font-size: clamp(30px, 2.2vw, 34px);
+}
+
+.std-reading aside p {
+  font-size: 19px;
+  line-height: 1.7;
 }
 
 .std-narrative p {
@@ -317,13 +333,13 @@
 }
 
 .std-outcome h2 {
-  font-size: 24px;
+  font-size: 30px;
   margin-bottom: 8px;
 }
 
 .std-outcome p {
-  font-size: 18px;
-  line-height: 1.55;
+  font-size: 19px;
+  line-height: 1.65;
 }
 
 .std-related {
@@ -350,13 +366,13 @@
 }
 
 .std-related h3 {
-  font-size: 22px;
+  font-size: 24px;
   margin-block: 6px;
 }
 
 .std-related p {
-  font-size: 18px;
-  line-height: 1.45;
+  font-size: 20px;
+  line-height: 1.7;
   margin-bottom: 6px;
 }
 
@@ -380,7 +396,7 @@
   }
 
   .std-hero h1 {
-    font-size: clamp(30px,4vw,42px);
+    font-size: clamp(36px,4vw,44px);
   }
 
   .std-intro {
@@ -388,11 +404,11 @@
   }
 
   .std-intro p {
-    font-size: 18px;
+    font-size: 23px;
   }
 
   .std-reading h2 {
-    font-size: 25px;
+    font-size: 30px;
   }
 
 }
@@ -450,11 +466,28 @@
   }
 
   .std-page p {
-    font-size: 18px;
+    font-size: 19px;
+  }
+
+  .std-page h1 {
+    font-size: 34px;
   }
 
   .std-page h2 {
-    font-size: 25px;
+    font-size: 28px;
+  }
+
+  .std-intro p {
+    font-size: 19px;
+  }
+
+  .std-reading h2,
+  .std-outcome h2 {
+    font-size: 28px;
+  }
+
+  .std-related p {
+    font-size: 19px;
   }
 
   .std-viewer {
@@ -498,3 +531,5 @@
   .std-stage button { width: 44px; height: 44px; background: #183b2aee; }
   .std-viewer footer { font-size: 16px; }
 }
+
+.std-view-label svg { width: 14px; height: 14px; flex: 0 0 14px; }
