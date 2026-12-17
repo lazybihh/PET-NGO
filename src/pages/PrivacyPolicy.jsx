@@ -43,29 +43,17 @@ const sections = [
 export default function PrivacyPolicy() {
   return (
     <div className="privacy-page">
-      <header className="privacy-banner">
-        <img src="/images/banner-share.jpg" alt="" width={1920} height={427} />
-        <div className="privacy-wrap privacy-banner-content">
-          <span className="privacy-location">Rohtak, Haryana</span>
-          <nav className="privacy-breadcrumb" aria-label="Breadcrumb"><Link to="/">Home</Link><span aria-hidden="true">›</span><span aria-current="page">Privacy policy</span></nav>
-        </div>
-      </header>
-      <section className="privacy-intro">
+      <header className="privacy-intro">
         <div className="privacy-wrap">
+          <nav className="privacy-breadcrumb" aria-label="Breadcrumb"><Link to="/">Home</Link><span aria-hidden="true">›</span><span aria-current="page">Privacy policy</span></nav>
           <span className="privacy-eyebrow">Your information</span>
           <h1>Privacy policy.</h1>
           <p>Understand the intended approach to personal information and the choices available to you.</p>
           <span className="privacy-rule" aria-hidden="true" />
         </div>
-      </section>
+      </header>
       <div className="privacy-wrap privacy-notice"><strong>Pre-launch draft</strong><p>For review before public launch and live data collection or payments.</p></div>
       <div className="privacy-wrap privacy-layout">
-        <aside className="privacy-sidebar">
-          <nav aria-label="On this page">
-            <h2>On this page</h2>
-            {sections.map(([heading], index) => <a key={heading} href={`#privacy-section-${index+1}`}><span>{String(index+1).padStart(2,'0')}</span>{heading}</a>)}
-          </nav>
-        </aside>
         <div className="privacy-content">
           {sections.map(([heading, body], index) => <section key={heading} id={`privacy-section-${index+1}`} className="privacy-section"><span className="privacy-eyebrow">{String(index+1).padStart(2,'0')}</span><h2>{heading}</h2><p>{body}</p></section>)}
           <div className="privacy-contact"><h2>Have a question?</h2><p>Reach out to the Kind Pet Soul team.</p><Link className="privacy-button" to="/contact">Contact us <span aria-hidden="true">↗</span></Link></div>
