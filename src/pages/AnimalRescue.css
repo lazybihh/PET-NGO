@@ -136,6 +136,13 @@
   .rescue-support-copy p { max-width:65ch; }
 }
 @media(max-width:900px) {
+  .rescue-page h1 { font-size:34px; }
+  .rescue-page h2 { font-size:29px; }
+  .rescue-page h3 { font-size:22px; }
+  .rescue-hero-copy p, .rescue-section-head > p { font-size:19px; }
+  .rescue-page p, .rescue-programmes article p, .rescue-steps p, .rescue-way-copy p, .rescue-stories p, .rescue-awareness li, .rescue-faq summary, .rescue-faq details p { font-size:17px; }
+  .rescue-eyebrow { font-size:13px; }
+  .rescue-primary, .rescue-outline { font-size:16px; }
   .rescue-awareness { grid-template-columns:1fr; gap:26px; }
   .rescue-awareness-figure { width:min(100%,620px); justify-self:center; }
   .rescue-awareness .rescue-photo { aspect-ratio:1.45; }
@@ -146,11 +153,9 @@
   .rescue-page .rescue-wrap { width:calc(100% - 36px); }
   .rescue-hero-grid,.rescue-section-head,.rescue-programmes { grid-template-columns:1fr; gap:22px; }
   .rescue-section-head > a { justify-self:start; }
-  .rescue-section-head > p { border:0; padding:0; font-size:19px; }
+  .rescue-section-head > p { border:0; padding:0; }
   .rescue-hero-copy { gap:14px; }
   .rescue-hero,.rescue-section,.rescue-support,.rescue-journey { padding-block:34px; }
-  .rescue-page p,.rescue-hero-copy p,.rescue-programmes article p,.rescue-steps p,.rescue-way-copy p,.rescue-stories p { font-size:19px; }
-  .rescue-awareness li { font-size:19px; }
   .rescue-awareness figure { order:1; }
   .rescue-assistance { padding:16px; gap:12px; }
   .rescue-assistance > div { flex:1; min-width:160px; }
@@ -205,5 +210,25 @@
 .rescue-faq details p { padding-bottom: 18px; max-width: 950px; font-size: 22px; line-height:1.7; }
 .rescue-faq summary:focus-visible { outline: 2px solid var(--r-green); outline-offset: 3px; }
 @media (max-width: 900px) { .rescue-banner-location { top: 12px; font-size: 12px; } .rescue-breadcrumb { bottom: 12px; font-size: 12px; } }
-@media (max-width: 600px) { .rescue-banner-location, .rescue-breadcrumb { display: none; } .rescue-faq summary { font-size: 19px; } .rescue-faq details p { font-size:19px; } }
+@media (max-width: 600px) {
+  .rescue-banner-location, .rescue-breadcrumb { display: none; }
+  .rescue-page h1 { font-size: 29px; }
+  .rescue-page h2 { font-size: 26px; }
+  .rescue-page h3, .rescue-way-copy h3 { font-size: 20px; }
+  .rescue-hero-copy p, .rescue-section-head > p { font-size: 17px; }
+  .rescue-page p, .rescue-programmes article p, .rescue-steps p, .rescue-way-copy p, .rescue-stories p, .rescue-awareness li, .rescue-faq summary, .rescue-faq details p { font-size: 16px; }
+  .rescue-eyebrow { font-size: 12px; }
+  .rescue-primary, .rescue-outline { font-size: 15px; }
+  .rescue-page figcaption { font-size: 14px; }
+}
+@media (max-width: 375px) {
+  .rescue-page h1 { font-size: 26px; }
+  .rescue-page h2 { font-size: 23px; }
+  .rescue-page h3, .rescue-way-copy h3 { font-size: 19px; }
+  .rescue-hero-copy p, .rescue-section-head > p { font-size: 16px; }
+  .rescue-page p, .rescue-programmes article p, .rescue-steps p, .rescue-way-copy p, .rescue-stories p, .rescue-awareness li, .rescue-faq summary, .rescue-faq details p { font-size: 15px; }
+  .rescue-eyebrow { font-size: 11px; }
+  .rescue-primary, .rescue-outline { font-size: 14px; }
+  .rescue-page figcaption { font-size: 13px; }
+}
 @media (prefers-reduced-motion: reduce) { .rescue-faq summary svg { transition: none; } }
