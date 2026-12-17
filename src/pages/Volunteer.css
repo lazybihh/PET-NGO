@@ -57,20 +57,39 @@
 .vol-container { width:calc(100% - 48px); }
 .vol-intro, .vol-form-layout { grid-template-columns:1fr; gap:24px; }
 .vol-photo { justify-self:start; }
+.vol-page h2 { font-size:29px; }
+.vol-page h3 { font-size:22px; }
+.vol-intro p { font-size:19px; }
+.vol-page p, .vol-sidebar p, .vol-faq summary, .vol-faq details p { font-size:17px; }
+.vol-form label, .vol-form legend, .vol-form input:not([type=checkbox]):not([type=radio]), .vol-form select, .vol-form textarea, .vol-form summary { font-size:17px; }
+.vol-eyebrow { font-size:13px; }
+.vol-button { font-size:16px; }
 }
 @media(max-width:600px) {
 .vol-container { width:calc(100% - 32px); }
 .vol-crumb { display:none; }
 .vol-fields { grid-template-columns:1fr; }
 .vol-form, .vol-sidebar { padding:20px; }
-.vol-page p { font-size:19px; }
-.vol-faq summary { font-size:19px; }
-.vol-page h2 { font-size:28px; }
-.vol-page h3 { font-size:22px; }
-.vol-fields label, .vol-choice legend, .vol-choice label { font-size:19px; }
-.vol-consent { font-size:19px; }
-.vol-button { width:100%; }
+.vol-page p, .vol-sidebar p, .vol-faq details p { font-size:16px; }
+.vol-intro p { font-size:17px; }
+.vol-faq summary { font-size:16px; }
+.vol-page h2 { font-size:26px; }
+.vol-page h3 { font-size:20px; }
+.vol-eyebrow { font-size:12px; }
+.vol-fields label, .vol-choice legend, .vol-choice label, .vol-form label, .vol-form legend { font-size:16px; }
+.vol-form input:not([type=checkbox]):not([type=radio]), .vol-form select, .vol-form textarea, .vol-form summary { font-size:16px; }
+.vol-form input::placeholder, .vol-form textarea::placeholder { font-size:16px; }
+.vol-consent, .vol-notice { font-size:16px!important; }
+.vol-button { width:100%; font-size:15px; }
 .vol-photo { max-width:100%; box-shadow:4px 4px 0 var(--gold); }
+}
+@media(max-width:375px) {
+.vol-page h2 { font-size:23px; }
+.vol-page h3 { font-size:19px; }
+.vol-intro p { font-size:16px; }
+.vol-page p, .vol-sidebar p, .vol-faq summary, .vol-faq details p { font-size:15px; }
+.vol-eyebrow { font-size:11px; }
+.vol-button { font-size:14px; }
 }
 .vol-page *, .vol-page *::before, .vol-page *::after { box-sizing:border-box; }
 .vol-intro p + p { margin-top:14px; }
@@ -102,7 +121,7 @@
 .vol-options label:hover, .vol-options label:has(input:checked) { background:#e8ede4; }
 .vol-options input { accent-color:var(--g); }
 .vol-chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
-.vol-chips button { border:1px solid #dce5da; background:#e8ede4; color:var(--f); padding:8px 12px; border-radius:8px; font-size:16px; }
+.vol-chips button { border:1px solid #dce5da; background:#e8ede4; color:var(--f); min-height:44px; padding:8px 12px; border-radius:8px; font-size:16px; }
 .vol-photo {  }
 .vol-button:disabled { opacity:.5; cursor:not-allowed; }
 .vol-hero > img { aspect-ratio:1920 / 427; object-fit:contain; }
@@ -112,7 +131,7 @@
 .vol-page button:disabled { cursor:not-allowed; opacity:.55; }
 .vol-dropdown summary svg { color:var(--o); transition:transform .18s; }
 .vol-dropdown[open] summary svg { transform:rotate(180deg); }
-.vol-done { display:block; width:100%; border:1px solid #bdcbbd; border-radius:8px; background:white; color:var(--f); padding:9px; margin-top:8px; }
+.vol-done { display:block; width:100%; min-height:44px; border:1px solid #bdcbbd; border-radius:8px; background:white; color:var(--f); padding:10px; margin-top:8px; }
 @media(prefers-reduced-motion:reduce) { .vol-dropdown summary svg { transition:none; } }
 
 /* Form readability and consistent selection controls */
@@ -137,3 +156,33 @@
 @media (min-width:901px) { .vol-sidebar { position:sticky; top:132px; } }
 @media (max-width:900px) { .vol-sidebar { position:static; } }
 @media (prefers-reduced-motion:reduce) { .vol-form select::picker-icon { transition:none; } }
+@media(max-width:900px) {
+.vol-page h2 { font-size:29px; }
+.vol-page h3 { font-size:22px; }
+.vol-intro p { font-size:19px; }
+.vol-page p, .vol-sidebar p, .vol-faq summary, .vol-faq details p { font-size:17px; }
+.vol-form label, .vol-form legend, .vol-choice legend, .vol-choice label, .vol-form input:not([type=checkbox]):not([type=radio]), .vol-form select, .vol-form textarea, .vol-form summary { font-size:17px; }
+.vol-eyebrow { font-size:13px; }
+.vol-button { font-size:16px; }
+}
+@media(max-width:600px) {
+.vol-page p, .vol-sidebar p, .vol-faq details p { font-size:16px; }
+.vol-intro p { font-size:17px; }
+.vol-faq summary { font-size:16px; }
+.vol-page h2 { font-size:26px; }
+.vol-page h3 { font-size:20px; }
+.vol-eyebrow { font-size:12px; }
+.vol-fields label, .vol-choice legend, .vol-choice label, .vol-form label, .vol-form legend { font-size:16px; }
+.vol-form input:not([type=checkbox]):not([type=radio]), .vol-form select, .vol-form textarea, .vol-form summary { font-size:16px; }
+.vol-form input::placeholder, .vol-form textarea::placeholder { font-size:16px; }
+.vol-consent, .vol-notice { font-size:16px!important; }
+.vol-button { width:100%; font-size:15px; }
+}
+@media(max-width:375px) {
+.vol-page h2 { font-size:23px; }
+.vol-page h3 { font-size:19px; }
+.vol-intro p { font-size:16px; }
+.vol-page p, .vol-sidebar p, .vol-faq summary, .vol-faq details p { font-size:15px; }
+.vol-eyebrow { font-size:11px; }
+.vol-button { font-size:14px; }
+}
