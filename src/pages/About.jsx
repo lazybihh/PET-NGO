@@ -57,6 +57,7 @@ const team = Array.from({ length: 3 }, (_, i) => ({
   role: "",
   file: `team-${i + 1}.jpg`,
 }));
+const publishedTeam = team.filter(member => member.verified && member.name && member.role);
 
 /* =========================================
    IMAGE COMPONENT
@@ -202,7 +203,7 @@ export default function About() {
           <div className="about-photo about-photo-intro">
             <AboutImage
               file="about-intro.jpg"
-              label="Illustrative animal and community welfare photograph"
+              label="A caregiver with a dog and cat"
               className="about-intro-image"
             />
 
@@ -224,7 +225,7 @@ export default function About() {
           <div className="about-photo about-photo-story">
             <AboutImage
               file="our-story.jpg"
-              label="Illustrative community care photograph"
+              label="Feeding dogs outdoors"
               className="about-story-image"
             />
           </div>
@@ -404,6 +405,7 @@ export default function About() {
       </section>
 
       {/* OUR TEAM */}
+      {publishedTeam.length > 0 && (
 
       <section
         className="about-section about-team"
@@ -421,33 +423,30 @@ export default function About() {
 
             <p>
               The people who bring kindness and community
-              care together. Team profiles will be added soon.
+              care together.
             </p>
           </div>
 
           <div className="about-team-grid">
-            {team.map((member) => (
+            {publishedTeam.map((member) => (
               <div
                 className="about-team-card"
                 key={member.id}
               >
                 <AboutImage
                   file={member.file}
-                  label={
-                    member.name ||
-                    "Team photograph pending"
-                  }
+                  label={member.name}
                   icon={UserRound}
                   className="about-team-image"
                 />
 
                 <div className="about-team-info">
                   <h3>
-                    {member.name || "Team member"}
+                    {member.name}
                   </h3>
 
                   <p>
-                    {member.role || "Profile coming soon"}
+                    {member.role}
                   </p>
                 </div>
               </div>
@@ -455,6 +454,7 @@ export default function About() {
           </div>
         </div>
       </section>
+      )}
     </article>
   );
 }
