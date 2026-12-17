@@ -1,19 +1,8 @@
+import { useSettings, contactDetails } from '../services/settingsService';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Phone, Mail, MapPin, Facebook, ArrowUpRight, PawPrint, HeartHandshake, Users, Heart, Send } from 'lucide-react';
+import { Phone, Mail, MapPin, Facebook, Instagram, Youtube, Linkedin, ArrowUpRight, PawPrint, HeartHandshake, Users, Heart, Send } from 'lucide-react';
 import './Contact.css';
-
-const PHONE = '+91 72062 02992';
-const PHONE_LINK = 'tel:+917206202992';
-const EMAIL = 'samsuhag143@gmail.com';
-const FACEBOOK = 'https://www.facebook.com/kindpetsoul/';
-
-const channels = [
-    { Icon: Phone, label: 'Call us', value: PHONE, href: PHONE_LINK, hint: 'Best for urgent animal matters' },
-    { Icon: Mail, label: 'Email us', value: EMAIL, href: `mailto:${EMAIL}`, hint: 'For enquiries and partnerships' },
-    { Icon: MapPin, label: 'Our base', value: 'Rohtak, Haryana, India – 124001', hint: 'Visits by prior arrangement' },
-    { Icon: Facebook, label: 'Follow us', value: 'facebook.com/kindpetsoul', href: FACEBOOK, hint: 'Updates, stories and appeals', external: true },
-];
 
 const topics = ['General enquiry', 'Adoption', 'Volunteering', 'Donations and supplies', 'Request help', 'Partnerships and media', 'Something else'];
 
@@ -47,7 +36,7 @@ function Field({ id, label, error, hint, optional, children }) {
     </div>;
 }
 
-function ContactForm() {
+function ContactForm({ email }) {
     const [values, setValues] = useState({ name: '', phone: '', email: '', topic: '', message: '' });
     const [errors, setErrors] = useState({});
     const [sent, setSent] = useState(false);
@@ -65,7 +54,7 @@ function ContactForm() {
         setErrors(next);
         if (Object.keys(next).length) { document.getElementById(`ct-${Object.keys(next)[0]}`)?.focus(); return; }
         const body = [values.message.trim(), '', '—', `Name: ${values.name.trim()}`, values.phone.trim() && `Phone: ${values.phone.trim()}`, values.email.trim() && `Email: ${values.email.trim()}`].filter(Boolean).join('\n');
-        window.location.href = `mailto:${EMAIL}?subject=${encodeURIComponent(`${values.topic} – message from ${values.name.trim()}`)}&body=${encodeURIComponent(body)}`;
+        window.location.href = `mailto:${email}?subject=${encodeURIComponent(`${values.topic} – message from ${values.name.trim()}`)}&body=${encodeURIComponent(body)}`;
         setSent(true);
     }
     const aria = key => ({ 'aria-invalid': errors[key] ? 'true' : 'false', 'aria-describedby': errors[key] ? `ct-${key}-error` : undefined });
@@ -82,18 +71,26 @@ function ContactForm() {
         </div>
         <p className="ct-small">We need at least one way to reply: an email or a mobile number.</p>
         <button className="ct-button" type="submit">Open email app <Send size={19}/></button>
-        {sent && <p className="ct-status" role="status">Your email app should now be open with the message ready to send. If nothing opened, write to us at <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.</p>}
+        {sent && <p className="ct-status" role="status">Your email app should now be open with the message ready to send. If nothing opened, write to us at <a href={`mailto:${email}`}>{email}</a>.</p>}
     </form>;
 }
 
 export default function Contact() {
+  const { settings } = useSettings();
+  const contact = contactDetails(settings.contact);
+  const channels = [
+    { Icon: Phone, label: 'Call us', value: contact.phone, href: contact.phoneLink, hint: 'Best for urgent animal matters' },
+    { Icon: Mail, label: 'Email us', value: contact.email, href: contact.emailLink, hint: 'For enquiries and partnerships' },
+    { Icon: MapPin, label: 'Our base', value: contact.address, hint: 'Visits by prior arrangement' },
+    ...[['facebook', Facebook, 'Facebook'], ['instagram', Instagram, 'Instagram'], ['youtube', Youtube, 'YouTube'], ['linkedin', Linkedin, 'LinkedIn']].filter(([key]) => settings.socialLinks[key]).map(([key, Icon, label]) => ({ Icon, label, value: key === 'facebook' ? settings.socialLinks[key].replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, '') : label, href: settings.socialLinks[key], hint: 'Updates, stories and appeals', external: true })),
+  ];
     return <div className="ct-page">
         <section className="ct-intro">
             <div className="ct-container">
                 <nav className="ct-crumb" aria-label="Breadcrumb"><Link to="/">Home</Link><span>›</span><span>Contact</span></nav>
                 <span className="ct-eyebrow">Contact us</span>
                 <h1>We would love to <em>hear from you.</em></h1>
-                <p>Whether you want to adopt, volunteer, donate supplies or simply ask a question, the Kind Pet Soul team is here to help. Choose the way that suits you best.</p>
+                <p>Whether you want to adopt, volunteer, donate supplies or simply ask a question, the {settings.branding.name} team is here to help. Choose the way that suits you best.</p>
             </div>
         </section>
 
@@ -112,7 +109,7 @@ export default function Contact() {
 
         <section className="ct-section ct-main">
             <div className="ct-container ct-layout">
-                <ContactForm/>
+                <ContactForm email={contact.email}/>
                 <aside className="ct-aside" aria-label="Other ways we can help">
                     <span className="ct-eyebrow">Looking for something specific?</span>
                     <h2>Go straight to the right place.</h2>
@@ -121,7 +118,7 @@ export default function Contact() {
                         <span className="ct-help-text"><strong>{title}</strong><span>{text}</span></span>
                         <ArrowUpRight size={20}/>
                     </Link>)}
-                    <p className="ct-urgent"><strong>Animal in danger right now?</strong> Please call <a href={PHONE_LINK}>{PHONE}</a> instead of writing. A call is the fastest way to reach us.</p>
+                    <p className="ct-urgent"><strong>Animal in danger right now?</strong> Please call <a href={contact.phoneLink}>{contact.phone}</a> instead of writing. A call is the fastest way to reach us.</p>
                 </aside>
             </div>
         </section>
