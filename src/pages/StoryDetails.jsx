@@ -1,26 +1,26 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
-  ArrowUpRight, Share2, Copy, ChevronLeft, ChevronRight, Image as ImageIcon, Maximize2, X
+  ArrowUpRight, PawPrint, Share2, Copy, ChevronLeft, ChevronRight, Image as ImageIcon, Maximize2, X
 } from 'lucide-react';
 import { visibleStories, formatMediaDate } from '../data/mediaData';
 import './StoryDetails.css';
 
-function PhotoButton({ photo, onClick }) {
+function PhotoButton({ photo, onClick, onFailure, imageFailed }) {
   const [failed, setFailed] = useState(false);
-  if (!photo.src || failed) {
-    return <div className="std-placeholder"><ImageIcon aria-hidden="true" /> Photograph unavailable</div>;
+  if (!photo.src || failed || imageFailed) {
+    return <div className="std-placeholder"><ImageIcon size={30} aria-hidden="true" /></div>;
   }
   return (
     <button type="button" className="std-photo-trigger" onClick={onClick}
-      aria-label={`View photo: ${photo.alt}`} data-portrait={photo.portrait}>
-      <img src={photo.src} alt={photo.alt} onError={() => setFailed(true)} />
-      <span className="std-view-label"><Maximize2 size={14} aria-hidden="true" /> View photo</span>
+      aria-label={`View photo: ${photo.alt || 'Story photograph'}`} data-portrait={photo.portrait}>
+      <img src={photo.src} alt={photo.alt} onError={() => { setFailed(true); onFailure(); }} />
+      <span className="std-view-label"><Maximize2 size={19} aria-hidden="true" /></span>
     </button>
   );
 }
 
-function PhotoPreview({ photos, initialIndex, onClose }) {
+function PhotoPreview({ photos, initialIndex, onClose, onFailure }) {
   const [index, setIndex] = useState(initialIndex);
   const [failed, setFailed] = useState(false);
   const dialog = useRef(null);
@@ -70,19 +70,22 @@ function PhotoPreview({ photos, initialIndex, onClose }) {
       onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
       <div className="std-viewer">
         <header>
-          <span>{photo.sample ? 'Illustrative photograph' : 'Photo preview'}</span>
+          <span>Photo preview</span>
           <button type="button" aria-label="Close photo preview" onClick={onClose}><X /></button>
         </header>
         <div className="std-stage" onTouchEnd={finishSwipe}
           onTouchStart={event => { touch.current = event.touches[0].clientX; }}
           onTouchCancel={() => { touch.current = null; }}>
           {multiple && <button type="button" aria-label="Previous photo" onClick={() => move(-1)}><ChevronLeft /></button>}
-          {failed ? <span>Photograph unavailable</span> :
-            <img key={photo.src} src={photo.src} alt={photo.alt} onError={() => setFailed(true)} />}
+          {failed ? <span className="std-missing" role="img" aria-label="Photograph unavailable">
+            <ImageIcon size={40} aria-hidden="true" />
+          </span> :
+            <img key={photo.src} src={photo.src} alt={photo.alt}
+              onError={() => { setFailed(true); onFailure(photo.src); }} />}
           {multiple && <button type="button" aria-label="Next photo" onClick={() => move(1)}><ChevronRight /></button>}
         </div>
         <footer aria-live="polite">
-          <span>{photo.caption || photo.alt}</span>
+          <span>{failed ? '' : photo.caption || photo.alt}</span>
           <span>{index + 1} / {photos.length}</span>
         </footer>
       </div>
@@ -134,8 +137,6 @@ function ShareLinks({ title }) {
 export default function StoryDetails() {
   const { slug } = useParams();
   const story = visibleStories.find(s => s.slug === slug);
-  const [preview, setPreview] = useState(null);
-  useEffect(() => setPreview(null), [slug]);
 
   if (!story) {
     return (
@@ -146,24 +147,44 @@ export default function StoryDetails() {
     );
   }
 
+  return <StoryArticle key={slug} story={story} />;
+}
+
+function StoryArticle({ story }) {
+  const [preview, setPreview] = useState(null);
+  const [failedPhotos, setFailedPhotos] = useState(new Set());
   const related = visibleStories.filter(s => s.id !== story.id)
     .sort((a, b) => Number(b.category === story.category) - Number(a.category === story.category))
-    .slice(0, 2);
+    .slice(0, 3);
   const relatedPhotos = related.map(cover);
   const main = cover(story);
-  const extra = (story.images || []).filter(p => p.src).map(p => ({ ...p, sample: story.sample }));
+  const extra = Array.from(story.images || [], p => ({ ...p, sample: story.sample }));
   const photos = [main, ...extra].filter(p => p.src);
 
   function photoButton(photo, group = photos) {
     const available = group.filter(p => p.src);
     return (
       <PhotoButton key={photo.src} photo={photo}
-        onClick={() => setPreview({ photos: available, initialIndex: available.indexOf(photo) })} />
+        onClick={() => setPreview({ photos: available, initialIndex: available.indexOf(photo) })}
+        onFailure={() => setFailedPhotos(previous => new Set(previous).add(photo.src))}
+        imageFailed={failedPhotos.has(photo.src)} />
     );
   }
 
+  function storyFigure(photo, key) {
+    return (
+      <figure key={key}>
+        {photoButton(photo)}
+        {photo.src && !failedPhotos.has(photo.src) && photo.caption && photo.caption !== photo.alt &&
+          <figcaption>{photo.caption}</figcaption>}
+      </figure>
+    );
+  }
+
+  const remainingPhotos = extra.slice(story.content.length);
   const outcome = story.outcome && (
     <section className="std-outcome">
+      <PawPrint size={26} aria-hidden="true" />
       <h2>{story.outcomeTitle || (story.sample ? 'Why it matters' : 'The outcome')}</h2>
       <p>{story.outcome}</p>
     </section>
@@ -171,7 +192,9 @@ export default function StoryDetails() {
 
   return (
     <div className="std-page">
-      {preview && <PhotoPreview {...preview} onClose={() => setPreview(null)} />}
+      {preview && <PhotoPreview {...preview}
+        onFailure={src => setFailedPhotos(previous => new Set(previous).add(src))}
+        onClose={() => setPreview(null)} />}
       <div className="std-container">
         <nav className="std-crumb" aria-label="Breadcrumb">
           <Link to="/">Home</Link><ChevronRight size={16} />
@@ -185,47 +208,46 @@ export default function StoryDetails() {
               <h1>{story.title}</h1>
               <p>{story.summary}</p>
               <div className="std-meta">
-                {story.sample ? 'Illustrative story and photographs' : ['Kind Pet Soul', formatMediaDate(story.publishedAt)].filter(Boolean).join(' · ')}
+                {story.sample ? 'This story is fictional. The photos do not document a Kind Pet Soul case.' : ['Kind Pet Soul', formatMediaDate(story.publishedAt)].filter(Boolean).join(' · ')}
               </div>
-              <ShareLinks key={slug} title={story.title} />
+              <ShareLinks title={story.title} />
             </header>
             {photoButton(main)}
           </div>
           <div className="std-reading">
-            <div className="std-narrative">
-              {story.content.map(block => (
-                <section key={block.heading}>
+            {story.content.map((block, index) => (
+              <section key={block.heading} className={extra[index] ? 'std-pair' : 'std-text'}>
+                <div>
                   <h2>{block.heading}</h2>
                   {block.paragraphs.map(text => <p key={text}>{text}</p>)}
-                </section>
-              ))}
-              {extra.length > 1 && outcome}
-            </div>
-            {(extra.length > 0 || outcome) && (
-              <aside aria-label="Story highlights">
-                {extra.map(photo => (
-                  <figure key={photo.src}>
-                    {photoButton(photo)}
-                    {photo.caption && <figcaption>{photo.caption}</figcaption>}
-                  </figure>
-                ))}
-                {extra.length <= 1 && outcome}
-              </aside>
+                </div>
+                {extra[index] && storyFigure(extra[index], index)}
+              </section>
+            ))}
+            {remainingPhotos.length > 0 && (
+              <div className="std-gallery">{remainingPhotos.map((photo, index) =>
+                storyFigure(photo, story.content.length + index))}</div>
             )}
+            {outcome}
           </div>
         </article>
         {related.length > 0 && (
           <section className="std-related">
-            <h2>More stories</h2>
+            <div className="std-related-heading">
+              <h2>{related.every(item => item.sample) ? 'More fictional stories' : 'More stories'}</h2>
+              <Link to="/stories">View all stories <ChevronRight size={18} /></Link>
+            </div>
             <div className="std-related-grid">
               {related.map((item, index) => (
                 <article key={item.id}>
                   {photoButton(relatedPhotos[index], relatedPhotos)}
                   <div>
-                    <span className="std-category">{item.category}</span>
-                    <h3><Link to={'/stories/' + item.slug}>{item.title} <ArrowUpRight size={18} /></Link></h3>
+                    <span className="std-category">{item.category}{item.sample && related.some(other => !other.sample) && ' · Fiction'}</span>
+                    <h3>{item.title}</h3>
                     <p>{item.summary.split(/(?<=[.?]) /)[0]}</p>
-                    {item.sample && <span className="std-meta">Illustrative story</span>}
+                    <Link to={'/stories/' + item.slug} aria-label={'Read story: ' + item.title}>
+                      Read story <ArrowUpRight size={18} />
+                    </Link>
                   </div>
                 </article>
               ))}
