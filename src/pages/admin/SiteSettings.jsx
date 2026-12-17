@@ -1,7 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { createElement, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Image as ImageIcon, Save, Trash2, Upload, X } from 'lucide-react';
-import { getAdminSettings, updateSettings, useSettings } from '../../services/settingsService';
+import {
+  ArrowDown, ArrowUp, ArrowUpRight, Image as ImageIcon, Save, Trash2, Upload, X,
+} from 'lucide-react';
+import {
+  getAdminSettings, socialPlatformIcon, socialPlatformOptions, updateSettings, useSettings,
+} from '../../services/settingsService';
 import { imageUrl } from '../../services/api';
 import './SiteSettings.css';
 
@@ -76,6 +80,80 @@ function ImageField({ label, current, file, onSelect, onClear, onCancel, clearLa
       </div>
       <p className="adm-settings-hint">{file ? file.name : 'JPEG, PNG or WebP · Up to 5 MB'}</p>
       {error && <p className="adm-settings-error" role="alert">{error}</p>}
+    </div>
+  );
+}
+
+function SocialLinkRow({ link, index, count, onChange, onMove, onDelete }) {
+  const Icon = socialPlatformIcon(link.platform);
+  return (
+    <div className="adm-social-link-row">
+      <span className="adm-social-link-icon" aria-hidden="true">
+        {createElement(Icon, { size: 22 })}
+      </span>
+      <div className="adm-social-link-fields">
+        <label className="adm-settings-field">
+          <span>Platform</span>
+          <select
+            value={link.platform}
+            onChange={event => onChange(index, 'platform', event.target.value)}
+          >
+            {socialPlatformOptions.map(option => (
+              <option key={option.value} value={option.value}>{option.label}</option>
+            ))}
+          </select>
+        </label>
+        {link.platform === 'other' && (
+          <label className="adm-settings-field">
+            <span>Custom platform name</span>
+            <input
+              value={link.label}
+              onChange={event => onChange(index, 'label', event.target.value)}
+              maxLength={80}
+              required
+            />
+          </label>
+        )}
+      </div>
+      <label className="adm-settings-field adm-social-link-url">
+        <span>Profile URL</span>
+        <input
+          type="url"
+          value={link.url}
+          onChange={event => onChange(index, 'url', event.target.value)}
+          maxLength={500}
+          placeholder="https://"
+          required
+        />
+      </label>
+      <div className="adm-social-link-actions">
+        <button
+          type="button"
+          className="adm-settings-icon-button"
+          aria-label={`Move ${link.label || 'social link'} up`}
+          disabled={index === 0}
+          onClick={() => onMove(index, -1)}
+        >
+          <ArrowUp size={18} />
+        </button>
+        <button
+          type="button"
+          className="adm-settings-icon-button"
+          aria-label={`Move ${link.label || 'social link'} down`}
+          disabled={index === count - 1}
+          onClick={() => onMove(index, 1)}
+        >
+          <ArrowDown size={18} />
+        </button>
+        <button
+          type="button"
+          className="adm-settings-icon-button adm-settings-delete"
+          aria-label={`Delete ${link.label || 'social link'}`}
+          onClick={() => onDelete(index)}
+        >
+          <Trash2 size={18} />
+        </button>
+      </div>
     </div>
   );
 }
@@ -189,6 +267,47 @@ export default function SiteSettings() {
     setAttempt(value => value + 1);
   }
 
+  function changeSocialLinks(links) {
+    change(['socialLinks'], links.map((link, order) => ({ ...link, order })));
+  }
+
+  function updateSocialLink(index, key, value) {
+    const links = [...content.socialLinks].sort((a, b) => a.order - b.order);
+    if (key === 'platform') {
+      const option = socialPlatformOptions.find(item => item.value === value);
+      links[index] = {
+        ...links[index],
+        platform: value,
+        label: value === 'other' ? '' : option.label,
+      };
+    } else {
+      links[index] = { ...links[index], [key]: value };
+    }
+    changeSocialLinks(links);
+  }
+
+  function moveSocialLink(index, offset) {
+    const links = [...content.socialLinks].sort((a, b) => a.order - b.order);
+    const destination = index + offset;
+    if (destination < 0 || destination >= links.length) return;
+    [links[index], links[destination]] = [links[destination], links[index]];
+    changeSocialLinks(links);
+  }
+
+  function addSocialLink() {
+    const links = [...content.socialLinks].sort((a, b) => a.order - b.order);
+    changeSocialLinks([
+      ...links,
+      { platform: 'facebook', label: 'Facebook', url: '', order: links.length },
+    ]);
+  }
+
+  function deleteSocialLink(index) {
+    const links = [...content.socialLinks].sort((a, b) => a.order - b.order);
+    links.splice(index, 1);
+    changeSocialLinks(links);
+  }
+
   function renderSection() {
     switch (tab) {
       case 'branding':
@@ -220,17 +339,32 @@ export default function SiteSettings() {
             </div>
           </div>
         );
-      case 'socialLinks':
+      case 'socialLinks': {
+        const links = [...content.socialLinks].sort((a, b) => a.order - b.order);
         return (
           <div className="adm-settings-fields">
-            <p>Enter official HTTPS profile links. Leave unused platforms empty.</p>
-            {['facebook', 'instagram', 'youtube', 'linkedin'].map((platform, index) => (
-              <div key={platform}>
-                {field(['socialLinks', platform], ['Facebook', 'Instagram', 'YouTube', 'LinkedIn'][index], { maxLength: 500, required: false, type: 'url' })}
+            <p>Add the social profiles you want to show on the public website.</p>
+            {links.length > 0 && (
+              <div className="adm-social-link-list">
+                {links.map((link, index) => (
+                  <SocialLinkRow
+                    key={index}
+                    link={link}
+                    index={index}
+                    count={links.length}
+                    onChange={updateSocialLink}
+                    onMove={moveSocialLink}
+                    onDelete={deleteSocialLink}
+                  />
+                ))}
               </div>
-            ))}
+            )}
+            <button type="button" className="adm-settings-secondary" onClick={addSocialLink}>
+              Add Social Link
+            </button>
           </div>
         );
+      }
       case 'headerFooter':
         return (
           <div className="adm-settings-fields">
