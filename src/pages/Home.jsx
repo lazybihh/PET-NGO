@@ -1,3 +1,4 @@
+import { useSettings, contactDetails } from '../services/settingsService';
 
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -191,6 +192,8 @@ function CountUp({ to, suffix = '' }) {
 }
 
 export default function Home() {
+  const { settings } = useSettings();
+  const contact = contactDetails(settings.contact);
   const [activeBanner, setActiveBanner] = useState(0);
   const [paused, setPaused] = useState(false);
 
@@ -351,7 +354,7 @@ export default function Home() {
 
         <span className="home-hero-tag home-hero-tag-left">
           <MapPin size={15} />
-          Rohtak, Haryana
+          {contact.location}
         </span>
 
         <span
@@ -450,7 +453,7 @@ export default function Home() {
 
             <span className="home-about-badge">
               <PawPrint size={18} />
-              Serving Rohtak, Haryana
+              Serving {contact.location}
             </span>
           </div>
 
@@ -465,7 +468,7 @@ export default function Home() {
 
             <p>
               Kind Pet Soul is a community-driven initiative
-              in Rohtak, Haryana, dedicated to animal welfare
+              in {contact.location}, dedicated to animal welfare
               and the well-being of people in need.
             </p>
 
