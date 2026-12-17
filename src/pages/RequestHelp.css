@@ -1,9 +1,9 @@
-.help-page { --f:#063d28; --g:#246344; --gold:#e5b83e; --o:#927018; --iv:#f8f7f0; background:#fff; color:#202020; font-family:var(--font-body, sans-serif); line-height:1.65; }
+.help-page { --f:#063d28; --g:#246344; --gold:#e5b83e; --o:#927018; --iv:#f8f7f0; background:#fff; color:#202020; font-family:var(--font-body, sans-serif); line-height:1.7; }
 .help-page h1, .help-page h2, .help-page h3, .help-page p { margin:0; }
 .help-page h2, .help-page h3 { font-family:var(--font-heading, Georgia, serif); font-weight:700; color:var(--f); line-height:1.25; }
-.help-page h2 { font-size:clamp(26px,3vw,36px); margin-bottom:14px; }
-.help-page h3 { font-size:22px; margin-bottom:12px; }
-.help-page p { font-size:19px; color:#202020; }
+.help-page h2 { font-size:clamp(30px,2.7vw,38px); margin-bottom:14px; }
+.help-page h3 { font-size:24px; margin-bottom:12px; }
+.help-page p { font-size:22px; line-height:1.7; color:#202020; }
 .help-page button, .help-page input, .help-page select, .help-page textarea { font:inherit; }
 .help-page button { cursor:pointer; }
 .help-page :focus-visible { outline:3px solid #b88915; outline-offset:3px; }
@@ -16,8 +16,9 @@
 .help-sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 .help-section { padding:32px 0; scroll-margin-top:120px; }
 .help-intro { display:grid; grid-template-columns:1.2fr 1fr; gap:48px; align-items:center; }
+.help-intro p { font-size:23px; }
 .help-eyebrow { display:block; font-size:13px; font-weight:700; letter-spacing:.14em; color:var(--o); margin-bottom:12px; }
-.help-button { display:inline-flex; align-items:center; justify-content:center; gap:10px; background:var(--f); color:white; border:1px solid var(--f); border-radius:8px; padding:12px 22px; text-decoration:none; font-weight:700; font-size:16px; margin-top:20px; min-height:48px; }
+.help-button { display:inline-flex; align-items:center; justify-content:center; gap:10px; background:var(--f); color:white; border:1px solid var(--f); border-radius:8px; padding:13px 24px; text-decoration:none; font-weight:700; font-size:18px; margin-top:20px; min-height:52px; }
 .help-button:hover { background:var(--g); }
 .help-photo { width:100%;  justify-self:end; border-radius:16px; box-shadow:6px 6px 0 var(--gold); overflow:hidden; }
 .help-photo img { display:block; width:100%; height:auto; }
@@ -26,13 +27,13 @@
 .help-form-layout { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:28px; align-items:start; }
 .help-form { border:1px solid #dce5da; border-radius:18px; padding:32px; box-shadow:0 10px 30px #063d280d; min-width:0; }
 .help-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; margin-top:24px; }
-.help-fields label { display:flex; flex-direction:column; gap:7px; font-size:15px; font-weight:600; min-width:0; }
-.help-fields input, .help-fields select, .help-fields textarea { width:100%; min-width:0; min-height:50px; border:1px solid #bdcbbd; background:#fff; color:#202020; border-radius:8px; padding:10px 12px; font-size:16px; }
+.help-fields label { display:flex; flex-direction:column; gap:8px; font-size:19px; font-weight:600; min-width:0; }
+.help-fields input, .help-fields select, .help-fields textarea { width:100%; min-width:0; min-height:52px; border:1px solid #bdcbbd; background:#fff; color:#202020; border-radius:8px; padding:11px 14px; font-size:19px; }
 .help-fields textarea { resize:vertical; }
 .help-wide { grid-column:1/-1; }
-.help-consent { display:flex; align-items:flex-start; gap:10px; margin-top:22px; font-size:15px; }
+.help-consent { display:flex; align-items:flex-start; gap:10px; margin-top:22px; font-size:19px; line-height:1.7; }
 .help-consent input { margin-top:5px; accent-color:var(--g); }
-.help-notice { margin-top:18px!important; padding:12px; background:var(--iv); border-left:3px solid var(--gold); font-size:16px!important; }
+.help-notice { margin-top:18px!important; padding:14px; background:var(--iv); border-left:3px solid var(--gold); font-size:19px!important; line-height:1.7; }
 @media(max-width:1250px) {
 .help-intro { gap:32px; }
 }
@@ -46,7 +47,11 @@
 .help-crumb { display:none; }
 .help-fields { grid-template-columns:1fr; }
 .help-form { padding:20px; }
-.help-page p { font-size:17px; }
+.help-page p { font-size:19px; }
+.help-page h2 { font-size:28px; }
+.help-page h3 { font-size:22px; }
+.help-form .help-fields label, .help-form .help-choice legend, .help-form .help-choice label { font-size:19px; }
+.help-form .help-consent { font-size:19px; }
 .help-button { width:100%; }
 .help-photo { max-width:100%; box-shadow:4px 4px 0 var(--gold); }
 }
@@ -66,7 +71,7 @@
 }
 .help-fields select, .help-choice select { appearance:none; background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23927018' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center; padding-right:40px; border:1px solid #bdcbbd; border-radius:8px; min-height:50px; width:100%; color:#202020; font:inherit; }
 .help-choice { border:0; padding:0; margin:20px 0; min-width:0; }
-.help-choice legend, .help-choice label { font-weight:600; font-size:15px; }
+.help-choice legend, .help-choice label { font-weight:600; font-size:19px; }
 .help-dropdown { border:1px solid #bdcbbd; border-radius:10px; background:white; margin-top:8px; }
 .help-dropdown summary { display:flex; justify-content:space-between; align-items:center; padding:12px 16px; min-height:50px; cursor:pointer; list-style:none; color:var(--f); }
 .help-dropdown summary::-webkit-details-marker { display:none; }
@@ -76,7 +81,7 @@
 .help-options label:hover, .help-options label:has(input:checked) { background:#e8ede4; }
 .help-options input { accent-color:var(--g); }
 .help-chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
-.help-chips button { border:1px solid #dce5da; background:#e8ede4; color:var(--f); padding:6px 10px; border-radius:8px; font-size:14px; }
+.help-chips button { border:1px solid #dce5da; background:#e8ede4; color:var(--f); padding:8px 12px; border-radius:8px; font-size:16px; }
 .help-photo {  }
 .help-button:disabled { opacity:.5; cursor:not-allowed; }
 .help-review { max-width:900px; }
@@ -99,12 +104,12 @@
 .help-sidebar li::marker { color:var(--gold); font-weight:700; }
 
 /* Form readability and consistent selection controls */
-.help-form label, .help-form legend { font-size:16px; font-weight:600; }
-.help-form input:not([type=checkbox]):not([type=radio]), .help-form select, .help-form textarea, .help-form summary { font-size:17px; font-weight:400; min-height:52px; }
-.help-form input::placeholder, .help-form textarea::placeholder { font-size:16px; color:#626e65; }
+.help-form label, .help-form legend { font-size:19px; font-weight:600; }
+.help-form input:not([type=checkbox]):not([type=radio]), .help-form select, .help-form textarea, .help-form summary { font-size:19px; font-weight:400; min-height:54px; }
+.help-form input::placeholder, .help-form textarea::placeholder { font-size:19px; color:#626e65; }
 .help-form select { width:100%; min-width:0; border:1px solid #bdcbbd; border-radius:10px; padding:12px 40px 12px 14px; color:var(--f); background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23927018' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center; appearance:none; cursor:pointer; }
 .help-form select:hover { border-color:var(--g); }
-.help-form select option, .help-form select optgroup { color:var(--f); background:white; font-size:16px; }
+.help-form select option, .help-form select optgroup { color:var(--f); background:white; font-size:17px; }
 @supports (appearance:base-select) {
  .help-form select, .help-form select::picker(select) { appearance:base-select; }
  .help-form select { background:white; padding:12px 14px; align-items:center; }
@@ -117,6 +122,7 @@
  .help-form select optgroup { padding:6px; }
 }
 .help-sidebar { align-self:start; }
+.help-sidebar p { font-size:19px; }
 @media (min-width:901px) { .help-sidebar { position:sticky; top:132px; } }
 @media (max-width:900px) { .help-sidebar { position:static; } }
 @media (prefers-reduced-motion:reduce) { .help-form select::picker-icon { transition:none; } }
