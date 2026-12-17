@@ -1,0 +1,253 @@
+.adm-side {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  min-height: 0;
+  background: #063d28;
+  color: #e6efe8;
+  padding: 20px 16px 16px;
+  overflow: hidden;
+}
+
+.adm-layout-drawer .adm-side {
+  position: static;
+  height: 100%;
+}
+
+.adm-side-brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 62px;
+  padding: 0 8px 18px;
+  border-bottom: 1px solid #35634b;
+}
+
+.adm-side-brand img,.adm-side-brand-fallback {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  background: #fff;
+  padding: 3px;
+  border-radius: 10px;
+  flex: none;
+}
+
+.adm-side-brand-fallback {
+  display: grid;
+  place-items: center;
+  color: #246344;
+}
+
+.adm-side-brand strong {
+  display: block;
+  font-size: 20px;
+  color: white;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.adm-side-brand span {
+  display: block;
+  font-size: 12px;
+  letter-spacing: 1.3px;
+  color: #b6cebe;
+  margin-top: 5px;
+}
+
+.adm-side-close {
+  margin-left: auto;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  background: transparent;
+  color: white;
+  border: 1px solid #49725c;
+  border-radius: 7px;
+  flex: none;
+}
+
+.adm-side-nav {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: #537962 transparent;
+  padding: 16px 2px 12px;
+}
+
+.adm-side-label {
+  display: block;
+  font-size: 12px;
+  color: #b1c9b9;
+  font-weight: 600;
+  letter-spacing: 1.3px;
+  padding: 12px 10px 7px;
+}
+
+.adm-side-label--system {
+  margin-top: 12px;
+  border-top: 1px solid #35634b;
+}
+
+.adm-side-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 12px 12px;
+  border: 0;
+  background: transparent;
+  color: #e7f0e9;
+  border-radius: 7px;
+  text-align: left;
+  min-height: 48px;
+  margin: 2px 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.adm-side-item svg {
+  flex: none;
+}
+
+.adm-side-item:hover {
+  background: #ffffff10;
+}
+
+.adm-side-item--active {
+  background: #275b42;
+  color: #fff;
+  box-shadow: inset 3px 0 #e5b83e;
+}
+
+.adm-side-item--active svg {
+  color: #e5b83e;
+}
+
+.adm-side-item--active:hover {
+  background: #2a6247;
+}
+
+.adm-side-chevron {
+  margin-left: auto;
+  color: #acc5b4;
+  transition: transform .18s ease;
+}
+
+.adm-side-chevron--open {
+  transform: rotate(180deg);
+}
+
+.adm-side-children {
+  margin: 3px 0 7px 19px;
+  padding-left: 10px;
+  border-left: 1px solid #55775f;
+}
+
+.adm-side-children[hidden] {
+  display: none;
+}
+
+.adm-side-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+  text-align: left;
+  width: 100%;
+  padding: 10px 6px;
+  min-height: 44px;
+  font-size: 16px;
+  line-height: 1.4;
+  color: #e7f0e9;
+  border: 0;
+  background: none;
+  opacity: 1;
+  border-radius: 5px;
+}
+
+.adm-side-child:disabled {
+  color: #c3d6c7;
+  font-weight: 400;
+}
+
+.adm-side-child svg {
+  flex: none;
+}
+
+.adm-side-child:not(:disabled):hover,.adm-side-child--active {
+  background: #275b42;
+  color: #fff;
+}
+
+.adm-side-child--active {
+  box-shadow: inset 2px 0 #e5b83e;
+}
+
+.adm-side-bottom {
+  border-top: 1px solid #35634b;
+  padding-top: 10px;
+}
+
+.adm-side--collapsed {
+  padding: 20px 10px 14px;
+}
+
+.adm-side--collapsed .adm-side-brand {
+  justify-content: center;
+  padding-inline: 0;
+}
+
+.adm-side--collapsed .adm-side-item {
+  justify-content: center;
+  padding: 12px;
+}
+
+.adm-side--collapsed .adm-side-item span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.adm-side--collapsed :is(.adm-side-label,.adm-side-chevron) {
+  display: none;
+}
+
+.adm-side--collapsed .adm-side-nav {
+  padding-inline: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .adm-side-chevron {
+    transition: none;
+  }
+}
+
+@media (max-width: 400px) {
+  .adm-side {
+    padding-inline: 12px;
+  }
+  .adm-side-brand {
+    padding-inline: 2px;
+    gap: 8px;
+  }
+  .adm-side-brand strong {
+    font-size: 18px;
+  }
+  .adm-side-brand span {
+    font-size: 11px;
+  }
+  .adm-side-brand img,
+  .adm-side-brand-fallback {
+    width: 40px;
+    height: 40px;
+  }
+}
