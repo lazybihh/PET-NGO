@@ -1,8 +1,11 @@
+import { useSettings, contactDetails } from '../services/settingsService';
 import { useState, useRef, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Phone, ShieldCheck } from 'lucide-react';
 import './ReportAnimal.css';
 export default function ReportAnimal() {
+  const { settings } = useSettings();
+  const contact = contactDetails(settings.contact);
   const [notice, setNotice] = useState(false);
   const [animal, setAnimal] = useState('');
   const [loading, setLoading] = useState(false);
@@ -94,7 +97,7 @@ export default function ReportAnimal() {
     </div>
     <aside className="report-urgent"><Phone size={28} />
     <h3>Need urgent help?</h3>
-    <p>Contact the team directly. Response depends on availability. Keep a safe distance and leave animal handling to trained responders.</p><a href="tel:+917206202992">+91 72062 02992</a>
+    <p>Contact the team directly. Response depends on availability. Keep a safe distance and leave animal handling to trained responders.</p><a href={contact.phoneLink}>{contact.phone}</a>
     </aside>
     </div>
     </section>
@@ -106,7 +109,7 @@ export default function ReportAnimal() {
         }} onSubmit={handleSubmit}>
     <span className="report-eyebrow">YOUR DETAILS</span>
     <h2>Prepare an animal report</h2>
-    <p>All fields are required unless marked optional. This form cannot send reports. Call +91 72062 02992 to report an animal in need.</p>
+    <p>All fields are required unless marked optional. This form cannot send reports. Call {contact.phone} to report an animal in need.</p>
     <div className="report-fields">
     <h3 className="report-wide report-group">01 — Animal details</h3>
     <label>Animal type<select required name="animalType" value={animal} onChange={e => setAnimal(e.target.value)}><option value="">Select an option</option><option>Dog</option><option>Cat</option><option>Other</option></select>
@@ -133,7 +136,7 @@ export default function ReportAnimal() {
     </div>
     <label className="report-consent"><input type="checkbox" required /> I confirm that the information is accurate and agree to be contacted about this request.</label>
     <button className="report-button" type="submit" disabled={loading || Boolean(photoError)}>Review report <ArrowUpRight size={18} />
-    </button>{notice && <p role="status" className="report-notice">Nothing was sent. Call +91 72062 02992 to report an animal in need.</p>}</form>
+    </button>{notice && <p role="status" className="report-notice">Nothing was sent. Call {contact.phone} to report an animal in need.</p>}</form>
     <aside className="report-sidebar"><ShieldCheck size={34} />
     <h3>Stay safe</h3>
     <p>Keep a safe distance from distressed animals. Do not attempt to restrain or treat them yourself. Contact trained responders.</p><hr />
