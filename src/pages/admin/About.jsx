@@ -339,7 +339,6 @@ export default function About() {
             {field('metadata', 'title', 'Page title', { maxLength: 120 })}
             {field('metadata', 'description', 'Meta description', { multiline: true, maxLength: 320 })}
             {imageField('metadata', 'ogImage', 'Social sharing photograph')}
-            <p className="adm-about-hint">Metadata is stored in the About Us document. Search and social previews may require server-rendered metadata in a future deployment.</p>
           </div>
         );
       default:
