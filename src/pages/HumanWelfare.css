@@ -59,8 +59,39 @@
 .welfare-faq details[open] summary svg { transform: rotate(180deg); }
 .welfare-faq details p { padding-bottom: 18px; max-width: 950px; font-size: 22px; }
 .welfare-faq summary:focus-visible { outline: 2px solid var(--w-green); outline-offset: 3px; }
-@media (max-width: 900px) { .welfare-banner-location { top: 12px; font-size: 12px; } .welfare-breadcrumb { bottom: 12px; font-size: 12px; } }
-@media (max-width: 600px) { .welfare-banner-location, .welfare-breadcrumb { display: none; } .welfare-faq summary { font-size: 19px; } }
+@media (max-width: 900px) {
+  .welfare-banner-location { top: 12px; font-size: 12px; }
+  .welfare-breadcrumb { bottom: 12px; font-size: 12px; }
+  .welfare-page h1 { font-size: 34px; }
+  .welfare-page h2 { font-size: 29px; }
+  .welfare-page h3, .welfare-steps h3, .welfare-values h3 { font-size: 22px; }
+  .welfare-hero-copy p, .welfare-area-heading > p { font-size: 19px; }
+  .welfare-page p, .welfare-pair p, .welfare-dignity p, .welfare-values p, .welfare-steps p, .welfare-activities p, .welfare-faq summary, .welfare-faq details p { font-size: 17px; }
+  .welfare-eyebrow { font-size: 13px; }
+  .welfare-primary { font-size: 16px; }
+}
+@media (max-width: 600px) {
+  .welfare-banner-location, .welfare-breadcrumb { display: none; }
+  .welfare-page h1 { font-size: 29px; }
+  .welfare-page h2 { font-size: 26px; }
+  .welfare-page h3, .welfare-steps h3, .welfare-values h3 { font-size: 20px; }
+  .welfare-hero-copy p, .welfare-area-heading > p { font-size: 17px; }
+  .welfare-page p, .welfare-pair p, .welfare-dignity p, .welfare-values p, .welfare-steps p, .welfare-activities p, .welfare-faq summary, .welfare-faq details p { font-size: 16px; }
+  .welfare-eyebrow { font-size: 12px; }
+  .welfare-primary { font-size: 15px; }
+  .welfare-page figcaption { font-size: 14px; }
+  .welfare-supplies { grid-template-columns: 1fr; }
+}
+@media (max-width: 375px) {
+  .welfare-page h1 { font-size: 26px; }
+  .welfare-page h2 { font-size: 23px; }
+  .welfare-page h3, .welfare-steps h3, .welfare-values h3 { font-size: 19px; }
+  .welfare-hero-copy p, .welfare-area-heading > p { font-size: 16px; }
+  .welfare-page p, .welfare-pair p, .welfare-dignity p, .welfare-values p, .welfare-steps p, .welfare-activities p, .welfare-faq summary, .welfare-faq details p { font-size: 15px; }
+  .welfare-eyebrow { font-size: 11px; }
+  .welfare-primary { font-size: 14px; }
+  .welfare-page figcaption { font-size: 13px; }
+}
 @media (prefers-reduced-motion: reduce) { .welfare-faq summary svg { transition: none; } }
 
 .welfare-section { padding-block:44px; }
@@ -138,5 +169,5 @@
 .welfare-photo,.welfare-viewer button { cursor:pointer; }
 .welfare-viewer { box-sizing:border-box; }
 @media(max-width:1050px) { .welfare-dignity-grid,.welfare-request { grid-template-columns:1fr; } .welfare-steps { border-left:0; border-top:1px solid var(--w-line); padding:24px 0 0; } }
-@media(max-width:760px) { .welfare-hero-grid,.welfare-area-heading,.welfare-giving-grid { grid-template-columns:1fr; gap:22px; } .welfare-page h1 { font-size:clamp(32px,8vw,36px); } .welfare-page h2 { font-size:30px; } .welfare-area-heading>p { border:0; padding:0; font-size:19px; } .welfare-faq details p { font-size:19px; } .welfare-dignity,.welfare-giving { padding:32px 0; } .welfare-request { padding:22px; } .welfare-dignity-copy>svg { width:36px; } }
-@media(max-width:550px) { .welfare-values,.welfare-steps,.welfare-supplies { grid-template-columns:1fr; } .welfare-values article { border-left:0; border-top:1px solid #ffffff40; padding:18px 0; text-align:left; } .welfare-dignity-copy { display:block; } .welfare-dignity-copy>svg { margin-bottom:12px; } .welfare-steps h3,.welfare-values h3 { font-size:22px; } .welfare-steps p,.welfare-values p { font-size:19px; } .welfare-steps article { border-bottom:1px solid var(--w-line); padding-bottom:16px; } .welfare-buttons>a { width:100%; } }
+@media(max-width:760px) { .welfare-hero-grid,.welfare-area-heading,.welfare-giving-grid { grid-template-columns:1fr; gap:22px; } .welfare-area-heading>p { border:0; padding:0; } .welfare-dignity,.welfare-giving { padding:32px 0; } .welfare-request { padding:22px; } .welfare-dignity-copy>svg { width:36px; } }
+@media(max-width:550px) { .welfare-values,.welfare-steps,.welfare-supplies { grid-template-columns:1fr; } .welfare-values article { border-left:0; border-top:1px solid #ffffff40; padding:18px 0; text-align:left; } .welfare-dignity-copy { display:block; } .welfare-dignity-copy>svg { margin-bottom:12px; } .welfare-steps article { border-bottom:1px solid var(--w-line); padding-bottom:16px; } .welfare-buttons>a { width:100%; } }
