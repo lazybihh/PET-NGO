@@ -1,5 +1,5 @@
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowUpRight,
@@ -16,62 +16,69 @@ import {
   UserRound,
 } from "lucide-react";
 
+import { getAbout } from "../services/aboutService";
+import { imageUrl } from "../services/api";
 import "./About.css";
 
 /* =========================================
    CORE VALUES DATA
 ========================================= */
 
-const values = [
-  {
-    title: "Compassion",
-    icon: Heart,
-    text: "Respond to every life with kindness, care and empathy.",
-  },
-  {
-    title: "Dignity",
-    icon: HandHeart,
-    text: "Respect animals and people without judgement or discrimination.",
-  },
-  {
-    title: "Responsibility",
-    icon: ShieldCheck,
-    text: "Act thoughtfully and make decisions that protect vulnerable lives.",
-  },
-  {
-    title: "Community",
-    icon: Users,
-    text: "Bring people together through kindness and shared responsibility.",
-  },
-];
+const valueIcons = {
+  compassion: Heart,
+  dignity: HandHeart,
+  responsibility: ShieldCheck,
+  community: Users,
+};
 
-/* =========================================
-   TEAM DATA
-========================================= */
-
-// Replace with verified team information.
-
-const team = Array.from({ length: 3 }, (_, i) => ({
-  id: i + 1,
-  name: "",
-  role: "",
-  file: `team-${i + 1}.jpg`,
-}));
-const publishedTeam = team.filter(member => member.verified && member.name && member.role);
+// Restore page metadata when navigating away, so it never leaks to other routes.
+function useAboutMetadata(metadata) {
+  useEffect(() => {
+    if (!metadata) return;
+    const previousTitle = document.title;
+    const changes = [];
+    function setMeta(attribute, name, value) {
+      let element = document.head.querySelector(`meta[${attribute}="${name}"]`);
+      const existing = Boolean(element);
+      if (!element) {
+        element = document.createElement('meta');
+        element.setAttribute(attribute, name);
+        document.head.appendChild(element);
+      }
+      changes.push({ element, existing, previous: element.getAttribute('content') });
+      element.setAttribute('content', value);
+    }
+    document.title = metadata.title;
+    setMeta('name', 'description', metadata.description);
+    setMeta('property', 'og:title', metadata.title);
+    setMeta('property', 'og:description', metadata.description);
+    if (metadata.ogImage) {
+      setMeta('property', 'og:image', new URL(imageUrl(metadata.ogImage), window.location.origin).href);
+    }
+    return () => {
+      document.title = previousTitle;
+      changes.forEach(({ element, existing, previous }) => {
+        if (!existing) element.remove();
+        else if (previous === null) element.removeAttribute('content');
+        else element.setAttribute('content', previous);
+      });
+    };
+  }, [metadata]);
+}
 
 /* =========================================
    IMAGE COMPONENT
 ========================================= */
 
 function AboutImage({
-  file,
   src,
   label,
   className = "",
   eager = false,
   icon: Icon = ImageIcon,
 }) {
-  const [loaded, setLoaded] = useState(false);
+  const [loadedSrc, setLoadedSrc] = useState(null);
+  const loaded = Boolean(src && loadedSrc === src);
 
   return (
     <div className={`about-image ${className}`}>
@@ -87,19 +94,21 @@ function AboutImage({
             aria-hidden="true"
           />
 
-          <span>{label}</span>
+          {src && <span>
+            {label}
+          </span>}
         </div>
       )}
 
-      {file && (
+      {src && (
         <img
-          src={src || `/images/about/${file}`}
+          src={imageUrl(src)}
           alt={label}
           loading={eager ? "eager" : "lazy"}
           decoding="async"
           className={loaded ? "about-image-loaded" : ""}
-          onLoad={() => setLoaded(true)}
-          onError={() => setLoaded(false)}
+          onLoad={() => setLoadedSrc(src)}
+          onError={() => setLoadedSrc(null)}
           aria-hidden={!loaded}
         />
       )}
@@ -112,6 +121,49 @@ function AboutImage({
 ========================================= */
 
 export default function About() {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    getAbout(controller.signal)
+      .then(setData)
+      .catch(error => {
+        if (!controller.signal.aborted) setError(error.message);
+      });
+    return () => controller.abort();
+  }, [attempt]);
+
+  useAboutMetadata(data?.metadata);
+
+  if (!data) {
+    return (
+      <article className="about-page" aria-labelledby="about-title">
+        <section className="about-section about-container about-load-state">
+          <h1 id="about-title">About Us</h1>
+          {error
+            ? (
+              <>
+                <p role="alert">About Us content is temporarily unavailable.</p>
+                <button
+                  type="button"
+                  className="about-retry"
+                  onClick={() => {
+                    setError('');
+                    setAttempt(value => value + 1);
+                  }}
+                >Try again</button>
+              </>
+            )
+            : <p role="status">Loading About Us…</p>}
+        </section>
+      </article>
+    );
+  }
+
+  const { banner, introduction, story, purpose, values, team } = data;
+  const publishedTeam = [...team.members].sort((a, b) => a.order - b.order);
   return (
     <article
       className="about-page"
@@ -121,9 +173,8 @@ export default function About() {
 
       <header className="about-hero">
         <AboutImage
-          file="banner-share.jpg"
-          src="/images/banner-share.jpg"
-          label="Animal welfare banner"
+          src={banner.image}
+          label={banner.alt}
           className="about-hero-image"
           eager
         />
@@ -167,50 +218,37 @@ export default function About() {
         <div className="about-container about-split">
           <div className="about-heading">
             <span className="about-eyebrow">
-              Who we are
+              {introduction.eyebrow}
             </span>
 
             <h2 id="about-intro-title">
-              Compassion has <em>no boundaries.</em>
+              {introduction.heading}
+              {" "}
+              <em>
+                {introduction.highlightedText}
+              </em>
             </h2>
 
-            <p>
-              Kind Pet Soul is a community-driven initiative
-              in Rohtak, Haryana, dedicated to animal welfare
-              and the well-being of people in need.
-            </p>
-
-            <p>
-              Our focus includes animal rescue and care,
-              feeding street animals, encouraging responsible
-              adoption and supporting people in need. We
-              believe that access to care and a sense of
-              dignity should not depend on whether a life
-              is human or animal.
-            </p>
-
-            <p>
-              Through community participation, we aim to
-              connect people who want to help with
-              opportunities to make a difference. Whether
-              through volunteering, sharing concerns about
-              animals in need or contributing essential
-              supplies, everyday acts of kindness can help
-              build a more caring Rohtak.
-            </p>
+            {introduction.paragraphs.map((paragraph, index) => (
+              <p key={index}>
+                {paragraph}
+              </p>
+            ))}
           </div>
 
           <div className="about-photo about-photo-intro">
             <AboutImage
-              file="about-intro.jpg"
-              label="A caregiver with a dog and cat"
+              src={introduction.image}
+              label={introduction.imageAlt}
               className="about-intro-image"
             />
 
-            <span className="about-photo-label">
-              <PawPrint size={16} aria-hidden="true" />
-              Care for every life
-            </span>
+            {introduction.caption && (
+              <span className="about-photo-label">
+                <PawPrint size={16} aria-hidden="true" />
+                {introduction.caption}
+              </span>
+            )}
           </div>
         </div>
       </section>
@@ -224,52 +262,36 @@ export default function About() {
         <div className="about-container about-split about-story-grid">
           <div className="about-photo about-photo-story">
             <AboutImage
-              file="our-story.jpg"
-              label="Feeding dogs outdoors"
+              src={story.image}
+              label={story.imageAlt}
               className="about-story-image"
             />
           </div>
 
           <div className="about-heading">
             <span className="about-eyebrow">
-              Our story
+              {story.eyebrow}
             </span>
 
             <h2 id="about-story-title">
-              Built on <em>kindness.</em>
+              {story.heading}
+              {" "}
+              <em>
+                {story.highlightedText}
+              </em>
             </h2>
 
-            <p>
-              The idea behind Kind Pet Soul is simple:
-              kindness should extend to every life.
-              Street animals need food, safety and care,
-              while people facing difficult circumstances
-              deserve understanding and practical support.
-              These needs are different, but both call
-              for compassion.
-            </p>
-
-            <p>
-              Our purpose is to encourage a culture where
-              helping others becomes part of everyday life,
-              rather than an occasional gesture. By bringing
-              animal welfare and human welfare together,
-              we hope to inspire greater awareness,
-              responsible action and lasting community
-              involvement.
-            </p>
-
-            <p>
-              We welcome people who share this belief
-              and want to contribute in whatever way
-              they can.
-            </p>
+            {story.paragraphs.map((paragraph, index) => (
+              <p key={index}>
+                {paragraph}
+              </p>
+            ))}
 
             <Link
               to="/activities"
               className="about-text-link"
             >
-              Explore our activities
+              {story.buttonText}
 
               <ArrowUpRight
                 size={17}
@@ -289,11 +311,11 @@ export default function About() {
         <div className="about-container">
           <div className="about-heading about-heading-center">
             <span className="about-eyebrow">
-              Our purpose
+              {purpose.eyebrow}
             </span>
 
             <h2 id="about-purpose-title">
-              Our mission &amp; vision
+              {purpose.heading}
             </h2>
           </div>
 
@@ -307,16 +329,12 @@ export default function About() {
               </span>
 
               <div>
-                <h3>Our mission</h3>
+                <h3>
+                  {purpose.mission.title}
+                </h3>
 
                 <p>
-                  To support animals and people in need
-                  through compassionate care and meaningful
-                  community participation. We aim to
-                  encourage responsible adoption, animal
-                  feeding and practical assistance while
-                  making it easier for people to contribute
-                  to welfare efforts.
+                  {purpose.mission.description}
                 </p>
               </div>
             </div>
@@ -327,15 +345,12 @@ export default function About() {
               </span>
 
               <div>
-                <h3>Our vision</h3>
+                <h3>
+                  {purpose.vision.title}
+                </h3>
 
                 <p>
-                  A kinder community where animals are
-                  treated with care and every person is
-                  respected and valued. We envision a
-                  future in which awareness, empathy and
-                  shared responsibility make compassion
-                  a natural part of everyday life.
+                  {purpose.vision.description}
                 </p>
               </div>
             </div>
@@ -352,24 +367,29 @@ export default function About() {
         <div className="about-container">
           <div className="about-heading about-heading-center">
             <span className="about-eyebrow">
-              Our core values
+              {values.eyebrow}
             </span>
 
             <h2 id="about-values-title">
-              What we <em>believe in.</em>
+              {values.heading}
+              {" "}
+              <em>
+                {values.highlightedText}
+              </em>
             </h2>
 
             <p>
-              The principles that guide our care for every life.
+              {values.description}
             </p>
           </div>
 
           <div className="about-values-grid">
-            {values.map(
-              ({ title, icon: Icon, text }, index) => (
+            {values.items.map(({ key, title, description }, index) => {
+              const Icon = valueIcons[key];
+              return (
                 <div
                   className="about-value"
-                  key={title}
+                  key={key}
                 >
                   <div className="about-value-top">
                     <span className="about-value-icon">
@@ -389,8 +409,12 @@ export default function About() {
                   </div>
 
                   <div className="about-value-content">
-                    <h3>{title}</h3>
-                    <p>{text}</p>
+                    <h3>
+                      {title}
+                    </h3>
+                    <p>
+                      {description}
+                    </p>
                   </div>
 
                   <span
@@ -398,15 +422,13 @@ export default function About() {
                     aria-hidden="true"
                   />
                 </div>
-              )
-            )}
+              );
+            })}
           </div>
         </div>
       </section>
 
       {/* OUR TEAM */}
-      {publishedTeam.length > 0 && (
-
       <section
         className="about-section about-team"
         aria-labelledby="about-team-title"
@@ -414,47 +436,62 @@ export default function About() {
         <div className="about-container">
           <div className="about-heading about-heading-center">
             <span className="about-eyebrow">
-              Our people
+              {team.eyebrow}
             </span>
 
             <h2 id="about-team-title">
-              The people behind the purpose
+              {team.heading}
             </h2>
 
             <p>
-              The people who bring kindness and community
-              care together.
+              {team.description}
             </p>
           </div>
 
           <div className="about-team-grid">
-            {publishedTeam.map((member) => (
-              <div
-                className="about-team-card"
-                key={member.id}
-              >
-                <AboutImage
-                  file={member.file}
-                  label={member.name}
-                  icon={UserRound}
-                  className="about-team-image"
-                />
+            {publishedTeam.length
+              ? publishedTeam.map((member) => (
+                <div
+                  className="about-team-card"
+                  key={member.id}
+                >
+                  <AboutImage
+                    src={member.image}
+                    label={member.name}
+                    icon={UserRound}
+                    className="about-team-image"
+                  />
 
-                <div className="about-team-info">
-                  <h3>
-                    {member.name}
-                  </h3>
+                  <div className="about-team-info">
+                    <h3>
+                      {member.name}
+                    </h3>
 
-                  <p>
-                    {member.role}
-                  </p>
+                    <p>
+                      {member.designation}
+                    </p>
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))
+              : Array.from({ length: 3 }, (_, index) => (
+                <div className="about-team-card about-team-placeholder" key={index} aria-hidden="true">
+                  <AboutImage
+                    label=""
+                    icon={UserRound}
+                    className="about-team-image"
+                  />
+                  <div className="about-team-info">
+                    <span className="about-team-placeholder-line" />
+                    <span className="about-team-placeholder-line about-team-placeholder-line-short" />
+                  </div>
+                </div>
+              ))}
           </div>
+          {!publishedTeam.length && (
+            <p className="about-team-empty">Team profiles are not currently available.</p>
+          )}
         </div>
       </section>
-      )}
     </article>
   );
 }
