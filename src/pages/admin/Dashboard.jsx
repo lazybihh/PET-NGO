@@ -30,7 +30,6 @@ export default function Dashboard() {
           <h1>Dashboard</h1>
           <p>Manage your website and welfare operations from one place.</p>
         </div>
-        <div className="adm-dash-preview"><span /> Other modules · not connected</div>
       </header>
       <section className="adm-dash-overview" aria-label="Overview">
         {overview.map(({ title, Icon, description }) => <article className="adm-dash-stat" key={title}>
@@ -104,6 +103,7 @@ export default function Dashboard() {
               {detail}
             </p>
             {title === 'Website pages' && <Link className="adm-dash-about-link" to="/admin/about">Manage About Us <ArrowUpRight size={17} /></Link>}
+            {title === 'Site settings' && <Link className="adm-dash-about-link" to="/admin/settings">Manage settings <ArrowUpRight size={17} /></Link>}
           </article>)}
         </div>
       </section>
