@@ -36,15 +36,15 @@
 }
 
 .about-page h2 {
-  font-size: clamp(28px, 2.7vw, 36px);
+  font-size: clamp(30px, 2.7vw, 38px);
 }
 
 .about-page h3 {
-  font-size: clamp(20px, 1.8vw, 23px);
+  font-size: clamp(24px, 1.3vw, 26px);
 }
 
 .about-page p {
-  font-size: 19px;
+  font-size: 22px;
   line-height: 1.7;
   color: var(--about-text);
 }
@@ -196,6 +196,10 @@
   max-width: 800px;
 }
 
+.about-intro .about-heading p {
+  font-size: 23px;
+}
+
 .about-eyebrow {
   display: inline-flex;
   align-items: center;
@@ -268,7 +272,8 @@
 }
 
 .about-photo {
-  position: relative;
+  position: sticky;
+  top: 96px;
   min-width: 0;
   width: 100%;
 }
@@ -338,6 +343,11 @@
   min-width: 0;
 }
 
+.about-purpose-card p {
+  font-size: 20px;
+  line-height: 1.7;
+}
+
 .about-icon {
   display: grid;
   place-items: center;
@@ -402,14 +412,14 @@
 }
 
 .about-page .about-value-content h3 {
-  font-size: 22px;
+  font-size: 24px;
   margin-bottom: 9px;
   overflow-wrap: anywhere;
 }
 
 .about-page .about-value-content p {
-  font-size: 18px;
-  line-height: 1.6;
+  font-size: 20px;
+  line-height: 1.7;
 }
 
 .about-value-accent {
@@ -448,7 +458,7 @@
 
 .about-team-info p {
   margin-top: 5px;
-  font-size: 18px;
+  font-size: 19px;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -492,7 +502,7 @@
   }
 
   .about-page .about-value-content h3 {
-    font-size: 20px;
+    font-size: 22px;
   }
 }
 
@@ -515,12 +525,14 @@
   }
 
   .about-photo {
+    position: relative;
+    top: auto;
     max-width: 480px;
     margin-inline: auto;
   }
 
   .about-page p {
-    font-size: 18px;
+    font-size: 19px;
   }
 
   .about-purpose-card {
@@ -593,7 +605,11 @@
   }
 
   .about-page p {
-    font-size: 17px;
+    font-size: 19px;
+  }
+
+  .about-intro .about-heading p {
+    font-size: 19px;
   }
 
   .about-heading {
@@ -652,13 +668,13 @@
   }
 
   .about-page .about-value-content h3 {
-    font-size: 20px;
+    font-size: 22px;
     margin-bottom: 6px;
   }
 
   .about-page .about-value-content p {
-    font-size: 16px;
-    line-height: 1.6;
+    font-size: 19px;
+    line-height: 1.7;
   }
 
   .about-location,
