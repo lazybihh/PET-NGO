@@ -7,10 +7,24 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import net from 'node:net';
 import { once } from 'node:events';
+import { migrateLegacySocialLinks } from '../models/SiteSettings.js';
 
 // A fresh random test database is used; the normal project database is never reset.
 const uri = process.env.TEST_MONGODB_URI;
 const origin = 'http://localhost:5173';
+
+test('migrates saved fixed social links without losing populated URLs', () => {
+  assert.deepEqual(migrateLegacySocialLinks({
+    facebook: 'https://facebook.com/example',
+    instagram: '',
+    youtube: 'https://youtube.com/@example',
+    linkedin: 'https://linkedin.com/company/example',
+  }), [
+    { platform: 'facebook', label: 'Facebook', url: 'https://facebook.com/example', order: 0 },
+    { platform: 'youtube', label: 'YouTube', url: 'https://youtube.com/@example', order: 1 },
+    { platform: 'linkedin', label: 'LinkedIn', url: 'https://linkedin.com/company/example', order: 2 },
+  ]);
+});
 
 async function freePort() {
   const server = net.createServer();
@@ -81,6 +95,9 @@ test('Site Settings API: authentication, validation, uploads, persistence and Ab
     const initial = await request('/api/settings');
     assert.equal(initial.response.status, 200);
     assert.equal(initial.data.branding.name, 'Kind Pet Soul');
+    assert.deepEqual(initial.data.socialLinks, [
+      { platform: 'facebook', label: 'Facebook', url: 'https://www.facebook.com/kindpetsoul/', order: 0 },
+    ]);
     assert.equal(initial.data.revision, undefined);
     const aboutBefore = (await request('/api/about')).data;
     const login = await request('/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, password }) });
@@ -92,13 +109,25 @@ test('Site Settings API: authentication, validation, uploads, persistence and Ab
     draft.branding.name = 'Test welfare organisation';
     draft.contact.phone = '+91 98765 43210';
     draft.contact.email = 'contact@example.test';
-    draft.socialLinks.facebook = '';
-    draft.socialLinks.instagram = 'https://www.instagram.com/example/';
+    draft.socialLinks = [
+      { platform: 'instagram', label: 'Instagram', url: 'https://www.instagram.com/example/', order: 0 },
+      { platform: 'other', label: 'Volunteer updates', url: 'https://example.test/social', order: 1 },
+      { platform: 'facebook', label: 'Facebook', url: 'https://www.facebook.com/example/', order: 2 },
+    ];
     draft.metadata.title = 'Updated default title';
     const invalid = structuredClone(draft);
-    invalid.socialLinks.facebook = 'javascript:alert(1)';
+    invalid.socialLinks[0].url = 'javascript:alert(1)';
     assert.equal((await update(invalid)).response.status, 400);
-    invalid.socialLinks.facebook = '';
+    invalid.socialLinks[0].url = 'https://www.instagram.com/example/';
+    invalid.socialLinks[0].platform = 'unsupported';
+    assert.equal((await update(invalid)).response.status, 400);
+    invalid.socialLinks[0].platform = 'instagram';
+    invalid.socialLinks[1].label = ' ';
+    assert.equal((await update(invalid)).response.status, 400);
+    invalid.socialLinks[1].label = 'Volunteer updates';
+    invalid.socialLinks[0].order = 1;
+    assert.equal((await update(invalid)).response.status, 400);
+    invalid.socialLinks[0].order = 0;
     invalid.contact.phone = 'invalid';
     assert.equal((await update(invalid)).response.status, 400);
     const forbidden = await request('/api/admin/settings', { method: 'PUT', headers: { origin: 'https://other.invalid' }, body: multipart(draft) });
@@ -113,15 +142,22 @@ test('Site Settings API: authentication, validation, uploads, persistence and Ab
     assert.equal(publicData.contact.email, draft.contact.email);
     assert.equal(publicData.contact.phone, draft.contact.phone);
     assert.equal(publicData.metadata.title, draft.metadata.title);
-    assert.equal(publicData.socialLinks.facebook, '');
-    assert.equal(publicData.socialLinks.instagram, draft.socialLinks.instagram);
+    assert.deepEqual(publicData.socialLinks, draft.socialLinks);
+    const edited = structuredClone(saved.data);
+    edited.socialLinks = [
+      { ...edited.socialLinks[2], order: 0 },
+      { ...edited.socialLinks[0], url: 'https://www.instagram.com/edited/', order: 1 },
+    ];
+    const updated = await update(edited);
+    assert.equal(updated.response.status, 200);
+    assert.deepEqual((await request('/api/settings')).data.socialLinks, edited.socialLinks);
     const image = await fetch(`${base}${saved.data.branding.logo}`);
     assert.equal(image.status, 200);
     const dimensions = await sharp(Buffer.from(await image.arrayBuffer())).metadata();
     assert.equal(dimensions.width, 24);
     assert.equal(dimensions.height, 12);
     assert.equal((await update(draft)).response.status, 409);
-    const replaced = await update(saved.data, png);
+    const replaced = await update(updated.data, png);
     assert.equal(replaced.response.status, 200);
     assert.notEqual(replaced.data.branding.logo, saved.data.branding.logo);
     assert.equal((await fetch(`${base}${saved.data.branding.logo}`)).status, 404);
@@ -133,6 +169,29 @@ test('Site Settings API: authentication, validation, uploads, persistence and Ab
     assert.equal(persisted.branding.name, draft.branding.name);
     assert.equal(persisted.branding.logo, replaced.data.branding.logo);
     assert.equal(persisted.contact.email, draft.contact.email);
+    assert.deepEqual(persisted.socialLinks, edited.socialLinks);
+    await stop();
+    const migrationConnection = await mongoose.createConnection(uri, { dbName, serverSelectionTimeoutMS: 5000 }).asPromise();
+    try {
+      await migrationConnection.collection('sitesettings').updateOne({ key: 'settings' }, {
+        $set: {
+          socialLinks: {
+            facebook: 'https://www.facebook.com/migrated/',
+            instagram: '',
+            youtube: 'https://www.youtube.com/@migrated',
+            linkedin: 'https://www.linkedin.com/company/migrated/',
+          },
+        },
+      });
+    } finally {
+      await migrationConnection.close();
+    }
+    await start();
+    assert.deepEqual((await request('/api/settings')).data.socialLinks, [
+      { platform: 'facebook', label: 'Facebook', url: 'https://www.facebook.com/migrated/', order: 0 },
+      { platform: 'youtube', label: 'YouTube', url: 'https://www.youtube.com/@migrated', order: 1 },
+      { platform: 'linkedin', label: 'LinkedIn', url: 'https://www.linkedin.com/company/migrated/', order: 2 },
+    ]);
     assert.equal((await request('/api/auth/logout', { method: 'POST' })).response.status, 200);
     assert.equal((await request('/api/admin/settings')).response.status, 401);
   } finally {
