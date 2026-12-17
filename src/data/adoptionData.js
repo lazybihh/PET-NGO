@@ -23,10 +23,10 @@ export const animals = [
     ],
 
     summary:
-      'A cheerful little companion with a bright smile.',
+      'A tan and white dog with a bright smile.',
 
     description:
-      'Meet Milo, a young tan Indie dog with a warm expression and beautiful white markings. His sample profile represents the loving companions who deserve a safe and caring forever home.',
+      'Meet Milo, a young tan Indie dog with a warm expression and beautiful white markings.',
 
     careRequirements: '',
     health: {},
@@ -57,7 +57,7 @@ export const animals = [
       'A beautiful ginger and white feline companion.',
 
     description:
-      'Luna is a young cat with lovely ginger and white markings and expressive eyes. Her sample profile highlights the importance of providing cats with a comfortable, secure and loving home.',
+      'Luna is a young cat with lovely ginger and white markings and expressive eyes.',
 
     careRequirements: '',
     health: {},
@@ -88,7 +88,7 @@ export const animals = [
       'A handsome black and tan companion with a lovely smile.',
 
     description:
-      'Bruno is an adult Indie dog with distinctive black and tan markings. His sample profile reminds us that adult animals deserve just as much love, attention and opportunity as younger animals.',
+      'Bruno is an adult Indie dog with distinctive black and tan markings.',
 
     careRequirements: '',
     health: {},
@@ -119,7 +119,7 @@ export const animals = [
       'A lovely young soul with beautiful brown and white markings.',
 
     description:
-      'Bella is a young Indie dog with a white coat, warm brown patches and an expressive face. Her sample profile represents the many young animals who deserve patience, kindness and a permanent home.',
+      'Bella is a young Indie dog with a white coat, warm brown patches and an expressive face.',
 
     careRequirements: '',
     health: {},
@@ -150,7 +150,7 @@ export const animals = [
       'A striking black and white cat with expressive green eyes.',
 
     description:
-      'Oreo is an adult cat with a distinctive black and white coat. His sample profile celebrates the companionship that adult cats can bring to a caring and responsible household.',
+      'Oreo is an adult cat with a distinctive black and white coat.',
 
     careRequirements: '',
     health: {},
@@ -178,10 +178,10 @@ export const animals = [
     ],
 
     summary:
-      'A golden-brown companion with a warm and welcoming expression.',
+      'A golden-brown dog with a warm expression.',
 
     description:
-      'Daisy is an adult dog with a beautiful golden-brown coat. Her sample profile represents the importance of giving every animal, regardless of age, an opportunity to find a loving home.',
+      'Daisy is an adult dog with a beautiful golden-brown coat.',
 
     careRequirements: '',
     health: {},
