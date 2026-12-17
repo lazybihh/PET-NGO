@@ -57,8 +57,38 @@
 .feeding-faq details[open] summary svg { transform: rotate(180deg); }
 .feeding-faq details p { padding-bottom: 18px; max-width: 950px; font-size: 22px; line-height:1.7; }
 .feeding-faq summary:focus-visible { outline: 2px solid var(--f-green); outline-offset: 3px; }
-@media (max-width: 900px) { .feeding-banner-location { top: 12px; font-size: 12px; } .feeding-breadcrumb { bottom: 12px; font-size: 12px; } }
-@media (max-width: 600px) { .feeding-banner-location, .feeding-breadcrumb { display: none; } .feeding-faq summary { font-size: 19px; } .feeding-faq details p { font-size:19px; } }
+@media (max-width: 900px) {
+  .feeding-banner-location { top: 12px; font-size: 12px; }
+  .feeding-breadcrumb { bottom: 12px; font-size: 12px; }
+  .feeding-page h1 { font-size: 34px; }
+  .feeding-page h2 { font-size: 29px; }
+  .feeding-page h3 { font-size: 22px; }
+  .feeding-hero-copy p { font-size: 19px; }
+  .feeding-page p, .feeding-benefits article p, .feeding-pair p, .feeding-principles p, .feeding-actions p, .feeding-activities p, .feeding-faq summary, .feeding-faq details p { font-size: 17px; }
+  .feeding-eyebrow { font-size: 13px; }
+  .feeding-primary { font-size: 16px; }
+}
+@media (max-width: 600px) {
+  .feeding-banner-location, .feeding-breadcrumb { display: none; }
+  .feeding-page h1 { font-size: 29px; }
+  .feeding-page h2 { font-size: 26px; }
+  .feeding-page h3, .feeding-actions h3 { font-size: 20px; }
+  .feeding-hero-copy p { font-size: 17px; }
+  .feeding-page p, .feeding-benefits article p, .feeding-pair p, .feeding-principles p, .feeding-actions p, .feeding-activities p, .feeding-faq summary, .feeding-faq details p { font-size: 16px; }
+  .feeding-eyebrow { font-size: 12px; }
+  .feeding-primary { font-size: 15px; }
+  .feeding-page figcaption { font-size: 14px; }
+}
+@media (max-width: 375px) {
+  .feeding-page h1 { font-size: 26px; }
+  .feeding-page h2 { font-size: 23px; }
+  .feeding-page h3, .feeding-actions h3 { font-size: 19px; }
+  .feeding-hero-copy p { font-size: 16px; }
+  .feeding-page p, .feeding-benefits article p, .feeding-pair p, .feeding-principles p, .feeding-actions p, .feeding-activities p, .feeding-faq summary, .feeding-faq details p { font-size: 15px; }
+  .feeding-eyebrow { font-size: 11px; }
+  .feeding-primary { font-size: 14px; }
+  .feeding-page figcaption { font-size: 13px; }
+}
 @media (prefers-reduced-motion: reduce) { .feeding-faq summary svg { transition: none; } }
 .feeding-hero { padding:36px 0 40px; }
 .feeding-hero-grid { grid-template-columns: .98fr 1.02fr; }
@@ -86,7 +116,7 @@
 .feeding-care-rule { display:block; width:34px; height:2px; background:var(--f-gold); margin-top:auto; }
 @media (hover:hover) and (pointer:fine) { .feeding-pair article:hover { transform:translateY(-3px); border-color:#a7bba9; box-shadow:0 9px 24px #063d2810; } }
 .feeding-activity-button { margin-top:4px; }
-@media (min-width:761px) and (max-width:1000px) { .feeding-pair { gap:18px; } .feeding-care-body { padding:18px; } }
+@media (min-width:761px) and (max-width:1000px) { .feeding-pair { grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; } .feeding-care-body { padding:18px; } }
 .feeding-responsible { background:var(--f-forest); color:white; padding:44px 0; }
 .feeding-responsible h2,.feeding-responsible h3 { color:white; }
 .feeding-responsible .feeding-eyebrow { color:var(--f-gold); }
@@ -119,7 +149,7 @@
 .feeding-viewer-stage img { position:absolute; inset:0 64px; width:calc(100% - 128px); height:100%; }
 .feeding-viewer button:focus-visible { outline-color:var(--f-gold); }
 @media(max-width:1050px) { .feeding-page .feeding-wrap { width:calc(100% - 48px); } .feeding-hero-grid { gap:28px; } }
-@media(max-width:760px) { .feeding-page .feeding-wrap { width:calc(100% - 36px); } .feeding-hero-grid,.feeding-season,.feeding-pair { grid-template-columns:1fr; gap:22px; } .feeding-benefits { grid-template-columns:1fr; gap:18px; } .feeding-principles { gap:20px; } .feeding-section,.feeding-essentials,.feeding-responsible,.feeding-support,.feeding-hero { padding-block:32px; } .feeding-page p,.feeding-hero-copy p { font-size:19px; } .feeding-section-head { align-items:start; flex-direction:column; } }
+@media(max-width:760px) { .feeding-page .feeding-wrap { width:calc(100% - 36px); } .feeding-hero-grid,.feeding-season,.feeding-pair { grid-template-columns:1fr; gap:22px; } .feeding-benefits { grid-template-columns:1fr; gap:18px; } .feeding-principles { gap:20px; } .feeding-section,.feeding-essentials,.feeding-responsible,.feeding-support,.feeding-hero { padding-block:32px; } .feeding-section-head { align-items:start; flex-direction:column; } }
 @media(max-width:500px) { .feeding-principles,.feeding-activities article { grid-template-columns:1fr; } .feeding-actions>a { padding:14px; gap:12px; } .feeding-actions h3 { font-size:21px; } .feeding-actions .feeding-round { width:42px; height:42px; } .feeding-viewer { padding:10px; } .feeding-viewer-stage { padding-inline:0; } .feeding-viewer-stage img { inset:0; width:100%; } .feeding-viewer button { width:44px; height:44px; background:#244638e8; } .feeding-hero-figure figcaption span { margin-left:0; } }
 @media(prefers-reduced-motion:reduce) { .feeding-page *, .feeding-page *::before,.feeding-page *::after { transition:none!important; } }
 
