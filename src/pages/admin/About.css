@@ -1,0 +1,357 @@
+.adm-about {
+  display: grid;
+  gap: 24px;
+  color: var(--adm-ink);
+  font-size: 17px;
+  min-width: 0;
+}
+
+.adm-about .adm-about-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+
+.adm-about .adm-about-kicker {
+  color: #80621f;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.adm-about .adm-about-heading h1 {
+  font-family: var(--font-heading, Georgia, serif);
+  font-size: 36px;
+  color: var(--adm-forest);
+  margin: 8px 0 10px;
+}
+
+.adm-about .adm-about-heading p {
+  color: var(--adm-muted);
+  font-size: 17px;
+}
+
+.adm-about .adm-about-form,
+.adm-about .adm-about-fields {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+  align-content: start;
+}
+
+.adm-about .adm-about-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding: 10px;
+  border: 1px solid var(--adm-line);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.adm-about .adm-about-tab {
+  background: transparent;
+  color: var(--adm-muted);
+  border: 1px solid transparent;
+  padding: 11px 15px;
+  border-radius: 8px;
+  font-size: 16px;
+  line-height: 1.4;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.adm-about .adm-about-tab--active {
+  background: #e7efe6;
+  color: var(--adm-forest);
+  border-color: #ccdcca;
+}
+
+.adm-about .adm-about-panel {
+  background: #fff;
+  border: 1px solid var(--adm-line);
+  border-radius: 12px;
+  padding: 26px;
+  min-width: 0;
+}
+
+.adm-about .adm-about-panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  border-bottom: 1px solid var(--adm-line);
+  padding-bottom: 18px;
+  margin-bottom: 24px;
+}
+
+.adm-about .adm-about-panel-head h2 {
+  font-family: var(--font-body, Arial, sans-serif);
+  color: var(--adm-forest);
+  font-size: 25px;
+  line-height: 1.3;
+}
+
+.adm-about .adm-about-panel-head > span {
+  font-size: 15px;
+  color: var(--adm-muted);
+}
+
+.adm-about .adm-about-fieldset {
+  display: grid;
+  gap: 24px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-inline-size: 0;
+}
+
+.adm-about .adm-about-editor-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  align-items: start;
+}
+
+.adm-about .adm-about-field,
+.adm-about .adm-about-image-field {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  align-content: start;
+  color: var(--adm-forest);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.adm-about .adm-about-field input,
+.adm-about .adm-about-field textarea {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #cbd6cc;
+  border-radius: 8px;
+  background: #fbfcf9;
+  padding: 12px 14px;
+  color: var(--adm-ink);
+  font: 400 17px/1.6 var(--font-body, Arial, sans-serif);
+}
+
+.adm-about .adm-about-field textarea {
+  min-height: 112px;
+  resize: vertical;
+}
+
+.adm-about .adm-about-image-preview {
+  display: grid;
+  place-items: center;
+  min-height: 180px;
+  height: 240px;
+  border-radius: 10px;
+  background: #edf2e9;
+  border: 1px solid var(--adm-line);
+  color: #708e78;
+  overflow: hidden;
+}
+
+.adm-about .adm-about-image-preview img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+
+.adm-about .adm-about-banner .adm-about-image-preview {
+  height: auto;
+  aspect-ratio: 1920 / 427;
+}
+
+.adm-about .adm-about-image-actions,
+.adm-about .adm-about-member-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.adm-about .adm-about-primary,
+.adm-about .adm-about-secondary,
+.adm-about .adm-about-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 11px 15px;
+  border-radius: 8px;
+  border: 1px solid #cbd6cc;
+  color: var(--adm-forest);
+  background: #fff;
+  font: 600 16px/1.4 var(--font-body, Arial, sans-serif);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.adm-about .adm-about-primary {
+  background: var(--adm-forest);
+  border-color: var(--adm-forest);
+  color: #fff;
+  min-height: 48px;
+}
+
+.adm-about .adm-about-primary:disabled,
+.adm-about button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.adm-about .adm-about-hint {
+  color: var(--adm-muted);
+  font-weight: 400;
+  font-size: 15px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.adm-about .adm-about-subcard {
+  padding: 20px;
+  border: 1px solid var(--adm-line);
+  border-radius: 10px;
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.adm-about .adm-about-subcard h3,
+.adm-about .adm-about-row h3 {
+  font: 700 20px/1.4 var(--font-body, Arial, sans-serif);
+  color: var(--adm-forest);
+  overflow-wrap: anywhere;
+}
+
+.adm-about .adm-about-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.adm-about .adm-about-icon-button {
+  padding: 10px;
+}
+
+.adm-about .adm-about-delete {
+  color: #a33131;
+}
+
+.adm-about .adm-about-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 16px;
+  color: var(--adm-forest);
+  line-height: 1.5;
+}
+
+.adm-about .adm-about-check input {
+  width: 19px;
+  height: 19px;
+  margin: 3px 0 0;
+  flex: 0 0 19px;
+  accent-color: var(--adm-forest);
+}
+
+.adm-about .adm-about-empty {
+  padding: 24px;
+  border-radius: 10px;
+  border: 1px dashed #cbd6cc;
+  color: var(--adm-muted);
+  text-align: center;
+}
+
+.adm-about .adm-about-savebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  border: 1px solid var(--adm-line);
+  background: #fff;
+  border-radius: 12px;
+  padding: 18px 22px;
+}
+
+.adm-about .adm-about-savebar > div:first-child {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.adm-about .adm-about-error {
+  color: #a33131;
+  font-size: 16px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.adm-about .adm-about-success {
+  color: #246344;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+@container adm-workspace (max-width: 760px) {
+  .adm-about .adm-about-editor-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container adm-workspace (max-width: 480px) {
+  .adm-about {
+    gap: 18px;
+  }
+
+  .adm-about .adm-about-heading h1 {
+    font-size: 30px;
+  }
+
+  .adm-about .adm-about-panel,
+  .adm-about .adm-about-subcard {
+    padding: 16px;
+  }
+
+  .adm-about .adm-about-panel-head h2 {
+    font-size: 22px;
+  }
+
+  .adm-about .adm-about-tab {
+    padding: 9px 11px;
+    font-size: 15px;
+  }
+
+  .adm-about .adm-about-image-preview {
+    height: 190px;
+  }
+
+  .adm-about .adm-about-savebar .adm-about-primary {
+    width: 100%;
+  }
+}
+
+.adm-about .adm-about-save-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+@container adm-workspace (max-width: 480px) {
+  .adm-about .adm-about-save-actions {
+    width: 100%;
+  }
+  .adm-about .adm-about-save-actions > button {
+    width: 100%;
+  }
+}
