@@ -41,19 +41,37 @@
 .help-container { width:calc(100% - 48px); }
 .help-intro, .help-form-layout { grid-template-columns:1fr; gap:24px; }
 .help-photo { justify-self:start; }
+.help-page h2 { font-size:29px; }
+.help-page h3 { font-size:22px; }
+.help-intro p { font-size:19px; }
+.help-page p, .help-sidebar p, .help-form label, .help-form legend, .help-form input:not([type=checkbox]):not([type=radio]), .help-form select, .help-form textarea, .help-form summary { font-size:17px; }
+.help-eyebrow { font-size:13px; }
+.help-button { font-size:16px; }
 }
 @media(max-width:600px) {
 .help-container { width:calc(100% - 32px); }
 .help-crumb { display:none; }
 .help-fields { grid-template-columns:1fr; }
 .help-form { padding:20px; }
-.help-page p { font-size:19px; }
-.help-page h2 { font-size:28px; }
-.help-page h3 { font-size:22px; }
-.help-form .help-fields label, .help-form .help-choice legend, .help-form .help-choice label { font-size:19px; }
-.help-form .help-consent { font-size:19px; }
-.help-button { width:100%; }
+.help-page p, .help-sidebar p { font-size:16px; }
+.help-intro p { font-size:17px; }
+.help-page h2 { font-size:26px; }
+.help-page h3 { font-size:20px; }
+.help-eyebrow { font-size:12px; }
+.help-form .help-fields label, .help-form .help-choice legend, .help-form .help-choice label, .help-form label, .help-form legend { font-size:16px; }
+.help-form input:not([type=checkbox]):not([type=radio]), .help-form select, .help-form textarea, .help-form summary { font-size:16px; }
+.help-form input::placeholder, .help-form textarea::placeholder { font-size:16px; }
+.help-form .help-consent, .help-notice { font-size:16px!important; }
+.help-button { width:100%; font-size:15px; }
 .help-photo { max-width:100%; box-shadow:4px 4px 0 var(--gold); }
+}
+@media(max-width:375px) {
+.help-page h2 { font-size:23px; }
+.help-page h3 { font-size:19px; }
+.help-intro p { font-size:16px; }
+.help-page p, .help-sidebar p { font-size:15px; }
+.help-eyebrow { font-size:11px; }
+.help-button { font-size:14px; }
 }
 .help-page *, .help-page *::before, .help-page *::after { box-sizing:border-box; }
 .help-intro p + p { margin-top:14px; }
@@ -81,7 +99,7 @@
 .help-options label:hover, .help-options label:has(input:checked) { background:#e8ede4; }
 .help-options input { accent-color:var(--g); }
 .help-chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
-.help-chips button { border:1px solid #dce5da; background:#e8ede4; color:var(--f); padding:8px 12px; border-radius:8px; font-size:16px; }
+.help-chips button { border:1px solid #dce5da; background:#e8ede4; color:var(--f); min-height:44px; padding:8px 12px; border-radius:8px; font-size:16px; }
 .help-photo {  }
 .help-button:disabled { opacity:.5; cursor:not-allowed; }
 .help-review { max-width:900px; }
@@ -92,7 +110,7 @@
 .help-page button:disabled { cursor:not-allowed; opacity:.55; }
 .help-dropdown summary svg { color:var(--o); transition:transform .18s; }
 .help-dropdown[open] summary svg { transform:rotate(180deg); }
-.help-done { display:block; width:100%; border:1px solid #bdcbbd; border-radius:8px; background:white; color:var(--f); padding:9px; margin-top:8px; }
+.help-done { display:block; width:100%; min-height:44px; border:1px solid #bdcbbd; border-radius:8px; background:white; color:var(--f); padding:10px; margin-top:8px; }
 @media(prefers-reduced-motion:reduce) { .help-dropdown summary svg { transition:none; } }
 
 .help-sidebar { background:var(--f); border-radius:16px; padding:28px; color:white; }
@@ -126,3 +144,31 @@
 @media (min-width:901px) { .help-sidebar { position:sticky; top:132px; } }
 @media (max-width:900px) { .help-sidebar { position:static; } }
 @media (prefers-reduced-motion:reduce) { .help-form select::picker-icon { transition:none; } }
+@media(max-width:900px) {
+.help-page h2 { font-size:29px; }
+.help-page h3 { font-size:22px; }
+.help-intro p { font-size:19px; }
+.help-page p, .help-sidebar p, .help-form label, .help-form legend, .help-choice legend, .help-choice label, .help-form input:not([type=checkbox]):not([type=radio]), .help-form select, .help-form textarea, .help-form summary { font-size:17px; }
+.help-eyebrow { font-size:13px; }
+.help-button { font-size:16px; }
+}
+@media(max-width:600px) {
+.help-page p, .help-sidebar p { font-size:16px; }
+.help-intro p { font-size:17px; }
+.help-page h2 { font-size:26px; }
+.help-page h3 { font-size:20px; }
+.help-eyebrow { font-size:12px; }
+.help-form .help-fields label, .help-form .help-choice legend, .help-form .help-choice label, .help-form label, .help-form legend { font-size:16px; }
+.help-form input:not([type=checkbox]):not([type=radio]), .help-form select, .help-form textarea, .help-form summary { font-size:16px; }
+.help-form input::placeholder, .help-form textarea::placeholder { font-size:16px; }
+.help-form .help-consent, .help-notice { font-size:16px!important; }
+.help-button { width:100%; font-size:15px; }
+}
+@media(max-width:375px) {
+.help-page h2 { font-size:23px; }
+.help-page h3 { font-size:19px; }
+.help-intro p { font-size:16px; }
+.help-page p, .help-sidebar p { font-size:15px; }
+.help-eyebrow { font-size:11px; }
+.help-button { font-size:14px; }
+}
