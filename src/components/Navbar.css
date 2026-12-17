@@ -32,6 +32,11 @@
   gap: 26px;
 }
 
+.nav-social-links {
+  display: flex;
+  align-items: center;
+}
+
 .nav-top-links a {
   display: flex;
   align-items: center;
