@@ -24,10 +24,32 @@
 .transparency-related a { color: #246344; font-size: 19px; }
 .transparency-page a:focus-visible { outline: 3px solid #927018; outline-offset: 4px; }
 @media (max-width: 1050px) { .transparency-wrap { width: calc(100% - 48px); } }
-@media (max-width: 600px) { .transparency-wrap { width: calc(100% - 32px); } .transparency-intro, .transparency-layout { padding-block: 28px; } .transparency-page { font-size: 19px; } .transparency-intro p { font-size: 19px; } .transparency-contact { padding: 18px; } .transparency-section { scroll-margin-top: 110px; } }
-
-.transparency-principles { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 24px; padding-top: 36px; }
-.transparency-principles article { border: 1px solid #dce4da; border-radius: 10px; padding: 24px; background: #fff; box-shadow: 0 4px 14px #063d2808; }
-.transparency-principles article p { font-size:20px; line-height:1.7; }
-.transparency-principles h2 { font-size: 30px; margin-top: 8px; }
-@media (max-width: 900px) { .transparency-principles { grid-template-columns: 1fr; gap: 14px; } }
+@media (max-width: 900px) {
+  .transparency-principles { grid-template-columns: 1fr; gap: 14px; }
+  .transparency-intro h1 { font-size: 34px; }
+  .transparency-section h2, .transparency-contact h2, .transparency-principles h2 { font-size: 29px; }
+  .transparency-intro p { font-size: 19px; }
+  .transparency-page, .transparency-principles article p { font-size: 17px; }
+  .transparency-eyebrow { font-size: 13px; }
+  .transparency-button { font-size: 16px; }
+}
+@media (max-width: 600px) {
+  .transparency-wrap { width: calc(100% - 32px); }
+  .transparency-intro, .transparency-layout { padding-block: 28px; }
+  .transparency-intro h1 { font-size: 29px; }
+  .transparency-section h2, .transparency-contact h2, .transparency-principles h2 { font-size: 26px; }
+  .transparency-page, .transparency-principles article p, .transparency-related a { font-size: 16px; }
+  .transparency-intro p { font-size: 17px; }
+  .transparency-eyebrow { font-size: 12px; }
+  .transparency-button { font-size: 15px; }
+  .transparency-contact { padding: 18px; }
+  .transparency-section { scroll-margin-top: 110px; }
+}
+@media (max-width: 375px) {
+  .transparency-intro h1 { font-size: 26px; }
+  .transparency-section h2, .transparency-contact h2, .transparency-principles h2 { font-size: 23px; }
+  .transparency-intro p { font-size: 16px; }
+  .transparency-page, .transparency-principles article p, .transparency-related a { font-size: 15px; }
+  .transparency-eyebrow { font-size: 11px; }
+  .transparency-button { font-size: 14px; }
+}
