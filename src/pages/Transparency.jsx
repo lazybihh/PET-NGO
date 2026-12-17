@@ -27,31 +27,19 @@ const sections = [
 export default function Transparency() {
   return (
     <div className="transparency-page">
-      <header className="transparency-banner">
-        <img src="/images/banner-share.jpg" alt="" width={1920} height={427} />
-        <div className="transparency-wrap transparency-banner-content">
-          <span className="transparency-location">Rohtak, Haryana</span>
-          <nav className="transparency-breadcrumb" aria-label="Breadcrumb"><Link to="/">Home</Link><span aria-hidden="true">›</span><span aria-current="page">Transparency</span></nav>
-        </div>
-      </header>
-      <section className="transparency-intro">
+      <header className="transparency-intro">
         <div className="transparency-wrap">
+          <nav className="transparency-breadcrumb" aria-label="Breadcrumb"><Link to="/">Home</Link><span aria-hidden="true">›</span><span aria-current="page">Transparency</span></nav>
           <span className="transparency-eyebrow">Trust & accountability</span>
           <h1>Transparency.</h1>
           <p>Meaningful welfare begins with clear communication, responsible contributions and respect for the communities we serve.</p>
           <span className="transparency-rule" aria-hidden="true" />
         </div>
-      </section>
+      </header>
       <section className="transparency-wrap transparency-principles" aria-label="Our commitments">
         {[['01','Clarity','Communicate needs and available support clearly.'],['02','Responsibility','Encourage thoughtful, appropriate contributions.'],['03','Dignity','Respect people, animals and their communities.']].map(([number,heading,body]) => <article key={number}><span className="transparency-eyebrow">{number}</span><h2>{heading}</h2><p>{body}</p></article>)}
       </section>
       <div className="transparency-wrap transparency-layout">
-        <aside className="transparency-sidebar">
-          <nav aria-label="On this page">
-            <h2>On this page</h2>
-            {sections.map(([heading], index) => <a key={heading} href={`#transparency-section-${index+1}`}><span>{String(index+1).padStart(2,'0')}</span>{heading}</a>)}
-          </nav>
-        </aside>
         <div className="transparency-content">
           {sections.map(([heading, body], index) => <section key={heading} id={`transparency-section-${index+1}`} className="transparency-section"><span className="transparency-eyebrow">{String(index+1).padStart(2,'0')}</span><h2>{heading}</h2><p>{body}</p></section>)}
           <div className="transparency-contact"><h2>Have a question?</h2><p>Reach out to the Kind Pet Soul team.</p><Link className="transparency-button" to="/contact">Contact us <span aria-hidden="true">↗</span></Link></div>
