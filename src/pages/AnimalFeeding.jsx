@@ -1,3 +1,4 @@
+import { useSettings, contactDetails } from '../services/settingsService';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, PawPrint, MapPin, ChevronRight, ChevronLeft, ChevronDown, Maximize2, X, Utensils, Droplets, HeartPulse, ShieldCheck, Sparkles, Users, Sun, CloudRain, Snowflake, Package, HandHeart } from 'lucide-react';
@@ -76,11 +77,13 @@ function FeedingViewer({ initial, onClose, trigger }) {
 }
 
 export default function AnimalFeeding() {
+  const { settings } = useSettings();
+  const contact = contactDetails(settings.contact);
   const [preview,setPreview] = useState(null);
   const trigger = useRef(null);
   const photo = (index,eager=false) => <FeedingPhoto photo={allPhotos[index]} eager={eager} onOpen={event=>{trigger.current=event.currentTarget;setPreview(index);}} />;
   return <div className="feeding-page">
-    <header className="feeding-banner"><img src="/images/banner-share.jpg" alt="Animal welfare banner" width={1920} height={427}/><div className="feeding-wrap feeding-banner-content"><span className="feeding-banner-location"><MapPin size={15}/> Rohtak, Haryana</span><nav className="feeding-breadcrumb" aria-label="Breadcrumb"><Link to="/">Home</Link><ChevronRight size={14}/><span>Our Work</span><ChevronRight size={14}/><span aria-current="page">Animal Feeding</span></nav></div></header>
+    <header className="feeding-banner"><img src="/images/banner-share.jpg" alt="Animal welfare banner" width={1920} height={427}/><div className="feeding-wrap feeding-banner-content"><span className="feeding-banner-location"><MapPin size={15}/> {contact.location}</span><nav className="feeding-breadcrumb" aria-label="Breadcrumb"><Link to="/">Home</Link><ChevronRight size={14}/><span>Our Work</span><ChevronRight size={14}/><span aria-current="page">Animal Feeding</span></nav></div></header>
     <section className="feeding-hero"><div className="feeding-wrap feeding-hero-grid"><figure className="feeding-hero-figure">{photo(0,true)}<figcaption><PawPrint size={17}/> Food. Care. Compassion.</figcaption></figure><div className="feeding-hero-copy"><div className="feeding-eyebrow"><PawPrint size={19}/> Animal Feeding / Nourishing lives</div><h1>A little food.<br/>A world of kindness.</h1><div className="feeding-gold-rule"/><p>Access to suitable food and clean water is fundamental to animal wellbeing. For community animals, everyday nourishment is an important part of a more compassionate environment.</p><p>Kind Pet Soul encourages thoughtful welfare support that respects animals, people and shared spaces. Small contributions of time and resources can help support this purpose.</p><Link className="feeding-primary" to="/donate-supplies">Support feeding <ArrowUpRight size={20}/></Link></div></div></section>
     <section className="feeding-section feeding-wrap"><div className="feeding-eyebrow">01 / Why it matters</div><h2>More than a meal.</h2><div className="feeding-benefits">{benefits.map(([Icon,title,text])=><article key={title}><span className="feeding-round"><Icon size={28}/></span><h3>{title}</h3><p>{text}</p></article>)}</div></section>
     <section className="feeding-essentials"><div className="feeding-wrap"><div className="feeding-eyebrow">02 / The essentials of care</div><h2>Food, water and everyday care.</h2><p className="feeding-essentials-intro">Three essential foundations of compassionate animal welfare.</p><div className="feeding-pair">{[
