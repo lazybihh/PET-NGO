@@ -4,7 +4,7 @@ import './Terms.css';
 const sections = [
   [
     "About these terms",
-    "These proposed terms describe responsible use of the Kind Pet Soul website and its welfare information. They must be reviewed and approved by the organisation before public launch."
+    "These proposed terms describe responsible use of the Kind Pet Soul website and its welfare information."
   ],
   [
     "Responsible website use",
@@ -20,7 +20,7 @@ const sections = [
   ],
   [
     "Donations and supplies",
-    "Confirm current needs and accepted items before contributing supplies. Online payment, receipt and refund arrangements must be published before payments are enabled. No tax deduction or exemption is promised by this page."
+    "Confirm current needs and accepted items before contributing supplies. Online payments are unavailable. Confirm receipt and refund arrangements with the team before donating. No tax deduction or exemption is promised by this page."
   ],
   [
     "Website information and imagery",
@@ -32,7 +32,7 @@ const sections = [
   ],
   [
     "Changes and concerns",
-    "The organisation should review these terms as services change. Nothing in these proposed terms is intended to remove rights or remedies available under applicable law."
+    "Nothing in these proposed terms is intended to remove rights or remedies available under applicable law."
   ],
   [
     "Contact",
@@ -52,7 +52,7 @@ export default function Terms() {
           <span className="terms-rule" aria-hidden="true" />
         </div>
       </header>
-      <div className="terms-wrap terms-notice"><strong>Pre-launch draft</strong><p>For review before public launch and live data collection or payments.</p></div>
+      <div className="terms-wrap terms-notice"><strong>Terms under review</strong><p>These proposed terms have not yet been approved by Kind Pet Soul.</p></div>
       <div className="terms-wrap terms-layout">
         <div className="terms-content">
           {sections.map(([heading, body], index) => <section key={heading} id={`terms-section-${index+1}`} className="terms-section"><span className="terms-eyebrow">{String(index+1).padStart(2,'0')}</span><h2>{heading}</h2><p>{body}</p></section>)}
