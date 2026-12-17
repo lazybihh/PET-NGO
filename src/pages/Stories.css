@@ -455,9 +455,19 @@
   }
 
   .sts-copy p {
-    font-size: 20px;
+    font-size: 17px;
   }
 
+}
+
+@media (max-width: 900px) {
+  .sts-page h1 { font-size: 34px; }
+  .sts-page h2 { font-size: 29px; }
+  .sts-card h3 { font-size: 22px; }
+  .sts-intro p { font-size: 19px; }
+  .sts-page p, .sts-copy p { font-size: 17px; }
+  .sts-category { font-size: 13px; }
+  .sts-link, .sts-pagination button { font-size: 16px; }
 }
 
 @media (max-width:730px) {
@@ -516,20 +526,36 @@
     padding-block: 16px 28px;
   }
 
-  .sts-page p {
-    font-size: 19px;
+  .sts-page p, .sts-copy p {
+    font-size: 16px;
+  }
+
+  .sts-intro p {
+    font-size: 17px;
   }
 
   .sts-page h1 {
-    font-size: 34px;
+    font-size: 29px;
   }
 
   .sts-page h2 {
-    font-size: 28px;
+    font-size: 26px;
   }
 
   .sts-card h3 {
-    font-size: 22px;
+    font-size: 20px;
+  }
+
+  .sts-category {
+    font-size: 12px;
+  }
+
+  .sts-search, .sts-category-area select {
+    font-size: 16px;
+  }
+
+  .sts-link, .sts-pagination button {
+    font-size: 15px;
   }
 
   .sts-viewer {
@@ -569,9 +595,38 @@
 .sts-stage button:last-child { right: 0; }
 .sts-viewer footer { font-size: 18px; font-weight: 500; line-height: 1.4; }
 @media (max-width: 600px) {
-  .sts-stage { padding-inline: 0; }
-  .sts-stage button { width: 44px; height: 44px; background: #183b2aee; }
+  .sts-stage {
+    padding-inline: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: minmax(0, 1fr) auto;
+    justify-items: center;
+    gap: 10px;
+  }
+  .sts-stage img, .sts-stage > span, .sts-stage > p {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    max-height: calc(92dvh - 220px);
+  }
+  .sts-stage button {
+    position: static;
+    transform: none;
+    grid-row: 2;
+    width: 44px;
+    height: 44px;
+    background: #183b2aee;
+  }
   .sts-viewer footer { font-size: 16px; }
+}
+
+@media (max-width: 375px) {
+  .sts-page h1 { font-size: 26px; }
+  .sts-page h2 { font-size: 23px; }
+  .sts-card h3 { font-size: 19px; }
+  .sts-intro p { font-size: 16px; }
+  .sts-page p, .sts-copy p { font-size: 15px; }
+  .sts-category { font-size: 11px; }
+  .sts-link, .sts-pagination button { font-size: 14px; }
 }
 
 .sts-view-label svg { width: 14px; height: 14px; flex: 0 0 14px; }
