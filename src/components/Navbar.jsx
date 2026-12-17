@@ -1,3 +1,4 @@
+import { useSettings, contactDetails } from '../services/settingsService';
 
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
@@ -5,7 +6,7 @@ import {
   MapPin,
   Phone,
   Mail,
-  Facebook,
+  Facebook, Instagram, Youtube, Linkedin,
   Heart,
   PawPrint,
   ChevronDown,
@@ -15,6 +16,7 @@ import {
   ArrowUpRight,
 } from "lucide-react";
 
+import { imageUrl } from "../services/api";
 import "./Navbar.css";
 
 const items = [
@@ -66,6 +68,9 @@ const items = [
 ];
 
 export default function Navbar() {
+  const { settings, status } = useSettings();
+  const contact = contactDetails(settings.contact);
+  const { branding, navbar, socialLinks } = settings;
   const [open, setOpen] = useState("");
   const [mobile, setMobile] = useState(false);
   const [compact, setCompact] = useState(false);
@@ -198,36 +203,33 @@ export default function Navbar() {
           TOP CONTACT BAR
       ===================================== */}
 
+      {status === "offline" && <p className="nav-settings-status" role="status">Current contact details could not be refreshed.</p>}
       <div className="nav-top">
         <div className="nav-top-inner">
           <span className="nav-location">
             <MapPin size={16} />
-            Rohtak, Haryana, India
+            {contact.fullLocation}
           </span>
 
           <div className="nav-top-links">
-            <a href="tel:+917206202992">
+            <a href={contact.phoneLink}>
               <Phone size={16} />
-              +91 72062 02992
+              {contact.phone}
             </a>
 
             <a
               className="nav-email"
-              href="mailto:samsuhag143@gmail.com"
+              href={contact.emailLink}
             >
               <Mail size={17} />
-              samsuhag143@gmail.com
+              {contact.email}
             </a>
 
-            <a
-              className="nav-social"
-              href="https://www.facebook.com/kindpetsoul/"
-              aria-label="Kind Pet Soul on Facebook"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <Facebook size={18} />
-            </a>
+            {[["facebook", Facebook, "Facebook"], ["instagram", Instagram, "Instagram"], ["youtube", Youtube, "YouTube"], ["linkedin", Linkedin, "LinkedIn"]].map(([key, Icon, label]) => socialLinks[key] && (
+              <a key={key} className="nav-social" href={socialLinks[key]} aria-label={`${branding.name} on ${label}`} target="_blank" rel="noopener noreferrer">
+                <Icon size={18} />
+              </a>
+            ))}
           </div>
         </div>
       </div>
@@ -249,17 +251,17 @@ export default function Navbar() {
             onClick={closeNavigation}
           >
             <img
-              src="/images/branding/logo.webp"
-              alt="Kind Pet Soul emblem"
+              src={imageUrl(branding.logo) || "/images/branding/logo.webp"}
+              alt={branding.logoAlt}
             />
 
             <span className="nav-brand-text">
               <strong>
-                Kind Pet <em>Soul</em>
+                {branding.name === "Kind Pet Soul" ? <>Kind Pet <em>Soul</em></> : branding.name}
               </strong>
 
               <small>
-                Every Life Deserves Love
+                {branding.tagline}
               </small>
             </span>
           </Link>
@@ -269,14 +271,14 @@ export default function Navbar() {
           <div className="nav-mission">
             <div className="nav-mission-label">
               <span />
-              ONE MISSION. EVERY LIFE.
+              {navbar.missionLabel}
               <span />
             </div>
 
             <strong>
-              Compassion for animals.
+              {navbar.missionLineOne}
               <br />
-              Dignity for people.
+              {navbar.missionLineTwo}
             </strong>
           </div>
 
@@ -476,19 +478,19 @@ export default function Navbar() {
                 GET IN TOUCH
               </span>
 
-              <a href="tel:+917206202992">
+              <a href={contact.phoneLink}>
                 <Phone size={17} />
-                +91 72062 02992
+                {contact.phone}
               </a>
 
-              <a href="mailto:samsuhag143@gmail.com">
+              <a href={contact.emailLink}>
                 <Mail size={17} />
-                samsuhag143@gmail.com
+                {contact.email}
               </a>
 
               <span className="nav-mobile-address">
                 <MapPin size={17} />
-                Rohtak, Haryana, India
+                {contact.fullLocation}
               </span>
             </div>
           </div>
