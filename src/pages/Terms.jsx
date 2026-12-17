@@ -1,3 +1,4 @@
+import { useSettings, contactDetails } from '../services/settingsService';
 import { Link } from 'react-router-dom';
 import './Terms.css';
 
@@ -36,11 +37,13 @@ const sections = [
   ],
   [
     "Contact",
-    "For questions or requests, contact Kind Pet Soul in Rohtak, Haryana at samsuhag143@gmail.com or +91 72062 02992."
+    (contact, name) => `For questions or requests, contact ${name} in ${contact.location} at ${contact.email} or ${contact.phone}.`
   ]
 ];
 
 export default function Terms() {
+  const { settings } = useSettings();
+  const contact = contactDetails(settings.contact);
   return (
     <div className="terms-page">
       <header className="terms-intro">
@@ -55,7 +58,7 @@ export default function Terms() {
       <div className="terms-wrap terms-notice"><strong>Terms under review</strong><p>These proposed terms have not yet been approved by Kind Pet Soul.</p></div>
       <div className="terms-wrap terms-layout">
         <div className="terms-content">
-          {sections.map(([heading, body], index) => <section key={heading} id={`terms-section-${index+1}`} className="terms-section"><span className="terms-eyebrow">{String(index+1).padStart(2,'0')}</span><h2>{heading}</h2><p>{body}</p></section>)}
+          {sections.map(([heading, body], index) => <section key={heading} id={`terms-section-${index+1}`} className="terms-section"><span className="terms-eyebrow">{String(index+1).padStart(2,'0')}</span><h2>{heading}</h2><p>{typeof body === "function" ? body(contact, settings.branding.name) : body.replaceAll("Kind Pet Soul", () => settings.branding.name)}</p></section>)}
           <div className="terms-contact"><h2>Have a question?</h2><p>Reach out to the Kind Pet Soul team.</p><Link className="terms-button" to="/contact">Contact us <span aria-hidden="true">↗</span></Link></div>
           <nav className="terms-related" aria-label="Related information"><Link to="/transparency">Transparency <span aria-hidden="true">↗</span></Link><Link to="/privacy-policy">Privacy policy <span aria-hidden="true">↗</span></Link></nav>
         </div>
