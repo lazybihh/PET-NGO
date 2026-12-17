@@ -7,6 +7,12 @@ import { initializeOwner } from './models/Admin.js';
 import { initializeSettings } from './models/SiteSettings.js';
 import settingsRoutes, { serveSettingsImage } from './routes/settingsRoutes.js';
 import { initializeAbout } from './models/About.js';
+import { initializeHumanWelfare } from './models/HumanWelfare.js';
+import humanWelfareRoutes, { serveHumanWelfareImage } from './routes/humanWelfareRoutes.js';
+import { initializeAnimalFeeding } from './models/AnimalFeeding.js';
+import animalFeedingRoutes, { serveAnimalFeedingImage } from './routes/animalFeedingRoutes.js';
+import { initializeAnimalRescue } from './models/AnimalRescue.js';
+import animalRescueRoutes, { serveAnimalRescueImage } from './routes/animalRescueRoutes.js';
 import { requireTrustedOrigin } from './middleware/auth.js';
 import authRoutes from './routes/authRoutes.js';
 import aboutRoutes, { servePublicAboutImage } from './routes/aboutRoutes.js';
@@ -20,11 +26,17 @@ app.use((req, res, next) => {
 app.use(cors({ origin: process.env.CLIENT_ORIGIN, credentials: true, methods: ['GET', 'POST', 'PUT', 'OPTIONS'] }));
 app.get('/uploads/about/:filename', servePublicAboutImage);
 app.get('/uploads/settings/:filename', serveSettingsImage);
+app.get('/uploads/human-welfare/:filename', serveHumanWelfareImage);
+app.get('/uploads/animal-feeding/:filename', serveAnimalFeedingImage);
+app.get('/uploads/animal-rescue/:filename', serveAnimalRescueImage);
 app.use('/api', requireTrustedOrigin, express.json({ limit: '128kb' }));
 app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
 app.use('/api/auth', authRoutes);
 app.use('/api', aboutRoutes);
 app.use('/api', settingsRoutes);
+app.use('/api', humanWelfareRoutes);
+app.use('/api', animalFeedingRoutes);
+app.use('/api', animalRescueRoutes);
 app.use('/api', (req, res) => res.status(404).json({ message: 'Endpoint not found.' }));
 app.use((error, req, res, next) => {
   if (res.headersSent) return next(error);
@@ -48,6 +60,9 @@ try {
   await initializeOwner();
   await initializeAbout();
   await initializeSettings();
+  await initializeHumanWelfare();
+  await initializeAnimalFeeding();
+  await initializeAnimalRescue();
   app.listen(Number(process.env.PORT || 5000), () => console.log(`Kind Pet Soul API listening on port ${process.env.PORT || 5000}`));
 } catch (error) {
   console.error('Startup failed:', error.message);
