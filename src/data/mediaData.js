@@ -26,7 +26,7 @@ const examples = [
     images: [{
       src: '/images/home/activity-1.jpg',
       alt: 'Volunteers washing a dog outdoors',
-      caption: 'Volunteers helping with animal care · Illustrative photograph'
+      caption: 'Volunteers helping with animal care'
     }]
   },
   {
@@ -296,7 +296,7 @@ const storyExamples = [
     summary: "A feeding round starts well before the bowls come out. Behind it are people checking supplies, arranging lifts and covering shifts.",
     coverImage: "/images/volunteer-intro.jpg",
     coverAlt: "Volunteers caring for dogs outdoors",
-    images: [],
+    images: [{ src: '' }, { src: '' }],
     content: [
       {
         heading: "The work before a round",
