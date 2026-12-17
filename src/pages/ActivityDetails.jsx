@@ -1,21 +1,21 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
-  Maximize2, X, ChevronLeft, ArrowLeft, ArrowUpRight, ChevronRight, Image as ImageIcon, Share2
+  PawPrint, HeartHandshake, Maximize2, X, ChevronLeft, ArrowLeft, ArrowUpRight, ChevronRight, Image as ImageIcon, Share2
 } from 'lucide-react';
 import { visibleActivities, formatMediaDate } from '../data/mediaData';
 import './ActivityDetails.css';
 
-function PhotoButton({ photo, onClick, onFailure }) {
+function PhotoButton({ photo, onClick, onFailure, imageFailed }) {
   const [failed, setFailed] = useState(false);
-  if (!photo.src || failed) {
-    return <div className="atd-placeholder"><ImageIcon aria-hidden="true" /> Photograph unavailable</div>;
+  if (!photo.src || failed || imageFailed) {
+    return <div className="atd-placeholder"><ImageIcon size={30} aria-hidden="true" /></div>;
   }
   return (
     <button type="button" className="atd-photo-trigger" onClick={onClick}
       aria-label={`View photo: ${photo.alt || 'Activity photograph'}`}>
       <img src={photo.src} alt={photo.alt} onError={() => { setFailed(true); onFailure(photo.src); }} />
-      <span className="atd-view-label"><Maximize2 size={14} aria-hidden="true" /> View photo</span>
+      <span className="atd-view-label"><Maximize2 size={19} aria-hidden="true" /></span>
     </button>
   );
 }
@@ -70,19 +70,21 @@ function PhotoPreview({ photos, initialIndex, onClose, trigger, onFailure }) {
       onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
       <div className="atd-viewer">
         <header>
-          <span>{photo.sample ? 'Illustrative photograph' : 'Photo preview'}</span>
+          <span>Photo preview</span>
           <button type="button" aria-label="Close photo preview" onClick={onClose}><X /></button>
         </header>
         <div className="atd-stage" onTouchEnd={finishSwipe}
           onTouchStart={event => { touch.current = event.touches[0].clientX; }}
           onTouchCancel={() => { touch.current = null; }}>
           {multiple && <button type="button" aria-label="Previous photo" onClick={() => move(-1)}><ChevronLeft /></button>}
-          {failed ? <span>Photograph unavailable</span> :
+          {failed ? <span className="atd-missing" role="img" aria-label="Photograph unavailable">
+            <ImageIcon size={40} aria-hidden="true" />
+          </span> :
             <img key={photo.src} src={photo.src} alt={photo.alt} onError={() => { setFailed(true); onFailure(photo.src); }} />}
           {multiple && <button type="button" aria-label="Next photo" onClick={() => move(1)}><ChevronRight /></button>}
         </div>
         <footer aria-live="polite">
-          <span>{failed ? 'Photograph unavailable' : photo.caption || photo.alt}</span>
+          <span>{failed ? '' : photo.caption || photo.alt}</span>
           <span>{index + 1} / {photos.length}</span>
         </footer>
       </div>
@@ -97,22 +99,28 @@ function cover(item) {
 function useGallery() {
   const [preview, setPreview] = useState(null);
   const failures = useRef(new Set());
-  const onFailure = src => failures.current.add(src);
+  const [failedPhotos, setFailedPhotos] = useState(new Set());
+  const onFailure = src => {
+    failures.current.add(src);
+    setFailedPhotos(previous => new Set(previous).add(src));
+  };
 
-  function photoButton(group, index) {
+  function photoButton(group, index, onPhotoFailure) {
     const photo = group[index];
     function open(event) {
       const photos = group.filter(p => p.src && !failures.current.has(p.src));
       const initialIndex = photos.indexOf(photo);
       if (initialIndex >= 0) setPreview({ photos, initialIndex, trigger: event.currentTarget });
     }
-    return <PhotoButton key={photo.src} photo={photo} onClick={open} onFailure={onFailure} />;
+    return <PhotoButton key={photo.src} photo={photo} onClick={open}
+      onFailure={src => { onFailure(src); onPhotoFailure?.(); }}
+      imageFailed={failedPhotos.has(photo.src)} />;
   }
 
   const viewer = preview && (
     <PhotoPreview {...preview} onFailure={onFailure} onClose={() => setPreview(null)} />
   );
-  return { photoButton, viewer };
+  return { photoButton, viewer, hasPhoto: photo => photo.src && !failedPhotos.has(photo.src) };
 }
 
 
@@ -160,15 +168,14 @@ function Overview({ item }) {
 
   return (
     <aside ref={panel} className="atd-sidebar">
-      <h2>Activity overview</h2>
+      <h2><PawPrint size={22} aria-hidden="true" /> Activity overview</h2>
       <dl>
         <dt>Category</dt><dd>{item.category}</dd>
         {formatMediaDate(item.eventDate) && <><dt>Activity date</dt><dd>{formatMediaDate(item.eventDate)}</dd></>}
         {item.location && <><dt>Location</dt><dd>{item.location}</dd></>}
         {formatMediaDate(item.publishedAt) && <><dt>Published</dt><dd>{formatMediaDate(item.publishedAt)}</dd></>}
-        {item.sample && <><dt>Status</dt><dd>Illustrative example</dd></>}
       </dl>
-      <h3>Get involved</h3>
+      <h3><HeartHandshake size={23} aria-hidden="true" /> How you can help</h3>
       {item.involvement && <p>{item.involvement}</p>}
       <Link className="atd-button" to="/volunteer">Volunteer with us <ArrowUpRight size={19} /></Link>
       <Link className="atd-outline" to="/donate">Support our work <ArrowUpRight size={19} /></Link>
@@ -180,7 +187,7 @@ function Overview({ item }) {
 }
 
 function ActivityArticle({ item }) {
-  const { photoButton, viewer } = useGallery();
+  const { photoButton, viewer, hasPhoto } = useGallery();
   const related = visibleActivities.filter(other => other.id !== item.id)
     .sort((a, b) => Number(b.category === item.category) - Number(a.category === item.category))
     .slice(0, 3);
@@ -192,26 +199,22 @@ function ActivityArticle({ item }) {
       {viewer}
       <div className="atd-container">
         <nav className="atd-crumb" aria-label="Breadcrumb">
-          <Link to="/">Home</Link><ChevronRight size={16} />
-          <Link to="/activities">Activities</Link><ChevronRight size={16} />
-          <span aria-current="page">{item.title}</span>
+          <Link to="/activities"><ArrowLeft size={17} /> Back to activities</Link>
         </nav>
         <header className="atd-heading">
-          <div className="atd-meta">
-            <span className="atd-eyebrow">{item.category}</span>
-            {item.sample && <span>Illustrative activity</span>}
-          </div>
+          <span className="atd-eyebrow">{item.category}</span>
           <h1>{item.title}</h1>
-          <p>{item.summary}</p>
+          <p>{item.summary}{item.sample && ' This example and its photos do not document an actual Kind Pet Soul event.'}</p>
         </header>
         <div className="atd-layout">
+          <figure className="atd-cover">
+            {photoButton(photos, 0)}
+          </figure>
+          <Overview item={item} />
           <article className="atd-article">
-            <figure className="atd-cover">
-              {photoButton(photos, 0)}
-              {item.sample && <figcaption>Illustrative photograph</figcaption>}
-            </figure>
-            {item.content.map(block => (
+            {item.content.map((block, index) => (
               <section key={block.heading} className="atd-block">
+                <span className="atd-number" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
                 <h2>{block.heading}</h2>
                 {block.paragraphs.map(text => <p key={text}>{text}</p>)}
               </section>
@@ -221,34 +224,39 @@ function ActivityArticle({ item }) {
                 {photos.slice(1).map((image, index) => (
                   <figure key={index}>
                     {photoButton(photos, index + 1)}
-                    {image.caption && <figcaption>{image.caption}</figcaption>}
+                    {hasPhoto(image) && image.caption && <figcaption>{image.caption}</figcaption>}
                   </figure>
                 ))}
               </div>
             )}
           </article>
-          <Overview item={item} />
         </div>
         {related.length > 0 && (
           <section className="atd-related">
-            <h2>Related activities</h2>
+            <div className="atd-section-title">
+              <h2>{related.every(other => other.sample) ? 'More activity examples' : 'Related activities'}</h2>
+              <Link to="/activities">All activities <ChevronRight size={18} /></Link>
+            </div>
             <div className="atd-grid">
               {related.map((other, index) => (
                 <article key={other.id} className="atd-card">
                   {photoButton(relatedPhotos, index)}
                   <div className="atd-card-body">
-                    <span className="atd-eyebrow">{other.category}</span>
+                    <span className="atd-eyebrow">{other.category}{other.sample && related.some(entry => !entry.sample) && ' · Example'}</span>
                     <h3><Link to={'/activities/' + other.slug}>{other.title}</Link></h3>
-                    {other.sample && <span className="atd-meta">Illustrative content</span>}
-                    <Link className="atd-read" to={'/activities/' + other.slug}>
-                      Read activity <ArrowUpRight size={19} />
-                    </Link>
                   </div>
                 </article>
               ))}
             </div>
           </section>
         )}
+        <section className="atd-invite">
+          <div>
+            <h2>Volunteer with Kind Pet Soul</h2>
+            <p>Tell us what you’d like to help with and when you’re available.</p>
+          </div>
+          <Link className="atd-button" to="/volunteer">Volunteer with us <ArrowUpRight size={19} /></Link>
+        </section>
       </div>
     </div>
   );
