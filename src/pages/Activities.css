@@ -289,8 +289,11 @@
   padding: 20px 20px 12px;
 }
 
-.act-card-body .act-meta {
+.act-card-body .act-meta, .act-card-body p + .act-read {
   margin-top: auto;
+}
+
+.act-card-body .act-meta {
   padding-top: 4px;
 }
 
