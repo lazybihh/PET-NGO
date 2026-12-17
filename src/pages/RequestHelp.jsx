@@ -52,7 +52,7 @@ export default function RequestHelp() {
     <p>If you or someone in your community needs essential support, tell us what would make a difference. Requests are reviewed according to available resources.</p>
     <p>You do not need to share identity documents or private financial information to describe your initial needs. Tell us what support would be useful in your own words.</p><a className="help-button" href="#help-form">Request support <ArrowUpRight size={18} /></a>
     </div>
-    <div className="help-photo">{!imageReady && <div className="help-placeholder"><ImageIcon size={36} /><span>Illustrative photograph</span></div>}{!imageFailed && <img src="/images/request-help/intro.jpg" alt="Illustrative scene of essential supply assistance" hidden={!imageReady} onLoad={() => setImageReady(true)} onError={() => setImageFailed(true)} />}</div>
+    <div className="help-photo">{!imageReady && <div className="help-placeholder"><ImageIcon size={36} />{imageFailed && <span>Photograph unavailable</span>}</div>}{!imageFailed && <img src="/images/request-help/intro.jpg" alt="Essential supplies for families" hidden={!imageReady} onLoad={() => setImageReady(true)} onError={() => setImageFailed(true)} />}</div>
     </div>
     </section>
     <section className="help-section" id="help-form">
@@ -64,7 +64,7 @@ export default function RequestHelp() {
         }} onSubmit={handleSubmit}>
     <span className="help-eyebrow">YOUR DETAILS</span>
     <h2>Tell us what you need</h2>
-    <p>All fields are required unless marked optional. This preview does not send information.</p>
+    <p>All fields are required unless marked optional. This form cannot send requests. Contact the team to discuss your needs.</p>
     <fieldset className="help-choice"><legend>Assistance requested</legend>
       <details className="help-dropdown" id="help-choices" onKeyDown={e => {
               if (e.key === 'Escape') {
@@ -105,11 +105,11 @@ export default function RequestHelp() {
     </label>
     </div>
     <label className="help-consent"><input type="checkbox" required /> I confirm that the information is accurate and agree to be contacted about this request.</label>
-    <button className="help-button" type="submit">Request assistance <ArrowUpRight size={18} />
-    </button>{error && <p role="alert" className="help-notice">{error}</p>}{notice && <p role="status" className="help-notice">Form validated locally. Nothing has been sent because the submission service is not connected yet.</p>}</form>
+    <button className="help-button" type="submit">Review request <ArrowUpRight size={18} />
+    </button>{error && <p role="alert" className="help-notice">{error}</p>}{notice && <p role="status" className="help-notice">Nothing was sent. Contact the team to discuss your needs.</p>}</form>
     <aside className="help-sidebar"><ShieldCheck size={34} aria-hidden="true" />
       <h3>Before you apply</h3><p>Tell us what support would make a difference. You do not need to calculate exact supply quantities.</p>
-      <hr /><h3>What happens next?</h3><ol><li>Submit your request.</li><li>The team assesses your needs and available resources.</li><li>The team may contact you about suitable support.</li></ol>
+      <hr /><h3>After you contact the team</h3><ol><li>Explain your request.</li><li>The team assesses your needs and available resources.</li><li>The team may contact you about suitable support.</li></ol>
       <hr /><h3>Your dignity comes first</h3><p>Share only information necessary for assessment. Avoid identity documents and private financial details.</p>
     </aside></div></section></main>;
 }
