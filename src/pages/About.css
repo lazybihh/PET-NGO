@@ -531,36 +531,29 @@
     margin-inline: auto;
   }
 
-  .about-page p {
-    font-size: 19px;
+  .about-page h2 {
+    font-size: 30px;
   }
 
-  .about-purpose-card {
-    flex-direction: column;
-    gap: 14px;
-  }
-
-  .about-icon {
-    flex-basis: auto;
-    width: 56px;
-    height: 56px;
-  }
-
-  .about-values-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
-  }
-
-  .about-value {
-    padding: 22px;
-  }
-
+  .about-page h3,
   .about-page .about-value-content h3 {
     font-size: 22px;
   }
 
+  .about-page p,
+  .about-intro .about-heading p {
+    font-size: 18px;
+  }
+
+  .about-purpose-card p,
+  .about-page .about-value-content p,
+  .about-team-info p {
+    font-size: 17px;
+  }
+
   .about-team-grid {
-    gap: 14px;
+    grid-template-columns: repeat(2, minmax(0, 320px));
+    gap: 16px;
   }
 
   .about-team-info {
@@ -601,15 +594,30 @@
   }
 
   .about-page h2 {
-    font-size: 28px;
+    font-size: 26px;
   }
 
-  .about-page p {
-    font-size: 19px;
+  .about-page h3,
+  .about-page .about-value-content h3 {
+    font-size: 20px;
+  }
+
+  .about-page p,
+  .about-purpose-card p,
+  .about-team-info p {
+    font-size: 16px;
   }
 
   .about-intro .about-heading p {
-    font-size: 19px;
+    font-size: 17px;
+  }
+
+  .about-eyebrow {
+    font-size: 12px;
+  }
+
+  .about-text-link {
+    font-size: 15px;
   }
 
   .about-heading {
@@ -668,13 +676,13 @@
   }
 
   .about-page .about-value-content h3 {
-    font-size: 22px;
+    font-size: 20px;
     margin-bottom: 6px;
   }
 
   .about-page .about-value-content p {
-    font-size: 19px;
-    line-height: 1.7;
+    font-size: 16px;
+    line-height: 1.65;
   }
 
   .about-location,
@@ -714,4 +722,13 @@
   .about-value:hover {
     transform: none;
   }
+}
+
+@media (max-width: 375px) {
+  .about-page h2 { font-size: 23px; }
+  .about-page h3, .about-page .about-value-content h3 { font-size: 19px; }
+  .about-intro .about-heading p { font-size: 16px; }
+  .about-page p, .about-purpose-card p, .about-page .about-value-content p, .about-team-info p { font-size: 15px; }
+  .about-eyebrow { font-size: 11px; }
+  .about-text-link { font-size: 14px; }
 }
