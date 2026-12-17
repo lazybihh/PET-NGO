@@ -485,3 +485,9 @@
     transition: none;
   }
 }
+
+.footer-social-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
