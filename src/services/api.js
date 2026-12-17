@@ -22,7 +22,7 @@ export async function api(path, { body, headers, ...options } = {}) {
     });
   } catch (error) {
     if (error.name === 'AbortError') throw error;
-    throw new ApiError('Cannot reach the server. Check that the backend is running.', 0);
+    throw new ApiError('Unable to connect. Please try again.', 0);
   }
   const data = await response.json().catch(() => null);
   if (!response.ok) throw new ApiError(data?.message || `Request failed (${response.status}).`, response.status);
