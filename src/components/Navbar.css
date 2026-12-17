@@ -36,6 +36,7 @@
   display: flex;
   align-items: center;
   gap: 9px;
+  min-height: 40px;
   color: var(--white);
   text-decoration: none;
   transition: color 0.2s ease;
@@ -148,13 +149,13 @@
 
 @keyframes navToggleEnter {
   from {
-    opacity: 0;
-    transform: rotate(-20deg) scale(0.85);
+    opacity: 1;
+    transform: scale(0.92);
   }
 
   to {
     opacity: 1;
-    transform: rotate(0deg) scale(1);
+    transform: scale(1);
   }
 }
 
@@ -654,6 +655,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  min-height: 44px;
   color: var(--forest);
   font-size: 15px;
   font-weight: 500;
@@ -719,7 +721,8 @@
     left: 0;
     right: 0;
     display: block;
-    max-height: min(70vh, calc(100dvh - 145px));
+    min-height: calc(100dvh - 130px);
+    max-height: calc(100dvh - 130px);
     background: var(--white);
     border-top: 1px solid #e1e7dc;
     border-bottom: 2px solid var(--gold);
@@ -820,7 +823,8 @@
   /* Mobile Menu */
 
   .nav-mobile-panel {
-    max-height: min(75vh, calc(100dvh - 120px));
+    min-height: calc(100dvh - 108px);
+    max-height: calc(100dvh - 108px);
   }
 
   .nav-mobile-panel-inner {
@@ -1295,7 +1299,7 @@
   }
 
   .nav-brand strong {
-    font-size: 36px;
+    font-size: clamp(24px, 4.5vw, 34px);
   }
 
   .nav-mission-label {
@@ -1410,7 +1414,7 @@
   }
 
   .nav-brand strong {
-    font-size: 36px;
+    font-size: clamp(24px, 4.5vw, 34px);
   }
 
   .nav-brand small {
@@ -1501,9 +1505,9 @@
   }
 
   .nav-brand strong {
-    font-size: clamp(22px, 6vw, 30px);
+    font-size: clamp(20px, 5.5vw, 28px);
     letter-spacing: -0.6px;
-    white-space: normal;
+    white-space: nowrap;
   }
 
   .nav-brand small {
@@ -1582,7 +1586,8 @@
   }
 
   .nav-brand strong {
-    font-size: 23px;
+    font-size: clamp(19px, 5.6vw, 22px);
+    white-space: nowrap;
   }
 
   .nav-brand small {
@@ -1595,8 +1600,8 @@
   }
 
   .nav-mobile-rescue {
-    gap: 7px;
-    padding: 8px;
+    gap: 5px;
+    padding: 8px 6px;
   }
 
   .nav-mobile-rescue-icon {
@@ -1608,8 +1613,8 @@
   }
 
   .nav-mobile-donate {
-    gap: 7px;
-    padding: 8px;
+    gap: 5px;
+    padding: 8px 6px;
   }
 
   .nav-mobile-donate-icon {
@@ -1620,7 +1625,8 @@
   }
 
   .nav-mobile-action-text strong {
-    font-size: 13px;
+    font-size: 12.5px;
+    white-space: nowrap;
   }
 }
 
@@ -1659,5 +1665,5 @@
 /* Slimmer header after scrolling */
 .nav-header.nav-compact .nav-brand-row { padding-block: 4px; }
 .nav-header.nav-compact .nav-brand img { width: 52px; height: 52px; }
-.nav-header.nav-compact .nav-brand strong { font-size: 26px; }
+.nav-header.nav-compact .nav-brand strong { font-size: clamp(19px, 5.5vw, 26px); white-space: nowrap; }
 .nav-header.nav-compact .nav-brand small, .nav-header.nav-compact .nav-mission { display: none; }
