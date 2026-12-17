@@ -1667,3 +1667,12 @@
 .nav-header.nav-compact .nav-brand img { width: 52px; height: 52px; }
 .nav-header.nav-compact .nav-brand strong { font-size: clamp(19px, 5.5vw, 26px); white-space: nowrap; }
 .nav-header.nav-compact .nav-brand small, .nav-header.nav-compact .nav-mission { display: none; }
+
+.nav-settings-status {
+  margin: 0;
+  padding: 8px 16px;
+  text-align: center;
+  font-size: 14px;
+  background: #f8f7f0;
+  color: #063d28;
+}
