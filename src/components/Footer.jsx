@@ -1,6 +1,9 @@
-import { useSettings, contactDetails } from '../services/settingsService';
+import {
+  useSettings, contactDetails, orderedSocialLinks, socialPlatformIcon, socialPlatformName,
+} from '../services/settingsService';
+import { createElement } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Heart, MapPin, Phone, Mail, Facebook, Instagram, Youtube, Linkedin, ArrowUp } from 'lucide-react';
+import { ArrowUpRight, Heart, MapPin, Phone, Mail, ArrowUp } from 'lucide-react';
 import { imageUrl } from '../services/api';
 import './Footer.css';
 
@@ -14,6 +17,7 @@ export default function Footer() {
   const { settings } = useSettings();
   const contact = contactDetails(settings.contact);
   const { branding, footer, socialLinks } = settings;
+  const socialItems = orderedSocialLinks(socialLinks);
   return (
     <footer className="footer-root">
       <div className="footer-inner">
@@ -25,7 +29,25 @@ export default function Footer() {
           <div className="footer-about">
             <Link className="footer-brand" to="/"><img src={imageUrl(branding.logo) || "/images/branding/logo.webp"} alt={branding.logoAlt}/><span><strong>{branding.name}</strong><small>{branding.tagline}</small></span></Link>
             <p>{footer.description}</p>
-            <div className="footer-social-links">{[['facebook', Facebook, 'Facebook'], ['instagram', Instagram, 'Instagram'], ['youtube', Youtube, 'YouTube'], ['linkedin', Linkedin, 'LinkedIn']].map(([key, Icon, label]) => socialLinks[key] && <a key={key} className="footer-social" href={socialLinks[key]} target="_blank" rel="noopener noreferrer" aria-label={`${branding.name} on ${label}`}><Icon size={19}/></a>)}</div>
+            {socialItems.length > 0 && (
+              <div className="footer-social-links">
+                {socialItems.map(link => {
+                  const Icon = socialPlatformIcon(link.platform);
+                  return (
+                    <a
+                      key={`${link.order}-${link.platform}-${link.url}`}
+                      className="footer-social"
+                      href={link.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`${branding.name} on ${socialPlatformName(link)}`}
+                    >
+                      {createElement(Icon, { size: 19 })}
+                    </a>
+                  );
+                })}
+              </div>
+            )}
           </div>
           {groups.map(([title,links])=><div className="footer-column" key={title}><h3>{title}</h3>{links.map(([label,to])=><Link key={to} to={to}>{label}</Link>)}</div>)}
           <div className="footer-column footer-contact"><h3>Reach Us</h3><span><MapPin size={18}/>{contact.address}</span><a href={contact.phoneLink}><Phone size={18}/>{contact.phone}</a><a href={contact.emailLink}><Mail size={18}/>{contact.email}</a></div>
