@@ -68,7 +68,7 @@ function PhotoPreview({ photos, initialIndex, onClose, trigger, onFailure }) {
       onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
       <div className="act-viewer">
         <header>
-          <span>{photo.sample ? 'Illustrative photograph' : 'Photo preview'}</span>
+          <span>Photo preview</span>
           <button type="button" aria-label="Close photo preview" onClick={onClose}><X /></button>
         </header>
         <div className="act-stage" onTouchEnd={finishSwipe}
@@ -115,9 +115,9 @@ function useGallery() {
 
 function Metadata({ item }) {
   const date = formatMediaDate(item.eventDate || item.publishedAt);
+  if (!date && !item.location) return null;
   return (
     <div className="act-meta">
-      {item.sample && <span>Illustrative content</span>}
       {date && <span><CalendarDays size={18} />{date}</span>}
       {item.location && <span><MapPin size={18} />{item.location}</span>}
     </div>
@@ -130,7 +130,7 @@ function ActivityCard({ item, photo }) {
     <article className="act-card">
       {photo}
       <div className="act-card-body">
-        <span className="act-eyebrow">{item.category}</span>
+        <span className="act-eyebrow">{item.category}{item.sample && visibleActivities.some(other => !other.sample) && ' · Example'}</span>
         <h3><Link to={url}>{item.title}</Link></h3>
         <p>{item.summary}</p>
         <Metadata item={item} />
@@ -224,14 +224,14 @@ export default function Activities() {
           <Link to="/">Home</Link><ChevronRight size={16} /> Activities
         </nav>
         <h1>Compassion in action</h1>
-        <p>Explore how neighbours and volunteers can support animals and families in Rohtak.</p>
+        <p>{visibleActivities.every(item => item.sample) ? 'These examples and photos show how neighbours can help in Rohtak. They do not document Kind Pet Soul events.' : 'Explore how neighbours and volunteers can support animals and families in Rohtak.'}</p>
       </header>
       {featured && (
         <section className="act-feature-section">
           <div className="act-container act-feature">
             {photoButton(photos, 0)}
             <div>
-              <span className="act-eyebrow">Featured initiative · {featured.category}</span>
+              <span className="act-eyebrow">Featured initiative · {featured.category}{featured.sample && visibleActivities.some(other => !other.sample) && ' · Example'}</span>
               <h2><Link to={'/activities/' + featured.slug}>{featured.title}</Link></h2>
               <p>{featured.summary}</p>
               <Metadata item={featured} />
