@@ -43,17 +43,32 @@ router.put('/admin/settings', requireAdmin, upload.fields([{ name: 'logo', maxCo
   if (!incoming || !Number.isInteger(incoming.revision)) throw badRequest('A valid revision is required.');
   if (incoming.revision !== existing.revision) return res.status(409).json({ message: 'Settings were updated elsewhere. Reload before saving.' });
   const fields = Object.fromEntries(sections.map(key => [key, incoming[key]]));
-  if (sections.some(key => !fields[key] || typeof fields[key] !== 'object' || Array.isArray(fields[key]))) throw badRequest('All settings sections are required.');
+  if (sections.some(key => key === 'socialLinks'
+    ? !Array.isArray(fields[key])
+    : !fields[key] || typeof fields[key] !== 'object' || Array.isArray(fields[key]))) {
+    throw badRequest('All settings sections are required.');
+  }
   // Only accept string leaves; do not let casting silently turn arbitrary values into text.
   function validateShape(template, value) {
+    if (Array.isArray(template)) {
+      if (!Array.isArray(value)) throw badRequest('Invalid settings fields.');
+      const itemTemplate = template[0] || { platform: '', label: '', url: '', order: 0 };
+      value.forEach(item => validateShape(itemTemplate, item));
+      return;
+    }
     if (!value || typeof value !== 'object' || Array.isArray(value)) throw badRequest('Invalid settings fields.');
     for (const key of Object.keys(template)) {
       if (typeof template[key] === 'string') {
         if (typeof value[key] !== 'string') throw badRequest(`Invalid field: ${key}.`);
+      } else if (typeof template[key] === 'number') {
+        if (!Number.isInteger(value[key])) throw badRequest(`Invalid field: ${key}.`);
       } else validateShape(template[key], value[key]);
     }
   }
   validateShape(settingsContent(existing), fields);
+  if (fields.socialLinks.some((link, index) => link.order !== index)) {
+    throw badRequest('Social link order must be sequential.');
+  }
   const candidate = new SiteSettings({ ...fields, revision: incoming.revision });
   await candidate.validate();
   const clean = settingsContent(candidate.toObject());
