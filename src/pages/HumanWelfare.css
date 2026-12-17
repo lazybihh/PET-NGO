@@ -26,7 +26,7 @@
 .welfare-hero-figure .welfare-photo img { height:auto; object-fit:contain; }
 .welfare-page figcaption { display:flex; flex-wrap:wrap; align-items:center; gap:7px; font-size:17px; line-height:1.55; color:#52645a; margin-top:9px; }
 .welfare-hero-figure figcaption svg { color:var(--w-ochre); }
-.welfare-hero-figure figcaption span { margin-left:auto; }
+
 .welfare-viewer { position:fixed; inset:0; margin:0; width:100%; max-width:none; height:100dvh; max-height:none; border:0; padding:12px 24px; background:#101d17; color:#fff; overflow:hidden; }
 .welfare-viewer[open] { display:grid; grid-template-rows:auto minmax(0,1fr) auto; gap:10px; }
 .welfare-viewer::backdrop { background:#101d17; }
@@ -129,7 +129,7 @@
 .welfare-viewer button:focus-visible { outline-color:var(--w-gold); }
 @media(max-width:1050px) { .welfare-page .welfare-wrap { width:calc(100% - 48px); } .welfare-hero-grid { gap:28px; } }
 @media(max-width:760px) { .welfare-page .welfare-wrap { width:calc(100% - 36px); } .welfare-hero-grid,.welfare-pair { grid-template-columns:1fr; gap:22px; }   .welfare-section,.welfare-essentials,.welfare-hero { padding-block:32px; } .welfare-page p,.welfare-hero-copy p { font-size:19px; } .welfare-section-head { align-items:start; flex-direction:column; } }
-@media(max-width:500px) { .welfare-activities article { grid-template-columns:1fr; }    .welfare-viewer { padding:10px; } .welfare-viewer-stage { padding-inline:0; } .welfare-viewer-stage img { inset:0; width:100%; } .welfare-viewer button { width:44px; height:44px; background:#244638e8; } .welfare-hero-figure figcaption span { margin-left:0; } }
+@media(max-width:500px) { .welfare-activities article { grid-template-columns:1fr; }    .welfare-viewer { padding:10px; } .welfare-viewer-stage { padding-inline:0; } .welfare-viewer-stage img { inset:0; width:100%; } .welfare-viewer button { width:44px; height:44px; background:#244638e8; }  }
 @media(prefers-reduced-motion:reduce) { .welfare-page *, .welfare-page *::before,.welfare-page *::after { transition:none!important; } }
 
 @media(max-width:500px) { .welfare-care-body { padding:20px; } }
