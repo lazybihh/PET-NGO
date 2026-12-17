@@ -1,3 +1,4 @@
+import { useSettings, contactDetails } from '../services/settingsService';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { PawPrint, ArrowUpRight, Search, ClipboardList, HeartHandshake, House, ChevronDown, ChevronRight, MapPin } from 'lucide-react';
@@ -11,6 +12,8 @@ function Photo({ animal }) {
     return <div className="adp-photo">{failed || !animal.images?.[0] ? <div className="adp-placeholder"><PawPrint size={40}/><span>Photograph unavailable</span></div> : <img src={animal.images[0]} alt={`${animal.name}, ${animal.species.toLowerCase()}`} width="900" height="900" loading="lazy" onError={() => setFailed(true)}/>}</div>;
 }
 export default function Adoption() {
+  const { settings } = useSettings();
+  const contact = contactDetails(settings.contact);
     const [params, setParams] = useSearchParams();
     const [advanced, setAdvanced] = useState(false);
     const query = params.get('q') || '';
@@ -25,7 +28,7 @@ export default function Adoption() {
       <img src="/images/banner-share.jpg" width="1920" height="427" alt="Kind Pet Soul — Every life deserves love"/>
       <div className="adp-container adp-hero-content">
         <h1 className="adp-hero-label"><PawPrint size={19} aria-hidden="true"/>Adopt</h1>
-        <span className="adp-location"><MapPin size={15} aria-hidden="true"/>Rohtak, Haryana</span>
+        <span className="adp-location"><MapPin size={15} aria-hidden="true"/>{contact.location}</span>
         <nav aria-label="Breadcrumb" className="adp-crumb"><Link to="/">Home</Link><ChevronRight size={14} aria-hidden="true"/><span aria-current="page">Adopt</span></nav>
       </div>
     </header>
