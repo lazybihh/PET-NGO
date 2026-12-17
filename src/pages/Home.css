@@ -338,6 +338,8 @@
 .home-adoption-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
 
 .home-adoption-card {
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
   border: 1px solid #dce5da;
   border-radius: 18px;
@@ -345,18 +347,45 @@
   transition: transform .3s ease, box-shadow .3s ease, border-color .3s ease;
 }
 .home-adoption-card:hover { transform: translateY(-6px); box-shadow: var(--home-shadow-lift); border-color: var(--home-gold); }
-.home-adoption-card:hover .home-image img { transform: scale(1.05); }
-.home-adoption-card .home-image { border-radius: 0; aspect-ratio: 4 / 3; }
+.home-adoption-card .home-image { border-radius: 0; aspect-ratio: 1 / 1; background: #e8ede4; }
+.home-adoption-card .home-image img { object-fit: contain; }
 
-.home-adoption-body { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 20px; }
-.home-adoption-body h3 { font-size: 24px; }
-.home-adoption-body p { font-size: 20px; }
-.home-adoption-meta {
-  padding: 3px 10px;
-  border-radius: 999px;
+.home-adoption-disclosure {
+  border-left: 3px solid var(--home-gold);
+  padding: 9px 14px;
+  margin: 0 0 22px;
   background: var(--home-ivory);
-  color: var(--home-ochre);
-  font-size: 17px;
+  font-size: 18px;
+  line-height: 1.6;
+  color: var(--home-text);
+}
+
+.home-adoption-body { display: flex; flex-direction: column; flex: 1; align-items: stretch; padding: 16px 18px 18px; }
+.home-adoption-body h3 { font-size: 24px; line-height: 1.3; margin: 0; }
+.home-adoption-body .home-adoption-meta {
+  margin: 4px 0 10px;
+  font-size: 20px;
+  line-height: 1.7;
+  color: var(--home-text);
+}
+.home-adoption-body .home-adoption-summary {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin: 0 0 12px;
+  font-size: 20px;
+  line-height: 1.7;
+  color: #405347;
+}
+.home-adoption-body .home-text-link {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid #dce5da;
+  padding-top: 14px;
+  color: var(--home-green);
   font-weight: 700;
 }
 
@@ -439,6 +468,15 @@
   .home-hero-tag-left { left: 12px; }
   .home-hero-tag-right { right: 12px; }
   .home-hero-controls { right: 12px; bottom: 10px; }
+  .home-hero-arrow { width: 36px; height: 36px; }
+  .home-heading h2 { font-size: 30px; }
+  .home-heading p { font-size: 19px; }
+  .home-page p { font-size: 17px; }
+  .home-eyebrow { font-size: 13px; }
+  .home-quick-item h3, .home-work-copy h3, .home-adoption-body h3, .home-activity-card h3, .home-involved-card h3 { font-size: 21px; }
+  .home-quick-item p, .home-work-copy p, .home-adoption-body .home-adoption-meta, .home-adoption-body .home-adoption-summary, .home-activity-card p, .home-involved-card p { font-size: 17px; }
+  .home-adoption-disclosure { font-size: 17px; }
+  .home-button { font-size: 16px; }
 
 
 
@@ -460,7 +498,7 @@
 @media (max-width: 600px) {
   .home-container { width: calc(100% - 32px); }
   .home-section { padding: 32px 0; }
-  .home-page p { font-size: 19px; }
+  .home-page p { font-size: 16px; }
 
   /* The banner is very short on phones, so keep only the dots */
   .home-hero-tag, .home-hero-arrow { display: none; }
@@ -468,14 +506,14 @@
   .home-hero-image .home-image-placeholder svg { width: 22px; height: 22px; }
 
   .home-quick { padding-top: 20px; }
-  .home-quick-grid { gap: 10px; padding: 16px; border-radius: 14px; }
+  .home-quick-grid { gap: 12px; padding: 16px; border-radius: 14px; }
   .home-quick-item, .home-quick-item:first-child, .home-quick-item:last-child { padding: 6px 0; gap: 8px; align-items: flex-start; }
   .home-quick-item > svg { width: 24px; height: 24px; }
   .home-quick-item h3 { font-size: 18px; }
-  .home-quick-item p { font-size: 19px; }
+  .home-quick-item p { font-size: 15px; line-height: 1.5; }
 
-  .home-heading h2 { font-size: 30px; letter-spacing: 0; }
-  .home-heading p { font-size: 19px; }
+  .home-heading h2 { font-size: 26px; letter-spacing: 0; }
+  .home-heading p { font-size: 17px; }
   .home-heading-center { margin-bottom: 28px; }
   .home-eyebrow { font-size: 12px; letter-spacing: .1em; }
   .home-heading-center .home-eyebrow::before,
@@ -488,24 +526,39 @@
   .home-work-grid, .home-activity-grid { grid-template-columns: 1fr; }
   .home-work-grid { gap: 24px; }
   .home-work-copy { flex-direction: row; padding: 16px 16px 20px; }
-  .home-work-copy h3, .home-activity-card h3 { font-size: 22px; }
+  .home-work-copy h3, .home-activity-card h3, .home-involved-card h3 { font-size: 20px; }
+  .home-work-copy p, .home-activity-card p, .home-involved-card p { font-size: 16px; }
 
   .home-impact { padding: 28px 0; }
   .home-impact-icon { display: none; }
-  .home-impact-number { font-size: 28px; }
-  .home-impact-label { font-size: 17px; }
+  .home-impact-number { font-size: 26px; }
+  .home-impact-label { font-size: 15px; }
 
   .home-section-top { flex-direction: column; align-items: flex-start; gap: 16px; margin-bottom: 24px; }
   .home-adoption-grid { gap: 12px; }
-  .home-adoption-body { padding: 12px; }
-  .home-adoption-body h3 { font-size: 22px; }
-  .home-adoption-body p { font-size: 19px; }
-  .home-activity-card { grid-template-columns: .85fr 1fr; gap: 14px; padding: 12px; }
+  .home-adoption-body { padding: 14px; }
+  .home-adoption-body h3 { font-size: 20px; }
+  .home-adoption-body .home-adoption-meta, .home-adoption-body .home-adoption-summary { font-size: 15px; line-height: 1.55; }
+  .home-adoption-disclosure { font-size: 16px; }
+  .home-activity-card { grid-template-columns: 1fr; gap: 14px; padding: 14px; }
 
   .home-gallery-grid { gap: 10px; grid-auto-rows: 150px; }
   .home-image-placeholder { font-size: 11px; }
-  .home-button { font-size: 16px; }
+  .home-button { font-size: 15px; }
+}
 
+@media (max-width: 430px) {
+  .home-quick-grid { grid-template-columns: 1fr; gap: 10px; }
+  .home-adoption-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 375px) {
+  .home-heading h2 { font-size: 23px; }
+  .home-heading p { font-size: 16px; }
+  .home-page p, .home-work-copy p, .home-activity-card p, .home-involved-card p { font-size: 15px; }
+  .home-work-copy h3, .home-activity-card h3, .home-involved-card h3, .home-adoption-body h3 { font-size: 19px; }
+  .home-eyebrow { font-size: 11px; }
+  .home-button { font-size: 14px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
