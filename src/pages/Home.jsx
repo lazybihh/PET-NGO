@@ -125,7 +125,7 @@ const stats = [
     label: 'Active volunteers',
     icon: Users,
   },
-];
+].filter(stat => stat.verified);
 
 function CountUp({ to, suffix = '' }) {
   const ref = useRef(null);
@@ -294,22 +294,28 @@ export default function Home() {
           id: 1,
           file: 'activity-1.jpg',
           category: 'Animal Welfare',
-          title: 'Activity updates coming soon',
+          title: 'Caring for animals in need',
         },
         {
           id: 2,
           file: 'activity-2.jpg',
           category: 'Human Welfare',
-          title: 'Community updates coming soon',
+          title: 'Supporting families and communities',
         },
       ];
 
   const galleryList = gallery.length
     ? gallery
-    : Array.from({ length: 5 }, (_, i) => ({
+    : [
+        'A cat resting outdoors',
+        'Volunteers providing water to cattle',
+        'Warm clothing for the community',
+        'Cats resting in a shelter',
+        'Volunteers sorting donated supplies',
+      ].map((label, i) => ({
         id: i,
         file: `gallery-${i + 1}.jpg`,
-        label: `Gallery image ${i + 1}`,
+        label,
       }));
 
   return (
@@ -337,7 +343,7 @@ export default function Home() {
           >
             {image(
               b.file,
-              `Banner ${index + 1}`,
+              b.tag,
               'home-hero-image'
             )}
           </div>
@@ -431,14 +437,14 @@ export default function Home() {
             <div className="home-about-main">
               {image(
                 'about.jpg',
-                'Kind Pet Soul community and animal care'
+                'Community and animal care'
               )}
             </div>
 
             <div className="home-about-inset">
               {image(
                 'about-2.jpg',
-                'Animal care in Rohtak'
+                'Animal care'
               )}
             </div>
 
@@ -533,6 +539,7 @@ export default function Home() {
 
       {/* IMPACT */}
       {/* Replace sample statistics before public launch. */}
+      {stats.length > 0 && (
       <section
         className="home-impact"
         aria-label="Our impact"
@@ -568,6 +575,7 @@ export default function Home() {
           )}
         </div>
       </section>
+      )}
 
       {/* FEATURED ADOPTIONS */}
       <section className="home-adoptions home-section">
@@ -576,7 +584,7 @@ export default function Home() {
           <header className="home-section-top">
             <div className="home-heading">
               <span className="home-eyebrow">
-                Featured Adoptions
+                Explore adoption
               </span>
 
               <h2>A forever home awaits.</h2>
@@ -596,9 +604,9 @@ export default function Home() {
             </p>
           )}
 
-          {adoptionList.some((p) => p.sample) && (
+          {adoptionList.length > 0 && adoptionList.every((p) => p.sample) && (
             <p className="home-adoption-disclosure">
-              Preview only: these are sample profiles, not live adoptions.
+              These profiles are fictional. Contact us to ask which animals are available.
             </p>
           )}
 
@@ -611,7 +619,7 @@ export default function Home() {
                 {image(p.file, p.name)}
 
                 <div className="home-adoption-body">
-                  <h3>{p.name}</h3>
+                  <h3>{p.name}{p.sample && adoptionList.some(other => !other.sample) && ' (fictional profile)'}</h3>
 
                   {p.meta && (
                     <p className="home-adoption-meta">
@@ -643,10 +651,10 @@ export default function Home() {
           <header className="home-section-top">
             <div className="home-heading">
               <span className="home-eyebrow">
-                Recent Activities
+                Explore our work
               </span>
 
-              <h2>Stories from the ground.</h2>
+              <h2>Examples of community care.</h2>
             </div>
 
             {link(
@@ -693,10 +701,10 @@ export default function Home() {
           <header className="home-section-top">
             <div className="home-heading">
               <span className="home-eyebrow">
-                Gallery
+                Gallery · Representative images
               </span>
 
-              <h2>Moments of kindness.</h2>
+              <h2>Community care in pictures.</h2>
             </div>
 
             {link(
