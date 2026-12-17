@@ -125,7 +125,7 @@ const stats = [
     label: 'Active volunteers',
     icon: Users,
   },
-].filter(stat => stat.verified);
+].filter(stat => stat.verified === true);
 
 function CountUp({ to, suffix = '' }) {
   const ref = useRef(null);
