@@ -16,7 +16,7 @@ export function badRequest(message) {
 }
 
 export async function storeImage(file, module) {
-  if (!['about', 'settings'].includes(module)) throw new Error('Invalid image module');
+  if (!['about', 'settings', 'animal-rescue', 'animal-feeding', 'human-welfare'].includes(module)) throw new Error('Invalid image module');
   let output;
   try {
     const pipeline = sharp(file.buffer, { limitInputPixels: 30_000_000, failOn: 'error' });
@@ -37,7 +37,7 @@ export async function storeImage(file, module) {
 }
 
 export async function deleteImage(url, module) {
-  if (!['about', 'settings'].includes(module)) throw new Error('Invalid image module');
+  if (!['about', 'settings', 'animal-rescue', 'animal-feeding', 'human-welfare'].includes(module)) throw new Error('Invalid image module');
   const prefix = `/uploads/${module}/`;
   const name = url?.startsWith(prefix) ? url.slice(prefix.length) : '';
   if (!/^[a-f0-9-]{36}\.webp$/.test(name)) return; // Never delete original static assets or any other module's files.
