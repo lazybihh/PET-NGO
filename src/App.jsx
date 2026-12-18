@@ -57,6 +57,7 @@ import VolunteerApplications from "./pages/admin/VolunteerApplications";
 import AnimalReports from "./pages/admin/AnimalReports";
 import AssistanceRequests from "./pages/admin/AssistanceRequests";
 import SupplyContributions from "./pages/admin/SupplyContributions";
+import Administrators from "./pages/admin/Administrators";
 import { SettingsProvider, useSettings, usePageMetadata } from "./services/settingsService";
 import "./App.css";
 
@@ -135,7 +136,7 @@ const adminGroups = [
       { title: 'Transparency', path: '/admin/transparency', Component: AdminTransparency },
       { title: 'Privacy Policy', path: '/admin/privacy-policy', Component: AdminPrivacyPolicy },
       { title: 'Terms & Conditions', path: '/admin/terms', Component: AdminTerms },
-      { title: 'Administrators', path: '/admin/administrators' }
+      { title: 'Administrators', path: '/admin/administrators', Component: Administrators }
     ]
   },
 ];
