@@ -15,6 +15,7 @@ import {
   MapPin,
   Image as ImageIcon,
   UserRound,
+  X,
 } from "lucide-react";
 
 import { getAbout } from "../services/aboutService";
@@ -92,6 +93,21 @@ export default function About() {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
+  const [showAllTeam, setShowAllTeam] = useState(false);
+
+  useEffect(() => {
+    if (!showAllTeam) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = event => {
+      if (event.key === 'Escape') setShowAllTeam(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [showAllTeam]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -132,6 +148,7 @@ export default function About() {
 
   const { banner, introduction, story, purpose, values, team } = data;
   const teamCards = [...team.members].sort((a, b) => a.order - b.order);
+  const visibleTeamCards = teamCards.slice(0, 3);
   return (
     <article
       className="about-page"
@@ -413,11 +430,24 @@ export default function About() {
 
             <p>
               {team.description}
+              {teamCards.length > 0 && (
+                <>
+                  {' '}
+                  <button
+                    type="button"
+                    className="about-team-view-all"
+                    onClick={() => setShowAllTeam(true)}
+                  >
+                    View all ({teamCards.length})
+                    <ChevronRight size={15} aria-hidden="true" />
+                  </button>
+                </>
+              )}
             </p>
           </div>
 
           <div className="about-team-grid">
-            {teamCards.map((member) => (
+            {visibleTeamCards.map((member) => (
                 <div
                   className="about-team-card"
                   key={member.id}
@@ -443,6 +473,57 @@ export default function About() {
           </div>
         </div>
       </section>}
+
+      {showAllTeam && (
+        <div
+          className="about-team-modal-backdrop"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setShowAllTeam(false);
+          }}
+        >
+          <section
+            className="about-team-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="about-team-modal-title"
+          >
+            <header className="about-team-modal-header">
+              <div>
+                <span className="about-eyebrow">{team.eyebrow}</span>
+                <h2 id="about-team-modal-title">{team.heading}</h2>
+                <p>{teamCards.length} team members</p>
+              </div>
+              <button
+                type="button"
+                className="about-team-modal-close"
+                aria-label="Close team members dialog"
+                onClick={() => setShowAllTeam(false)}
+              >
+                <X size={20} />
+              </button>
+            </header>
+            <div className="about-team-modal-body">
+              <div className="about-team-modal-grid">
+                {teamCards.map((member) => (
+                  <div className="about-team-card" key={member.id}>
+                    <AboutImage
+                      src={member.image}
+                      label={member.name}
+                      icon={UserRound}
+                      className="about-team-image"
+                    />
+                    <div className="about-team-info">
+                      <h3>{member.name}</h3>
+                      <p>{member.designation}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        </div>
+      )}
     </article>
   );
 }
