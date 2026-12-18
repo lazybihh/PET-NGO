@@ -175,7 +175,6 @@ export default function About() {
   }
 
   function addMember() {
-    if (content.team.members.length >= 12) return;
     const id = crypto.randomUUID();
     change(next => {
       next.team.members.push({ id, name: '', designation: '', image: '', verified: false, order: next.team.members.length });
@@ -303,7 +302,7 @@ export default function About() {
             {field('team', 'description', 'Introduction', { multiline: true, maxLength: 1000 })}
             <div className="adm-about-row">
               <h3>Team members ({content.team.members.length})</h3>
-              <button type="button" className="adm-about-secondary" onClick={addMember} disabled={content.team.members.length >= 12}><Plus size={19} /> Add member</button>
+              <button type="button" className="adm-about-secondary" onClick={addMember}><Plus size={19} /> Add member</button>
             </div>
             <p className="adm-about-hint">Publish only confirmed team members who have agreed to appear on the website. Published profiles and their photographs are visible on the public website. Do not upload private documents or confidential images.</p>
             {!content.team.members.length && <div className="adm-about-empty">No team profiles yet. Add a member to begin.</div>}
