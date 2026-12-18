@@ -1,134 +1,307 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronDown, ArrowUpRight, Image as ImageIcon, ShieldCheck } from 'lucide-react';
+import { useSettings, fillSettingsTokens } from '../services/settingsService';
+import { imageUrl } from '../services/api';
+import { submitInvolvement, useGetInvolved } from '../services/getInvolvedService';
 import './Volunteer.css';
-const categories = ["Animal welfare", "Feeding initiatives", "Human welfare", "Awareness", "Donation drives", "Digital support", "Not sure yet"];
-export default function Volunteer() {
-  const [age, setAge] = useState('');
-  const [selected, setSelected] = useState([]);
-  const [imageReady, setImageReady] = useState(false);
-  const [imageFailed, setImageFailed] = useState(false);
-  const [notice, setNotice] = useState(false);
-  const [error, setError] = useState('');
-  const toggle = item => setSelected(prev => prev.includes(item) ? prev.filter(x => x !== item) : item === "Not sure yet" ? [item] : [...prev.filter(x => x !== "Not sure yet"), item]);
-  function handleSubmit(e) {
-    e.preventDefault();
-    const phone = e.currentTarget.querySelector('input[type="tel"]');
-    if (!/^[6-9]\d{9}$/.test(phone.value.replace(/\s/g, "").replace(/^\+91/, ""))) {
-      phone.setCustomValidity("Enter a valid Indian mobile number: 10 digits starting with 6, 7, 8 or 9.");
-      phone.reportValidity();
-      return;
+
+const normalizePhone = value => String(value || '').trim().replace(/[\s()-]/g, '').replace(/^\+91/, '');
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function validate(values, form) {
+  const errors = {};
+  if (!values.fullName.trim()) errors.fullName = 'Please enter your full name.';
+  else if (values.fullName.trim().length > 100) errors.fullName = 'Full name must be 100 characters or fewer.';
+  const rawPhone = values.phone.trim();
+  if (!rawPhone) errors.phone = 'Please enter your mobile number.';
+  else if (rawPhone.length > 18 || !/^[6-9]\d{9}$/.test(normalizePhone(rawPhone))) errors.phone = 'Enter 10 digits starting with 6, 7, 8 or 9.';
+  if (values.email.trim() && (values.email.trim().length > 254 || !emailPattern.test(values.email.trim()))) errors.email = 'Enter a valid email address.';
+  if (!values.locality.trim()) errors.locality = 'Please enter your city or locality.';
+  else if (values.locality.trim().length > 150) errors.locality = 'City or locality must be 150 characters or fewer.';
+  if (!values.interests.length) errors.interests = 'Please select at least one volunteering interest.';
+  else if (values.interests.some(id => !form.interests.some(item => item.id === id))) errors.interests = 'Some selected options are no longer available. Please review your choices.';
+  else if (values.interests.includes('not-sure-yet') && values.interests.length > 1) errors.interests = 'Choose “Not sure yet” on its own, or clear it to select other interests.';
+  if (!form.ageGroups.some(item => item.id === values.ageGroupId)) errors.ageGroupId = 'Please choose an age group.';
+  if (values.ageGroupId === 'under-18' && !values.guardianConsent) errors.guardianConsent = 'Please confirm parent or guardian consent for an applicant under 18.';
+  if (!form.availability.some(item => item.id === values.availabilityId)) errors.availabilityId = 'Please choose availability.';
+  if (values.experience.trim().length > 1500) errors.experience = 'Skills or experience must be 1500 characters or fewer.';
+  if (!values.consent) errors.consent = 'Please confirm that the information is accurate and agree to be contacted.';
+  return errors;
+}
+
+function VolunteerForm({ form, fill }) {
+  const [values, setValues] = useState({
+    fullName: '', phone: '', email: '', locality: '', interests: [], ageGroupId: '',
+    guardianConsent: false, availabilityId: '', experience: '', consent: false,
+  });
+  const [honeypot, setHoneypot] = useState('');
+  const [errors, setErrors] = useState({});
+  const [status, setStatus] = useState('idle');
+  const [errorMessage, setErrorMessage] = useState('');
+  const [reference, setReference] = useState('');
+  const requestId = useRef(null);
+  const submitLock = useRef(false);
+
+  useEffect(() => {
+    setValues(previous => ({
+      ...previous,
+      interests: previous.interests.filter(id => form.interests.some(item => item.id === id)),
+      ageGroupId: form.ageGroups.some(item => item.id === previous.ageGroupId) ? previous.ageGroupId : '',
+      availabilityId: form.availability.some(item => item.id === previous.availabilityId) ? previous.availabilityId : '',
+    }));
+  }, [form]);
+
+  function markEdited(keys) {
+    setErrors(previous => {
+      const next = { ...previous };
+      keys.forEach(key => delete next[key]);
+      return next;
+    });
+    if (status === 'error' || status === 'success') {
+      setStatus('idle');
+      setErrorMessage('');
+      setReference('');
     }
-    const invalid = Array.from(e.currentTarget.elements).find(el => el.required && ["text", "textarea"].includes(el.type) && !el.value.trim());
-    if (invalid) {
-      invalid.setCustomValidity("Please enter a meaningful value.");
-      invalid.reportValidity();
-      invalid.focus();
-      return;
-    }
-    if (!selected.length) {
-      setError("Please select at least one option.");
-      document.querySelector("#vol-choices summary")?.focus();
-      return;
-    }
-    setError("");
-    setNotice(true);
   }
-  return <main className="vol-page">
-    <section className="vol-hero"><img width="1920" height="427" src="/images/banner-share.jpg" alt="Kind Pet Soul — Every life deserves love" />
-    <div className="vol-container vol-hero-inner">
-    <h1 className="vol-sr">Volunteer</h1>
-    <nav aria-label="Breadcrumb" className="vol-crumb"><Link to="/">Home</Link>
-    <span>›</span>
-    <span>Volunteer</span>
-    </nav>
-    </div>
-    </section>
-    <section className="vol-section">
-    <div className="vol-container vol-intro">
-    <div>
-    <span className="vol-eyebrow">GET INVOLVED / VOLUNTEER</span>
-    <h2>Kindness begins with you.</h2>
-    <p>Give your time and skills to support animals and people. Whether you enjoy organising supplies, spreading awareness or supporting community initiatives, there are many meaningful ways to contribute.</p>
-    <p>Volunteering is about showing up with patience, respect and a willingness to learn. You can offer practical help or contribute behind the scenes, depending on your skills and the opportunities available.</p><a className="vol-button" href="#vol-form">Become a volunteer <ArrowUpRight size={18} /></a>
-    </div>
-    <div className="vol-photo">{!imageReady && <div className="vol-placeholder"><ImageIcon size={36} />{imageFailed && <span>Photograph unavailable</span>}</div>}{!imageFailed && <img src="/images/volunteer/intro.jpg" alt="Community volunteers working together" hidden={!imageReady} onLoad={() => setImageReady(true)} onError={() => setImageFailed(true)} />}</div>
-    </div>
-    </section>
-    <section className="vol-section vol-ivory" id="vol-form">
-    <div className="vol-container vol-form-layout">
-    <form className="vol-form" onChange={e => {
-          e.target.setCustomValidity?.("");
-          setNotice(false);
-          setError("");
-        }} onSubmit={handleSubmit}>
-    <span className="vol-eyebrow">YOUR DETAILS</span>
-    <h2>Join our team</h2>
-    <p>All fields are required unless marked optional. This form cannot send applications. Contact the team to volunteer.</p>
-    <fieldset className="vol-choice"><legend>Volunteering interests</legend>
-      <details className="vol-dropdown" id="vol-choices" onKeyDown={e => {
-              if (e.key === 'Escape') {
-                e.currentTarget.open = false;
-                e.currentTarget.querySelector('summary').focus();
-              }
-            }}>
-        <summary>{selected.length ? `${selected.length} selected` : 'Select all that apply'}<ChevronDown size={20} aria-hidden="true" /></summary>
-        <div className="vol-options">{categories.map(item => <label key={item}><input type="checkbox" name="interests" value={item} checked={selected.includes(item)} onChange={() => {
-                    toggle(item);
-                    setError('');
-                    setNotice(false);
-                  }} />{item}</label>)}<button type="button" className="vol-done" onClick={e => {
-                  const panel = e.currentTarget.closest("details");
-                  panel.open = false;
-                  panel.querySelector("summary").focus();
-                }}>Done</button></div>
+
+  function set(key) {
+    return event => {
+      const target = event.target;
+      const value = target.type === 'checkbox' ? target.checked : target.value;
+      setValues(previous => ({ ...previous, [key]: value }));
+      markEdited([key, ...(key === 'ageGroupId' ? ['guardianConsent'] : [])]);
+    };
+  }
+
+  function toggleInterest(id) {
+    setValues(previous => {
+      let interests;
+      if (previous.interests.includes(id)) interests = previous.interests.filter(item => item !== id);
+      else if (id === 'not-sure-yet') interests = [id];
+      else interests = [...previous.interests.filter(item => item !== 'not-sure-yet'), id];
+      return { ...previous, interests };
+    });
+    markEdited(['interests']);
+  }
+
+  function removeInterest(id) {
+    setValues(previous => ({ ...previous, interests: previous.interests.filter(item => item !== id) }));
+    markEdited(['interests']);
+  }
+
+  async function submit(event) {
+    event.preventDefault();
+    if (submitLock.current) return;
+    const next = validate(values, form);
+    setErrors(next);
+    if (Object.keys(next).length) {
+      setStatus('idle');
+      document.getElementById(`vol-${Object.keys(next)[0]}`)?.focus();
+      return;
+    }
+    submitLock.current = true;
+    if (!requestId.current) requestId.current = crypto.randomUUID();
+    setStatus('submitting');
+    setErrorMessage('');
+    setReference('');
+    try {
+      const result = await submitInvolvement('volunteer', {
+        requestId: requestId.current,
+        fullName: values.fullName.trim(),
+        phone: values.phone.trim(),
+        email: values.email.trim(),
+        locality: values.locality.trim(),
+        interests: values.interests,
+        ageGroupId: values.ageGroupId,
+        guardianConsent: values.guardianConsent,
+        availabilityId: values.availabilityId,
+        experience: values.experience.trim(),
+        consent: values.consent,
+        website: honeypot,
+      });
+      setStatus('success');
+      setReference(result.reference || '');
+      setValues({ fullName: '', phone: '', email: '', locality: '', interests: [], ageGroupId: '', guardianConsent: false, availabilityId: '', experience: '', consent: false });
+      setErrors({});
+      setHoneypot('');
+      requestId.current = null;
+    } catch (error) {
+      if (error.fields) {
+        setErrors(previous => ({ ...previous, ...error.fields }));
+        const first = Object.keys(error.fields)[0];
+        if (first) setTimeout(() => document.getElementById(`vol-${first}`)?.focus(), 0);
+      }
+      setStatus('error');
+      setErrorMessage(error.message || 'Your application could not be sent. Please try again.');
+    } finally {
+      submitLock.current = false;
+    }
+  }
+
+  const interestLabel = id => form.interests.find(item => item.id === id)?.label || id;
+  const described = (key, hint) => (errors[key] ? `vol-${key}-error` : (hint ? `vol-${key}-help` : undefined));
+
+  return <form className="vol-form" noValidate onSubmit={submit}>
+    <span className="vol-eyebrow">{fill(form.label)}</span>
+    <h2>{fill(form.heading)}</h2>
+    <p>{fill(form.description)}</p>
+    <fieldset className="vol-choice">
+      <legend>{fill(form.interestsLabel)}</legend>
+      <details className="vol-dropdown" id="vol-choices" onKeyDown={event => {
+        if (event.key === 'Escape') {
+          event.currentTarget.open = false;
+          event.currentTarget.querySelector('summary')?.focus();
+        }
+      }}>
+        <summary aria-describedby={errors.interests ? 'vol-interests-error' : undefined}>
+          {values.interests.length ? `${values.interests.length} selected` : fill(form.interestsPlaceholder)}
+          <ChevronDown size={20} aria-hidden="true" />
+        </summary>
+        <div className="vol-options">
+          {form.interests.map(item => <label key={item.id}>
+            <input type="checkbox" checked={values.interests.includes(item.id)} onChange={() => toggleInterest(item.id)} />
+            {fill(item.label)}
+          </label>)}
+          <button type="button" className="vol-done" onClick={event => {
+            const panel = event.currentTarget.closest('details');
+            panel.open = false;
+            panel.querySelector('summary')?.focus();
+          }}>Done</button>
+        </div>
       </details>
-      <div className="vol-chips">{selected.map(item => <button key={item} type="button" onClick={() => {
-                toggle(item);
-                setError("");
-                setNotice(false);
-              }} aria-label={'Remove ' + item}>{item} ×</button>)}</div>
+      {values.interests.length > 0 && <div className="vol-chips">{values.interests.map(id => <button key={id} type="button" onClick={() => removeInterest(id)} aria-label={`Remove ${interestLabel(id)}`}>{interestLabel(id)} ×</button>)}</div>}
+      {errors.interests && <p id="vol-interests-error" className="vol-error" role="alert">{errors.interests}</p>}
     </fieldset>
     <div className="vol-fields">
-    <label>Full name<input name="fullName" autoComplete="name" type="text" required />
-    </label>
-    <label>Phone number<input name="phone" type="tel" autoComplete="tel" inputMode="tel" maxLength={16} placeholder="e.g. 98XXXXXXXX" title="10 digits starting with 6–9, optionally preceded by +91" required />
-    </label>
-    <label>Email (optional)<input name="email" autoComplete="email" type="email" />
-    </label>
-    <label>City / locality<input name="locality" autoComplete="address-level2" type="text" required />
-    </label>
-    <label>Age group<select required name="ageGroup" value={age} onChange={e => setAge(e.target.value)}><option value="">Select an option</option><option>Under 18</option><option>18 or older</option></select>
-    </label>
-    {age === 'Under 18' && <label className="vol-wide vol-guardian"><input type="checkbox" required /> A parent or guardian has agreed to this application. Participation requires team approval and supervision.</label>}<label>Availability<select required name="availability"><option value="">Select an option</option><option>Weekdays</option><option>Weekends</option><option>Flexible</option></select>
-    </label>
-    <label className="vol-wide">Skills or experience (optional)<textarea name="experience" rows="3" />
-    </label>
+      <label htmlFor="vol-fullName">Full name
+        <input id="vol-fullName" name="fullName" autoComplete="name" type="text" maxLength={100} required value={values.fullName} onChange={set('fullName')} aria-invalid={errors.fullName ? 'true' : 'false'} aria-describedby={described('fullName')} />
+        {errors.fullName && <small id="vol-fullName-error" className="vol-error" role="alert">{errors.fullName}</small>}
+      </label>
+      <label htmlFor="vol-phone">Phone number
+        <input id="vol-phone" name="phone" type="tel" autoComplete="tel" inputMode="tel" maxLength={18} placeholder={fill(form.phonePlaceholder)} required value={values.phone} onChange={set('phone')} aria-invalid={errors.phone ? 'true' : 'false'} aria-describedby={described('phone', true)} />
+        {errors.phone ? <small id="vol-phone-error" className="vol-error" role="alert">{errors.phone}</small> : form.phoneHelp && <small id="vol-phone-help" className="vol-help">{fill(form.phoneHelp)}</small>}
+      </label>
+      <label htmlFor="vol-email">Email (optional)
+        <input id="vol-email" name="email" autoComplete="email" type="email" maxLength={254} value={values.email} onChange={set('email')} aria-invalid={errors.email ? 'true' : 'false'} aria-describedby={described('email')} />
+        {errors.email && <small id="vol-email-error" className="vol-error" role="alert">{errors.email}</small>}
+      </label>
+      <label htmlFor="vol-locality">{fill(form.localityLabel)}
+        <input id="vol-locality" name="locality" autoComplete="address-level2" type="text" maxLength={150} required value={values.locality} onChange={set('locality')} aria-invalid={errors.locality ? 'true' : 'false'} aria-describedby={described('locality')} />
+        {errors.locality && <small id="vol-locality-error" className="vol-error" role="alert">{errors.locality}</small>}
+      </label>
+      <label htmlFor="vol-ageGroupId">{fill(form.ageGroupLabel)}
+        <select id="vol-ageGroupId" name="ageGroupId" required value={values.ageGroupId} onChange={set('ageGroupId')} aria-invalid={errors.ageGroupId ? 'true' : 'false'} aria-describedby={described('ageGroupId')}>
+          <option value="">{fill(form.ageGroupPlaceholder)}</option>
+          {form.ageGroups.map(item => <option key={item.id} value={item.id}>{fill(item.label)}</option>)}
+        </select>
+        {errors.ageGroupId && <small id="vol-ageGroupId-error" className="vol-error" role="alert">{errors.ageGroupId}</small>}
+      </label>
+      {values.ageGroupId === 'under-18' && <label className="vol-wide vol-guardian" htmlFor="vol-guardianConsent">
+        <input id="vol-guardianConsent" type="checkbox" required checked={values.guardianConsent} onChange={set('guardianConsent')} aria-invalid={errors.guardianConsent ? 'true' : 'false'} aria-describedby={errors.guardianConsent ? 'vol-guardianConsent-error' : undefined} />
+        <span>{fill(form.guardianText)}</span>
+        {errors.guardianConsent && <small id="vol-guardianConsent-error" className="vol-error" role="alert">{errors.guardianConsent}</small>}
+      </label>}
+      <label htmlFor="vol-availabilityId">{fill(form.availabilityLabel)}
+        <select id="vol-availabilityId" name="availabilityId" required value={values.availabilityId} onChange={set('availabilityId')} aria-invalid={errors.availabilityId ? 'true' : 'false'} aria-describedby={described('availabilityId')}>
+          <option value="">{fill(form.availabilityPlaceholder)}</option>
+          {form.availability.map(item => <option key={item.id} value={item.id}>{fill(item.label)}</option>)}
+        </select>
+        {errors.availabilityId && <small id="vol-availabilityId-error" className="vol-error" role="alert">{errors.availabilityId}</small>}
+      </label>
+      <label className="vol-wide" htmlFor="vol-experience">{fill(form.experienceLabel)}
+        <textarea id="vol-experience" name="experience" rows={3} maxLength={1500} value={values.experience} onChange={set('experience')} aria-invalid={errors.experience ? 'true' : 'false'} aria-describedby={described('experience')} />
+        {errors.experience && <small id="vol-experience-error" className="vol-error" role="alert">{errors.experience}</small>}
+      </label>
     </div>
-    <label className="vol-consent"><input type="checkbox" required /> I confirm that the information is accurate and agree to be contacted about this request.</label>
-    <button className="vol-button" type="submit">Review application <ArrowUpRight size={18} />
-    </button>{error && <p role="alert" className="vol-notice">{error}</p>}{notice && <p role="status" className="vol-notice">Nothing was sent. Contact the team to volunteer.</p>}</form>
-    <aside className="vol-sidebar"><ShieldCheck size={34} />
-    <h3>Before you apply</h3>
-    <p>Respect every life. Follow team guidance and participate only in suitable, supervised activities. Applicants under 18 require guardian consent and approved age-appropriate roles.</p><hr /><h3>After you contact the team</h3><ol><li>Application review</li><li>Discussion of suitable roles</li><li>Orientation and supervised participation</li></ol>
-    </aside>
+    <label className="vol-consent" htmlFor="vol-consent">
+      <input id="vol-consent" type="checkbox" required checked={values.consent} onChange={set('consent')} aria-invalid={errors.consent ? 'true' : 'false'} aria-describedby={errors.consent ? 'vol-consent-error' : undefined} />
+      <span>{fill(form.consentText)}</span>
+    </label>
+    {errors.consent && <p id="vol-consent-error" className="vol-error" role="alert">{errors.consent}</p>}
+    <p className="vol-privacy">{fill(form.privacyNotice)} <Link to="/privacy-policy">{fill(form.privacyLinkText)}</Link>.</p>
+    <div className="vol-hp" aria-hidden="true">
+      <label htmlFor="vol-website">Website</label>
+      <input id="vol-website" name="website" tabIndex={-1} autoComplete="off" value={honeypot} onChange={event => setHoneypot(event.target.value)} />
     </div>
-    </section>
-    <section className="vol-section vol-faq-section">
-    <div className="vol-container vol-faq">
-    <span className="vol-eyebrow">Helpful information</span>
-    <h2>Frequently asked questions.</h2>
-    <details>
-    <summary>Do I need previous experience?<ChevronDown size={21} aria-hidden="true" />
-    </summary>
-    <p>Tell the team about your interests and experience. Suitable roles depend on availability.</p>
-    </details>
-    <details>
-    <summary>Can students participate?<ChevronDown size={21} aria-hidden="true" />
-    </summary>
-    <p>Age-appropriate opportunities require team approval and guardian consent for minors.</p>
-    </details>
-    </div>
-    </section>
+    <button className="vol-button" type="submit" disabled={status === 'submitting'}>
+      {status === 'submitting' ? 'Submitting…' : fill(form.submitText)} <ArrowUpRight size={18} />
+    </button>
+    {status === 'error' && <p className="vol-notice vol-notice--error" role="alert">{errorMessage}</p>}
+    {status === 'success' && <p className="vol-notice vol-notice--success" role="status">
+      {fill(form.successMessage)}{reference && <> <strong>Reference: {reference}</strong></>}
+    </p>}
+  </form>;
+}
+
+export default function Volunteer() {
+  const { settings } = useSettings();
+  const { content, error, retry } = useGetInvolved('volunteer');
+  const [imageReady, setImageReady] = useState(false);
+  const [imageFailed, setImageFailed] = useState(false);
+  const fill = value => fillSettingsTokens(value, settings);
+
+  if (!content) {
+    return <main className="vol-page">
+      <section className="vol-section">
+        <div className="vol-container">
+          {error
+            ? <p className="vol-notice vol-notice--error" role="alert">{error} <button type="button" className="vol-button" onClick={retry}>Try again</button></p>
+            : <p role="status">Loading volunteer page…</p>}
+        </div>
+      </section>
     </main>;
+  }
+
+  const introImage = content.introduction.image ? imageUrl(content.introduction.image) : '';
+  const banner = content.banner;
+  const intro = content.introduction;
+  const testimonials = content.additional.faqs;
+  return <main className="vol-page">
+    <section className="vol-hero">
+      <img width="1920" height="427" src={imageUrl(banner.image)} alt={banner.alt} />
+      <div className="vol-container vol-hero-inner">
+        <h1 className="vol-sr">{fill(banner.title)}</h1>
+        <nav aria-label="Breadcrumb" className="vol-crumb"><Link to="/">Home</Link><span>›</span><span>{fill(banner.title)}</span></nav>
+      </div>
+    </section>
+    <section className="vol-section">
+      <div className="vol-container vol-intro">
+        <div>
+          <span className="vol-eyebrow">{fill(intro.label)}</span>
+          <h2>{fill(intro.heading)}</h2>
+          {intro.paragraphs.map((paragraph, index) => <p key={index}>{fill(paragraph)}</p>)}
+          <a className="vol-button" href="#vol-form">{fill(intro.buttonText)} <ArrowUpRight size={18} /></a>
+        </div>
+        <div className="vol-photo">
+          {(!imageReady || imageFailed || !introImage) && <div className="vol-placeholder"><ImageIcon size={36} />{imageFailed && <span>Photograph unavailable</span>}</div>}
+          {introImage && !imageFailed && <img key={introImage} src={introImage} alt={intro.imageAlt} hidden={!imageReady} onLoad={() => setImageReady(true)} onError={() => setImageFailed(true)} />}
+        </div>
+      </div>
+    </section>
+    <section className="vol-section vol-ivory" id="vol-form">
+      <div className="vol-container vol-form-layout">
+        <VolunteerForm form={content.form} fill={fill} />
+        <aside className="vol-sidebar">
+          <ShieldCheck size={34} aria-hidden="true" />
+          {content.additional.sidebar.map((block, index) => <div key={block.id}>
+            {index > 0 && <hr />}
+            <h3>{fill(block.heading)}</h3>
+            {block.text && <p>{fill(block.text)}</p>}
+            {block.steps.length > 0 && <ol>{block.steps.map((step, i) => <li key={i}>{fill(step)}</li>)}</ol>}
+          </div>)}
+        </aside>
+      </div>
+    </section>
+    {testimonials.items.length > 0 && <section className="vol-section vol-faq-section">
+      <div className="vol-container vol-faq">
+        {testimonials.label && <span className="vol-eyebrow">{fill(testimonials.label)}</span>}
+        <h2>{fill(testimonials.heading)}</h2>
+        {testimonials.items.map(item => <details key={item.id}>
+          <summary>{fill(item.question)}<ChevronDown size={21} aria-hidden="true" /></summary>
+          <p>{fill(item.answer)}</p>
+        </details>)}
+      </div>
+    </section>}
+  </main>;
 }
