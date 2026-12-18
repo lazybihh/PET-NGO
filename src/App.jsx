@@ -19,6 +19,7 @@ import Stories from "./pages/Stories";
 import StoryDetails from "./pages/StoryDetails";
 import Gallery from "./pages/Gallery";
 import Donate from "./pages/Donate";
+import DonationResult from "./pages/DonationResult";
 import Contact from "./pages/Contact";
 import Transparency from "./pages/Transparency";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
@@ -50,6 +51,8 @@ import AdminVolunteer from "./pages/admin/Volunteer";
 import AdminReportAnimal from "./pages/admin/ReportAnimal";
 import AdminRequestHelp from "./pages/admin/RequestHelp";
 import AdminDonateSupplies from "./pages/admin/DonateSupplies";
+import AdminDonationPage from "./pages/admin/DonationPage";
+import ManageDonations from "./pages/admin/ManageDonations";
 import VolunteerApplications from "./pages/admin/VolunteerApplications";
 import AnimalReports from "./pages/admin/AnimalReports";
 import AssistanceRequests from "./pages/admin/AssistanceRequests";
@@ -109,8 +112,8 @@ const adminGroups = [
     title: 'Donations',
     Icon: HandCoins,
     children: [
-      { title: 'Donation Management', path: '/admin/donations' },
-      { title: 'Donation Page', path: '/admin/donate' }
+      { title: 'Manage Donations', path: '/admin/donations', Component: ManageDonations },
+      { title: 'Donation Page', path: '/admin/donation', Component: AdminDonationPage }
     ]
   },
   {
@@ -168,6 +171,7 @@ function AppLayout() {
           <Route path="/stories/:slug" element={<StoryDetails />} />
           <Route path="/gallery" element={<Gallery />} />
           <Route path="/donate" element={<Donate />} />
+          <Route path="/donation/result" element={<DonationResult />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/transparency" element={<Transparency />} />
           <Route path="/privacy-policy" element={<PrivacyPolicy />} />
