@@ -759,3 +759,131 @@
 .about-story-image:has(.about-image-placeholder) {
   aspect-ratio: 4 / 3;
 }
+
+.about-team-view-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0;
+  margin-left: 4px;
+  border: 0;
+  background: transparent;
+  color: #063d28;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  vertical-align: baseline;
+  transition: color 0.15s ease;
+}
+
+.about-team-view-all:hover {
+  color: #0a5236;
+}
+
+.about-team-view-all:focus-visible,
+.about-team-modal-close:focus-visible {
+  outline: 2px solid #063d28;
+  outline-offset: 2px;
+}
+
+.about-team-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: rgba(12, 26, 20, 0.64);
+  backdrop-filter: blur(4px);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+
+.about-team-modal {
+  width: min(100%, 1040px);
+  max-height: min(90vh, 860px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #fffdf8;
+  border: 1px solid #e1e8df;
+  border-radius: 20px;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.25);
+}
+
+.about-team-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 22px 28px 16px;
+  border-bottom: 1px solid #eaece5;
+  flex: 0 0 auto;
+}
+
+.about-team-modal-header h2 {
+  margin: 6px 0 4px;
+  font-size: clamp(22px, 2.6vw, 28px);
+}
+
+.about-team-modal-header p {
+  margin: 0;
+  font-size: 14px;
+  color: #5b6b61;
+}
+
+.about-team-modal-close {
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  border: 1px solid #dce3d8;
+  border-radius: 50%;
+  background: #fff;
+  color: #063d28;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.about-team-modal-close:hover {
+  background: #f1f4ee;
+}
+
+.about-team-modal-body {
+  padding: 24px 28px 28px;
+  overflow-y: auto;
+  flex: 1 1 auto;
+  scrollbar-width: thin;
+  scrollbar-color: #c5d1c6 transparent;
+}
+
+.about-team-modal-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+}
+
+@media (max-width: 860px) {
+  .about-team-modal-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .about-team-modal-backdrop {
+    padding: 12px;
+  }
+
+  .about-team-modal-header {
+    padding: 18px 18px 14px;
+  }
+
+  .about-team-modal-body {
+    padding: 16px 18px 20px;
+  }
+
+  .about-team-modal-grid {
+    grid-template-columns: 1fr;
+  }
+}
