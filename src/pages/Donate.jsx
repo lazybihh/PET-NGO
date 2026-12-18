@@ -1,112 +1,82 @@
 import { useSettings, contactDetails } from '../services/settingsService';
-import { useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { ArrowUpRight, ArrowRight, PawPrint, Utensils, HeartHandshake, Phone, Mail, Package, Users, ChevronDown, Info } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { ArrowUpRight, ArrowRight, PawPrint, Utensils, HeartHandshake, Phone, Mail, Package, Users, ChevronDown, Info, X, ShieldCheck, LoaderCircle, CheckCircle2 } from 'lucide-react';
+import { completeDemoPayment, createDonationOrder, getDonationConfig, getDonationPage, verifyDonationPayment } from '../services/donationService';
+import { imageUrl } from '../services/api';
 import './Donate.css';
 
-const amounts = [250, 500, 1000, 2500];
-const purposes = ['Wherever needed most', 'Animal rescue & care', 'Animal feeding', 'Human welfare'];
-const causes = [
-  { Icon: PawPrint, title: 'Animal rescue & care', text: 'Support treatment, recovery and everyday care for animals in need.' },
-  { Icon: Utensils, title: 'Animal feeding', text: 'Help sustain feeding initiatives for street animals.' },
-  { Icon: HeartHandshake, title: 'Human welfare', text: 'Support essential assistance for individuals and families.' },
-];
-const faqs = [
-  ['How will my contribution be used?', 'Contributions are intended to support our animal and human welfare initiatives. Contact our team for information about current needs and allocation.'],
-  ['Can I choose a cause?', 'You can indicate your preferred cause in the form. Our team can explain how designated contributions are handled.'],
-  ['Can I donate supplies instead?', 'Yes. Visit our Donate Supplies page to learn how to offer food and essential items.'],
-  ['Will I receive a receipt?', 'Please contact our team to confirm the receipt process and any applicable tax documentation before donating.'],
-  ['What payment methods are available?', 'Online payments are not yet enabled on this website. Contact our team for verified donation arrangements.'],
-];
-const money = value => Number(value).toLocaleString('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
+const fallbackAmounts = [250, 500, 1000, 2500];
+const fallbackPurposes = [{ id: 'general', label: 'Wherever needed most', active: true }, { id: 'animal-rescue', label: 'Animal rescue & care', active: true }, { id: 'animal-feeding', label: 'Animal feeding', active: true }, { id: 'human-welfare', label: 'Human welfare', active: true }];
+const causes = [{ Icon: PawPrint, title: 'Animal rescue & care', text: 'Support treatment, recovery and everyday care for animals in need.' }, { Icon: Utensils, title: 'Animal feeding', text: 'Help sustain feeding initiatives for street animals.' }, { Icon: HeartHandshake, title: 'Human welfare', text: 'Support essential assistance for individuals and families.' }];
+const fallbackFaqs = [['How will my contribution be used?', 'Contributions support our animal and human welfare initiatives. Contact our team for information about current needs and allocation.'], ['Can I choose a cause?', 'You can indicate your preferred cause in the form.'], ['Can I donate supplies instead?', 'Yes. Visit our Donate Supplies page to learn how to offer food and essential items.']];
+const money = value => Number(value || 0).toLocaleString('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
+
+function Modal({ title, children, onClose, busy = false }) {
+  const close = useRef(null);
+  useEffect(() => { close.current?.focus(); const old = document.body.style.overflow; document.body.style.overflow = 'hidden'; const key = e => { if (e.key === 'Escape' && !busy) onClose(); }; window.addEventListener('keydown', key); return () => { document.body.style.overflow = old; window.removeEventListener('keydown', key); }; }, [busy, onClose]);
+  return <div className="don-modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget && !busy) onClose(); }}><section className="don-modal" role="dialog" aria-modal="true" aria-labelledby="don-modal-title"><button ref={close} className="don-modal-close" type="button" onClick={onClose} disabled={busy} aria-label="Close dialog"><X size={20}/></button><span className="don-eyebrow">Kind Pet Soul</span><h2 id="don-modal-title">{title}</h2>{children}</section></div>;
+}
 
 export default function Donate() {
-  const { settings } = useSettings();
-  const contact = contactDetails(settings.contact);
-  const [selected, setSelected] = useState(500);
-  const [custom, setCustom] = useState('');
-  const [values, setValues] = useState({ purpose: purposes[0], name: '', phone: '', email: '', anonymous: false, consent: false });
-  const [errors, setErrors] = useState({});
-  const [review, setReview] = useState(false);
-  const formRef = useRef(null);
-  const noticeRef = useRef(null);
-  const raw = selected === 'custom' ? custom : String(selected);
-  const validAmount = /^\d{1,9}$/.test(raw) && Number(raw) > 0;
-  const total = validAmount ? Number(raw) : 0;
-
-  function clear(key) {
-    setErrors(old => { const next = { ...old }; delete next[key]; return next; });
-    setReview(false);
-  }
-  function change(key, value) {
-    setValues(old => ({ ...old, [key]: value }));
-    clear(key);
-  }
-  function submit(event) {
-    event.preventDefault();
-    const next = {};
-    if (!validAmount) next.amount = 'Enter a positive whole-rupee amount (up to nine digits).';
-    if (!values.name.trim()) next.name = 'Enter your full name.';
-    if (!/^(?:\+91)?[6-9]\d{9}$/.test(values.phone.replace(/[\s-]/g, ''))) next.phone = 'Enter a valid 10-digit Indian mobile number.';
-    if (values.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())) next.email = 'Enter a valid email address.';
-    if (!values.consent) next.consent = 'Please confirm that you understand this is a preview.';
-    setErrors(next);
-    setReview(!Object.keys(next).length);
-    requestAnimationFrame(() => {
-      if (Object.keys(next).length) formRef.current?.querySelector('[aria-invalid="true"]')?.focus();
-      else noticeRef.current?.focus();
-    });
-  }
+  const { settings } = useSettings(); const contact = contactDetails(settings.contact); const navigate = useNavigate(); const location = useLocation(); const restored = location.state?.draft;
+  const [page, setPage] = useState(null); const [config, setConfig] = useState(null); const [loadError, setLoadError] = useState('');
+  const [selected, setSelected] = useState(location.state?.selected ?? 500); const [custom, setCustom] = useState(location.state?.custom || '');
+  const [values, setValues] = useState(restored || { purpose: 'general', name: '', phone: '', email: '', anonymous: false, consent: false });
+  const [errors, setErrors] = useState({}); const [modal, setModal] = useState(''); const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [order, setOrder] = useState(null);
+  const formRef = useRef(null); const lock = useRef(false); const requestRef = useRef(null);
+  useEffect(() => { const controller = new AbortController(); Promise.all([getDonationPage(controller.signal), getDonationConfig(controller.signal)]).then(([p,c]) => { if (!controller.signal.aborted) { setPage(p); setConfig(c); if (p.form?.purposes?.some(x => x.active && x.id === 'general')) setValues(v => ({ ...v, purpose: 'general' })); else if (p.form?.purposes?.find(x => x.active)) setValues(v => ({ ...v, purpose: p.form.purposes.find(x => x.active).id })); } }).catch(e => { if (!controller.signal.aborted) setLoadError(e.message); }); return () => controller.abort(); }, []);
+  const amounts = page?.form?.amounts?.length ? page.form.amounts : fallbackAmounts; const purposes = page?.form?.purposes?.filter(p => p.active) || fallbackPurposes; const min = page?.form?.minimum || 50; const max = page?.form?.maximum || 1000000;
+  const raw = selected === 'custom' ? custom : String(selected); const validAmount = /^\d{1,9}$/.test(raw) && Number(raw) >= min && Number(raw) <= max; const total = validAmount ? Number(raw) : 0;
+  const faqs = page?.supporting?.faqs?.map(f => [f.question, f.answer]) || fallbackFaqs;
+  function clear(key) { setErrors(old => { const next = { ...old }; delete next[key]; return next; }); setError(''); }
+  function change(key, value) { setValues(old => ({ ...old, [key]: value })); requestRef.current = null; clear(key); }
+  function submit(event) { event.preventDefault(); const next = {}; if (!validAmount) next.amount = `Enter an amount between ${money(min)} and ${money(max)}.`; if (!values.name.trim() || values.name.trim().length > 100) next.name = 'Enter your full name.'; if (!/^(?:\+91)?[6-9]\d{9}$/.test(values.phone.replace(/[\s()-]/g, ''))) next.phone = 'Enter a valid 10-digit Indian mobile number.'; if (values.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())) next.email = 'Enter a valid email address.'; if (!values.consent) next.consent = 'Please accept the donation and privacy policy notice.'; if (!purposes.some(p => p.id === values.purpose)) next.purpose = 'Choose an available donation purpose.'; setErrors(next); if (!Object.keys(next).length) { setError(''); setModal('review'); } else formRef.current?.querySelector('[aria-invalid="true"]')?.focus(); }
   const fieldProps = key => ({ id: `don-${key}`, 'aria-invalid': !!errors[key], 'aria-describedby': errors[key] ? `don-${key}-error` : undefined });
-  const error = key => errors[key] && <small className="don-error" id={`don-${key}-error`}>{errors[key]}</small>;
+  const fieldError = key => errors[key] && <small className="don-error" id={`don-${key}-error`}>{errors[key]}</small>;
+  async function startPayment() {
+    if (lock.current || !config?.enabled) return; lock.current = true; setBusy(true); setError('');
+    try {
+      if (!requestRef.current) requestRef.current = { requestId: crypto.randomUUID(), accessToken: Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2,'0')).join('') };
+      const { requestId, accessToken } = requestRef.current; const created = await createDonationOrder({ requestId, accessToken, amount: total, purposeId: values.purpose, name: values.name.trim(), phone: values.phone, email: values.email.trim(), anonymous: values.anonymous, consent: true });
+      setOrder(created); sessionStorage.setItem(`kps-donation-${created.donation.reference}`, created.accessToken);
+      if (created.provider === 'demo') { setModal('demo'); setBusy(false); lock.current = false; return; }
+      setModal('processing');
+      const script = document.createElement('script'); script.src = 'https://checkout.razorpay.com/v1/checkout.js'; script.async = true;
+      script.onload = () => { const checkout = new window.Razorpay({ key: created.keyId, amount: created.donation.amount * 100, currency: 'INR', name: 'Kind Pet Soul', description: created.donation.purposeLabel, order_id: created.orderId, prefill: { name: created.name, email: created.email, contact: created.phone }, theme: { color: '#315c42' }, handler: async response => { setModal('processing'); try { const result = await verifyDonationPayment({ reference: created.donation.reference, accessToken: created.accessToken, ...response }); navigate(`/donation/result?reference=${encodeURIComponent(created.donation.reference)}`, { state: { donation: result.donation, draft: values, selected, custom } }); } catch (e) { setError(`${e.message} Your payment may still be processing. Check its status before trying again.`); setModal('processing-error'); } finally { setBusy(false); lock.current = false; } }, modal: { ondismiss: () => { setBusy(false); lock.current = false; setModal(''); navigate(`/donation/result?reference=${encodeURIComponent(created.donation.reference)}`); } } }); checkout.open(); };
+      script.onerror = () => { setBusy(false); lock.current = false; setModal('processing-error'); setError('Secure checkout could not be loaded. Your donation order remains pending; check its status before attempting another payment.'); };
+      document.body.appendChild(script);
+    } catch (e) { setError(e.message); setBusy(false); lock.current = false; }
+  }
+  async function demoOutcome(outcome) { if (!order || lock.current) return; lock.current = true; setBusy(true); setError(''); try { const result = await completeDemoPayment({ reference: order.donation.reference, accessToken: order.accessToken, outcome }); navigate(`/donation/result?reference=${encodeURIComponent(order.donation.reference)}`, { state: { donation: result.donation, draft: values, selected, custom } }); } catch (e) { setError(e.message); setBusy(false); lock.current = false; } }
 
-  return (
-    <div className="don-page">
-      <header className="don-intro">
-        <div className="don-container">
-          <nav className="don-crumb" aria-label="Breadcrumb"><Link to="/">Home</Link><span aria-hidden="true">/</span><span aria-current="page">Donate</span></nav>
-          <span className="don-eyebrow">Give with compassion</span>
-          <h1>Kindness begins <em>with you.</em></h1>
-          <p>Help us care for animals and support people in need. Your contribution can help sustain the everyday work that makes compassion possible.</p>
-        </div>
-      </header>
-      <section className="don-section don-container don-layout" aria-label="Donation information and form">
-        <form className="don-form" ref={formRef} onSubmit={submit} noValidate>
-          <div className="don-form-heading"><h2>Make a contribution</h2><span>One-time donation</span></div>
-          <div className="don-preview"><Info size={21} /><p>Online payments are unavailable. You can review your contribution here. No information or money is sent.</p></div>
-          <fieldset>
-            <legend><span>01</span> Your contribution</legend>
-            <label className="don-label">Select an amount</label>
-            <div className="don-amounts" role="group" aria-label="Suggested donation amounts">
-              {amounts.map(amount => <button key={amount} type="button" aria-pressed={selected === amount} onClick={() => { setSelected(amount); setCustom(''); clear('amount'); }}>{money(amount)}</button>)}
-            </div>
-            <div className="don-field"><label htmlFor="don-amount">Custom amount (₹)</label><input {...fieldProps('amount')} inputMode="numeric" maxLength={9} value={custom} placeholder="Enter another amount" onChange={e => { setCustom(e.target.value); setSelected('custom'); clear('amount'); }} />{error('amount')}</div>
-            <div className="don-field"><label htmlFor="don-purpose">Donation purpose</label><select id="don-purpose" value={values.purpose} onChange={e => change('purpose', e.target.value)}>{purposes.map(p => <option key={p}>{p}</option>)}</select></div>
-          </fieldset>
-          <fieldset>
-            <legend><span>02</span> Your information</legend>
-            <div className="don-field"><label htmlFor="don-name">Full name *</label><input {...fieldProps('name')} autoComplete="name" maxLength={100} required value={values.name} onChange={e => change('name', e.target.value)} placeholder="Enter your full name" />{error('name')}</div>
-            <div className="don-fields-row">
-              <div className="don-field"><label htmlFor="don-phone">Mobile number *</label><input {...fieldProps('phone')} type="tel" autoComplete="tel" maxLength={20} required value={values.phone} onChange={e => change('phone', e.target.value)} placeholder="+91" />{error('phone')}</div>
-              <div className="don-field"><label htmlFor="don-email">Email <small>(optional)</small></label><input {...fieldProps('email')} type="email" autoComplete="email" maxLength={254} value={values.email} onChange={e => change('email', e.target.value)} placeholder="Email address" />{error('email')}</div>
-            </div>
-            <label className="don-check"><input type="checkbox" checked={values.anonymous} onChange={e => change('anonymous', e.target.checked)} />Keep my name private in public acknowledgements.</label>
-            <label className="don-check"><input {...fieldProps('consent')} type="checkbox" required checked={values.consent} onChange={e => change('consent', e.target.checked)} />I understand that this is a preview and no donation will be processed.</label>{error('consent')}
-          </fieldset>
-          <div className="don-total"><span>Donation total</span><strong>{money(total)}</strong></div>
-          <button className="don-submit" type="submit">Review contribution <ArrowRight size={21} /></button>
-          {review && <div className="don-preview don-review" ref={noticeRef} tabIndex={-1} role="status"><Info size={21}/><p>No payment has been made. Contact our team for verified donation arrangements.</p></div>}
-        </form>
-        <aside className="don-sidebar">
-          <div className="don-side-card"><span className="don-eyebrow">Where kindness goes</span><h2>Your support in action.</h2><p>Help sustain care and assistance across our welfare initiatives.</p>
-            {causes.map(({ Icon, title, text }) => <div className="don-cause" key={title}><span className="don-icon"><Icon size={25}/></span><div><h3>{title}</h3><p>{text}</p></div></div>)}
-            <div className="don-summary"><h3>Donation summary</h3><dl><div><dt>Contribution</dt><dd>One-time</dd></div><div><dt>Purpose</dt><dd>{values.purpose}</dd></div><div><dt>Total</dt><dd>{money(total)}</dd></div></dl></div>
-            <div className="don-assistance"><h3>Need assistance?</h3><p>Contact our team for donation enquiries.</p><a href={contact.phoneLink}><Phone size={19}/> {contact.phone}</a><a href={contact.emailLink}><Mail size={19}/> {contact.email}</a></div>
-          </div>
-        </aside>
-      </section>
-      <section className="don-alternatives don-section"><div className="don-container"><span className="don-eyebrow">Beyond financial support</span><h2>Other ways to give.</h2><div className="don-other-grid">{[{ Icon: Package, title: 'Donate supplies', text: 'Offer food and essential items.', to: '/donate-supplies' }, { Icon: Users, title: 'Volunteer', text: 'Give your time to meaningful work.', to: '/volunteer' }].map(({ Icon, title, text, to }) => <Link className="don-other" key={to} to={to}><span className="don-icon"><Icon size={28}/></span><div><h3>{title}</h3><p>{text}</p></div><ArrowUpRight size={22}/></Link>)}</div></div></section>
-      <section className="don-container don-section don-faq"><span className="don-eyebrow">Helpful information</span><h2>Frequently asked questions.</h2>{faqs.map(([q,a]) => <details key={q}><summary>{q}<ChevronDown size={21}/></summary><p>{a}</p></details>)}</section>
-    </div>
-  );
+  return <div className="don-page">
+    <header className="don-intro"><div className="don-container"><nav className="don-crumb" aria-label="Breadcrumb"><Link to="/">Home</Link><span aria-hidden="true">/</span><span aria-current="page">Donate</span></nav><span className="don-eyebrow">{page?.introduction?.eyebrow || 'Give with compassion'}</span><h1>{page?.introduction?.heading || 'Kindness begins'} <em>{page?.introduction?.highlight || 'with you.'}</em></h1><p>{page?.introduction?.description || 'Help us care for animals and support people in need. Your contribution can help sustain the everyday work that makes compassion possible.'}</p>{page?.introduction?.image && <img className="don-intro-image" src={imageUrl(page.introduction.image)} alt="Kind Pet Soul donation work" />}</div></header>
+    <section className="don-section don-container don-layout" aria-label="Donation information and form">
+      <form className="don-form" ref={formRef} onSubmit={submit} noValidate>
+        <div className="don-form-heading"><h2>{page?.form?.heading || 'Make a contribution'}</h2><span>One-time donation</span></div>
+        {loadError && <div className="don-preview" role="alert"><Info size={21}/><p>{loadError} Donation settings could not be loaded. Please refresh or contact the team.</p></div>}
+        {!config?.enabled && <div className="don-preview" role="status"><Info size={21}/><p>Online donations are temporarily unavailable. Please contact our team for verified donation arrangements.</p></div>}
+        {config?.mode === 'demo' && <div className="don-preview" role="status"><Info size={21}/><p><strong>Demo payment environment.</strong> No real money will be transferred. Simulated outcomes are clearly marked.</p></div>}
+        {page?.supporting?.notice && <div className="don-preview"><Info size={21}/><p>{page.supporting.notice}</p></div>}
+        <fieldset><legend><span>01</span> Your contribution</legend><label className="don-label">Select an amount</label><div className="don-amounts" role="group" aria-label="Suggested donation amounts">{amounts.map(amount => <button key={amount} type="button" aria-pressed={selected === amount} onClick={() => { setSelected(amount); setCustom(''); requestRef.current = null; clear('amount'); }}>{money(amount)}</button>)}</div>
+          <div className="don-field"><label htmlFor="don-amount">Custom amount (₹)</label><input {...fieldProps('amount')} id="don-amount" inputMode="numeric" maxLength={9} value={custom} placeholder="Enter another amount" onChange={e => { setCustom(e.target.value.replace(/\D/g, '')); setSelected('custom'); requestRef.current = null; clear('amount'); }} />{fieldError('amount')}</div>
+          <div className="don-field"><label htmlFor="don-purpose">Donation purpose</label><select id="don-purpose" aria-invalid={!!errors.purpose} value={values.purpose} onChange={e => change('purpose', e.target.value)}>{purposes.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}</select>{fieldError('purpose')}</div>
+        </fieldset>
+        <fieldset><legend><span>02</span> Your information</legend><div className="don-field"><label htmlFor="don-name">Full name *</label><input {...fieldProps('name')} autoComplete="name" maxLength={100} required value={values.name} onChange={e => change('name', e.target.value)} placeholder="Enter your full name" />{fieldError('name')}</div>
+          <div className="don-fields-row"><div className="don-field"><label htmlFor="don-phone">Mobile number *</label><input {...fieldProps('phone')} type="tel" autoComplete="tel" maxLength={20} required value={values.phone} onChange={e => change('phone', e.target.value)} placeholder="+91" />{fieldError('phone')}</div><div className="don-field"><label htmlFor="don-email">Email <small>(optional)</small></label><input {...fieldProps('email')} type="email" autoComplete="email" maxLength={254} value={values.email} onChange={e => change('email', e.target.value)} placeholder="Email address" />{fieldError('email')}</div></div>
+          <label className="don-check"><input type="checkbox" checked={values.anonymous} onChange={e => change('anonymous', e.target.checked)} />Keep my name private in public acknowledgements.</label>
+          <label className="don-check"><input {...fieldProps('consent')} type="checkbox" required checked={values.consent} onChange={e => change('consent', e.target.checked)} />I have read and agree to the <Link to="/terms" target="_blank" rel="noreferrer">Terms</Link> and <Link to="/privacy-policy" target="_blank" rel="noreferrer">Privacy Policy</Link> for this donation.</label>{fieldError('consent')}
+        </fieldset>
+        <div className="don-total"><span>Donation total</span><strong>{money(total)}</strong></div><button className="don-submit" type="submit" disabled={!config?.enabled || !!loadError}>Review contribution <ArrowRight size={21}/></button>
+      </form>
+      <aside className="don-sidebar"><div className="don-side-card"><span className="don-eyebrow">Where kindness goes</span><h2>{page?.impact?.heading || 'Your support in action.'}</h2><p>{page?.impact?.description || 'Help sustain care and assistance across our welfare initiatives.'}</p>{(page?.impact?.cards?.length ? page.impact.cards : causes).map((cause, i) => { const Icon = causes[i % causes.length].Icon; return <div className="don-cause" key={cause.id || cause.title}>{cause.image && <img className="don-cause-image" src={imageUrl(cause.image)} alt="" loading="lazy" />}<span className="don-icon"><Icon size={25}/></span><div><h3>{cause.title}</h3><p>{cause.description || cause.text}</p></div></div>; })}<div className="don-summary"><h3>Donation summary</h3><dl><div><dt>Contribution</dt><dd>One-time</dd></div><div><dt>Purpose</dt><dd>{purposes.find(p => p.id === values.purpose)?.label || '—'}</dd></div><div><dt>Total</dt><dd>{money(total)}</dd></div></dl></div><div className="don-assistance"><h3>Need assistance?</h3><p>Contact our team for donation enquiries.</p><a href={contact.phoneLink}><Phone size={19}/> {contact.phone}</a><a href={contact.emailLink}><Mail size={19}/> {contact.email}</a></div></div></aside>
+    </section>
+    <section className="don-alternatives don-section"><div className="don-container"><span className="don-eyebrow">Beyond financial support</span><h2>Other ways to give.</h2><div className="don-other-grid">{[{ Icon: Package, title: 'Donate supplies', text: 'Offer food and essential items.', to: '/donate-supplies' }, { Icon: Users, title: 'Volunteer', text: 'Give your time to meaningful work.', to: '/volunteer' }].map(({ Icon, title, text, to }) => <Link className="don-other" key={to} to={to}><span className="don-icon"><Icon size={28}/></span><div><h3>{title}</h3><p>{text}</p></div><ArrowUpRight size={22}/></Link>)}</div></div></section>
+    <section className="don-container don-section don-faq"><span className="don-eyebrow">Helpful information</span><h2>Frequently asked questions.</h2>{faqs.map(([q,a]) => <details key={q}><summary>{q}<ChevronDown size={21}/></summary><p>{a}</p></details>)}</section>
+    {modal === 'review' && <Modal title="Review your contribution" onClose={() => setModal('')}><div className="don-modal-summary"><div><span>Donation amount</span><strong>{money(total)}</strong></div><dl><div><dt>Purpose</dt><dd>{purposes.find(p => p.id === values.purpose)?.label}</dd></div><div><dt>Name</dt><dd>{values.name}</dd></div><div><dt>Email</dt><dd>{values.email || 'Not provided'}</dd></div><div><dt>Mobile</dt><dd>{values.phone}</dd></div><div><dt>Public acknowledgement</dt><dd>{values.anonymous ? 'Anonymous' : 'Name may be acknowledged'}</dd></div></dl></div><p className="don-modal-note"><ShieldCheck size={18}/> Secure checkout. Your card, UPI PIN and banking credentials are never collected by this website.</p>{config?.mode === 'demo' && <p className="don-demo-label">DEMO PAYMENT — NO REAL MONEY WILL BE TRANSFERRED</p>}{error && <p className="don-modal-error" role="alert">{error}</p>}<div className="don-modal-actions"><button type="button" className="don-secondary" onClick={() => setModal('')}>Edit donation</button><button type="button" className="don-primary" disabled={busy} onClick={startPayment}>Proceed to payment <ArrowRight size={18}/></button></div></Modal>}
+    {modal === 'demo' && <Modal title="Demo checkout" busy={busy} onClose={() => !busy && setModal('')}><div className="don-demo-label">DEMO PAYMENT</div><div className="don-modal-summary"><div><span>Donation amount</span><strong>{money(order?.donation?.amount)}</strong></div><dl><div><dt>Purpose</dt><dd>{order?.donation?.purposeLabel}</dd></div><div><dt>Order reference</dt><dd>{order?.orderId}</dd></div></dl></div><p className="don-modal-note"><Info size={18}/> This is a simulated transaction. No real money will be transferred. Do not enter any payment credentials.</p>{error && <p className="don-modal-error" role="alert">{error}</p>}<div className="don-demo-actions"><button type="button" onClick={() => demoOutcome('success')} disabled={busy}><CheckCircle2 size={18}/> Simulate successful payment</button><button type="button" onClick={() => demoOutcome('failed')} disabled={busy}>Simulate failed payment</button><button type="button" onClick={() => demoOutcome('pending')} disabled={busy}>Simulate pending payment</button><button type="button" onClick={() => demoOutcome('cancelled')} disabled={busy}>Cancel payment</button></div>{busy && <p className="don-modal-note"><LoaderCircle className="don-spin" size={18}/> Processing simulated result…</p>}</Modal>}
+    {modal === 'processing' && <Modal title="Verifying your payment" busy onClose={() => {}}><div className="don-processing"><LoaderCircle className="don-spin" size={38}/><p>Please wait while we verify your payment securely. Do not start another payment while confirmation is in progress.</p></div></Modal>}
+    {modal === 'processing-error' && <Modal title="Payment confirmation pending" onClose={() => setModal('')}><p className="don-modal-error" role="alert">{error}</p><p>Your original transaction may still be processing. Please check its status before attempting another payment.</p><button type="button" className="don-primary" onClick={() => navigate(`/donation/result?reference=${encodeURIComponent(order?.donation?.reference || '')}`)}>Check payment status</button></Modal>}
+  </div>;
 }
