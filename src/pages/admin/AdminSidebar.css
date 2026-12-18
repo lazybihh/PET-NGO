@@ -144,6 +144,8 @@
 }
 
 .adm-side-children {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   margin: 3px 0 7px 19px;
   padding-left: 10px;
   border-left: 1px solid #55775f;
@@ -154,13 +156,15 @@
 }
 
 .adm-side-child {
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 7px;
   text-align: left;
-  width: 100%;
-  padding: 10px 6px;
+  width: auto;
+  justify-self: stretch;
+  padding: 6px 10px;
   min-height: 44px;
   font-size: 16px;
   line-height: 1.4;
