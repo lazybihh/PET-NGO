@@ -178,3 +178,13 @@
 .supplies-eyebrow { font-size:11px; }
 .supplies-button { font-size:14px; }
 }
+.supplies-help { font-size:16px; color:#405347; font-weight:400; line-height:1.45; }
+.supplies-error { display:block; margin-top:6px!important; font-size:16px; color:#8b2822!important; font-weight:600; line-height:1.45; }
+.supplies-fields label.has-error input, .supplies-fields label.has-error select, .supplies-fields label.has-error textarea { border-color:#a63c35; background:#fdf3f2; }
+.supplies-fields label small { line-height:1.45; }
+.supplies-privacy { margin:14px 0 0!important; font-size:17px!important; color:#405347!important; line-height:1.6; }
+.supplies-privacy a { color:var(--f); font-weight:700; }
+.supplies-notice--error { border-left-color:#a63c35; background:#fdf3f2; color:#8b2822; }
+.supplies-notice--success { border-left-color:var(--g); background:#eef5ec; }
+.supplies-hp { position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden; }
+@media(max-width:900px) { .supplies-help, .supplies-error, .supplies-privacy { font-size:16px!important; } }
