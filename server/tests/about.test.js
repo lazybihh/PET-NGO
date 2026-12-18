@@ -80,7 +80,9 @@ test('About Us API: authentication, persistence, uploads, team publishing and va
     const initial = await request('/api/about');
     assert.equal(initial.response.status, 200);
     assert.equal(initial.data.introduction.heading, 'Compassion has');
-    assert.deepEqual(initial.data.team.members, []);
+    assert.deepEqual(initial.data.team.members.map(member => member.image), [
+      '/images/about/team-1.jpg', '/images/about/team-2.jpg', '/images/about/team-3.jpg',
+    ]);
     const badLogin = await request('/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, password: 'wrong-password' }) });
     assert.equal(badLogin.response.status, 401);
     const login = await request('/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, password }) });
