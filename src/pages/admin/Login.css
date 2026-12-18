@@ -1,49 +1,83 @@
 .adm-login {
   min-height: 100vh;
-  display: grid;
-  grid-template-columns: minmax(0,.92fr) minmax(0,1.08fr);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
   background: #f8f7f0;
   color: #202d25;
-  font: 400 17px/1.55 var(--font-body,Arial,sans-serif);
+  font: 400 16px/1.55 var(--font-body, Arial, sans-serif);
 }
 
-.adm-login :is(h1,h2,p) {
+.adm-login :is(h1, h2, p) {
   margin: 0;
-}
-
-.adm-login p {
-  font-size: 17px;
-  line-height: 1.6;
 }
 
 .adm-login a {
   text-decoration: none;
 }
 
-.adm-login-brand {
+.adm-login-shell {
+  width: 100%;
+  max-width: 460px;
   display: flex;
   flex-direction: column;
-  gap: 34px;
-  min-width: 0;
-  padding: clamp(32px,5vw,76px);
-  background: #063d28;
-  color: white;
-  position: relative;
+  gap: 14px;
+}
+
+.adm-login-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #246344;
+  font-size: 15px;
+  font-weight: 600;
+  align-self: flex-start;
+  padding: 4px 2px;
+  border-radius: 6px;
+  transition: color 0.15s ease;
+}
+
+.adm-login-back:hover {
+  color: #063d28;
+  text-decoration: underline;
+}
+
+.adm-login-back:focus-visible,
+.adm-login-input button:focus-visible,
+.adm-login-submit:focus-visible {
+  outline: 2px solid #b88915;
+  outline-offset: 2px;
+}
+
+.adm-login-card {
+  background: #fff;
+  border: 1px solid #e0e7dc;
+  border-top: 3px solid #e5b83e;
+  border-radius: 16px;
+  padding: 32px;
+  box-shadow: 0 18px 48px rgba(6, 61, 40, 0.08);
 }
 
 .adm-login-brandmark {
   display: flex;
   align-items: center;
-  gap: 13px;
+  gap: 12px;
+  padding-bottom: 20px;
+  margin-bottom: 22px;
+  border-bottom: 1px solid #edf0eb;
 }
 
-.adm-login-brandmark img,.adm-login-brand-fallback {
-  width: 55px;
-  height: 55px;
+.adm-login-brandmark img,
+.adm-login-brand-fallback {
+  width: 48px;
+  height: 48px;
   object-fit: contain;
-  background: #fff;
+  background: #f8f7f0;
   padding: 3px;
   border-radius: 10px;
+  border: 1px solid #e4eae1;
   flex: none;
 }
 
@@ -54,164 +88,61 @@
 }
 
 .adm-login-brandmark strong {
-  font-size: 21px;
+  font-size: 19px;
+  color: #063d28;
   display: block;
-  line-height: 1.3;
+  line-height: 1.25;
 }
 
 .adm-login-brandmark span {
-  font-size: 12px;
-  letter-spacing: 2px;
-  color: #bcd3c4;
-  display: block;
-  margin-top: 4px;
-}
-
-.adm-login-editorial {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  flex: 1;
-  padding: 35px 0;
-  max-width: 490px;
-}
-
-.adm-login-emblem {
-  width: 92px;
-  height: 92px;
-  border: 1px solid #78987e;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  color: #e5b83e;
-  margin-bottom: 34px;
-}
-
-.adm-login-eyebrow {
-  color: #e5c773;
-  font-weight: 600;
-  font-size: 13px;
-  letter-spacing: 2px;
-  margin-bottom: 16px;
-}
-
-.adm-login-editorial .adm-login-editorial-title {
-  font: 700 clamp(32px,3.8vw,54px)/1.3 var(--font-heading,Georgia,serif);
-  letter-spacing: -1px;
-  color: white;
-  margin: 0;
-  max-width: none;
-}
-
-.adm-login-editorial p {
-  color: #d3e2d6;
-  font-size: 17px;
-  margin-top: 20px;
-  max-width: 400px;
-}
-
-.adm-login-line {
-  background: #e5b83e;
-  height: 2px;
-  width: 48px;
-  margin-top: 28px;
-}
-
-.adm-login-restricted {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  color: #d1e1d4;
-  font-size: 15px;
-}
-
-.adm-login-restricted svg {
-  color: #e5b83e;
-  flex: none;
-}
-
-.adm-login-main {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  padding: clamp(22px,4vw,60px);
-}
-
-.adm-login-back {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  color: #246344;
-  font-size: 16px;
-  font-weight: 600;
-  align-self: flex-start;
-}
-
-.adm-login-formbox {
-  width: 100%;
-  max-width: 470px;
-  margin: auto;
-  padding: 35px 0;
-}
-
-.adm-login-formicon {
-  display: grid;
-  place-items: center;
-  background: #e6ede1;
-  border: 1px solid #d7e3d5;
-  border-radius: 10px;
-  width: 48px;
-  height: 48px;
-  color: #246344;
-  margin-bottom: 17px;
-}
-
-.adm-login-kicker {
-  display: block;
-  font-size: 13px;
+  font-size: 11px;
+  letter-spacing: 1.8px;
   color: #80621a;
   font-weight: 700;
-  letter-spacing: 1.8px;
-  margin-bottom: 8px;
+  display: block;
+  margin-top: 2px;
 }
 
-.adm-login-formbox h1 {
+.adm-login-card h1 {
   color: #063d28;
-  font: 700 32px/1.3 var(--font-heading,Georgia,serif);
-  margin-bottom: 10px;
+  font: 700 28px/1.25 var(--font-heading, Georgia, serif);
+  margin-bottom: 6px;
 }
 
-.adm-login-formbox > p {
-  color: #59695e;
+.adm-login-subtitle {
+  color: #4f5f54;
+  font-size: 15.5px;
+  line-height: 1.5;
 }
 
 .adm-login-form {
   display: grid;
-  gap: 17px;
-  margin-top: 27px;
+  gap: 16px;
+  margin-top: 22px;
 }
 
 .adm-login-field {
   display: grid;
-  gap: 7px;
+  gap: 6px;
 }
 
 .adm-login-field label {
   color: #263d2d;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
 }
 
 .adm-login-input {
   display: flex;
   align-items: center;
-  gap: 11px;
-  min-height: 50px;
+  gap: 10px;
+  min-height: 48px;
   border: 1px solid #cbd6c9;
   border-radius: 8px;
   background: #fff;
-  padding: 0 13px;
-  color: #6a8471;
+  padding: 0 12px;
+  color: #5c7663;
+  transition: border-color 0.15s ease;
 }
 
 .adm-login-input > svg {
@@ -219,8 +150,9 @@
 }
 
 .adm-login-input:focus-within {
+  border-color: #063d28;
   outline: 2px solid #b88915;
-  outline-offset: 2px;
+  outline-offset: 1px;
 }
 
 .adm-login-input input {
@@ -228,9 +160,9 @@
   width: 100%;
   border: 0;
   background: transparent;
-  padding: 12px 0;
+  padding: 11px 0;
   outline: none;
-  font: 400 17px/1.4 var(--font-body,Arial,sans-serif);
+  font: 400 16px/1.4 var(--font-body, Arial, sans-serif);
   color: #202d25;
 }
 
@@ -245,113 +177,77 @@
   display: grid;
   place-items: center;
   padding: 6px;
-  border-radius: 5px;
+  border-radius: 6px;
+  cursor: pointer;
   flex: none;
 }
 
-.adm-login-form .adm-login-notice {
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
-  font-size: 15px;
-  color: #65562d;
-  background: #f5eedb;
-  border: 1px solid #e9dfc0;
-  padding: 11px 12px;
-  border-radius: 7px;
+.adm-login-input button:hover {
+  background: #f1f4ee;
+  color: #063d28;
 }
 
-.adm-login-notice svg {
-  flex: none;
-  margin-top: 1px;
+.adm-login-error {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fff0ed;
+  color: #a33131;
+  font-size: 14.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
 .adm-login-submit {
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   width: 100%;
-  min-height: 49px;
+  min-height: 48px;
   border-radius: 8px;
   border: 0;
+  background: #063d28;
+  color: #fff;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.adm-login-submit:hover:not(:disabled) {
+  background: #0a5236;
+}
+
+.adm-login-submit:disabled {
   background: #dce5d8;
   color: #536d59;
-  font-size: 17px;
-  font-weight: 700;
   cursor: not-allowed;
 }
 
-.adm-login-preview {
+.adm-login-restricted {
   display: flex;
-  justify-content: center;
   align-items: center;
+  justify-content: center;
   gap: 8px;
-  font-size: 16px;
-  font-weight: 600;
-  color: #246344;
-  margin-top: 19px;
-  min-height: 40px;
-}
-
-.adm-login-footer {
-  font-size: 14px;
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid #edf0eb;
   color: #59695e;
-  text-align: center;
+  font-size: 13.5px;
 }
 
-@media (max-width: 900px) {
-  .adm-login {
-    grid-template-columns: minmax(0,1fr);
-  }
-  .adm-login-brand {
-    padding: 24px;
-    gap: 0;
-  }
-  .adm-login-editorial {
-    display: none;
-  }
-  .adm-login-restricted {
-    display: none;
-  }
-  .adm-login-main {
-    min-height: calc(100dvh - 103px);
-    padding: 22px;
-  }
+.adm-login-restricted svg {
+  color: #80621a;
+  flex: none;
 }
 
-@media (max-width: 450px) {
-  .adm-login-brand {
-    padding: 18px;
+@media (max-width: 480px) {
+  .adm-login-card {
+    padding: 24px 20px;
   }
-  .adm-login-brandmark img,.adm-login-brand-fallback {
-    width: 43px;
-    height: 43px;
-  }
-  .adm-login-brandmark strong {
-    font-size: 18px;
-  }
-  .adm-login-main {
-    min-height: calc(100dvh - 79px);
-    padding: 20px 16px;
-  }
-  .adm-login-formbox h1 {
-    font-size: 28px;
-  }
-  .adm-login-formbox {
-    padding: 30px 0;
-  }
-}
 
-.adm-login .adm-login-error {
-  color: #a33131;
-  font-size: 16px;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-
-.adm-login .adm-login-submit:not(:disabled) {
-  background: #063d28;
-  color: #fff;
-  cursor: pointer;
+  .adm-login-card h1 {
+    font-size: 24px;
+  }
 }
