@@ -1,148 +1,296 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, ChevronDown, Image as ImageIcon, ShieldCheck } from 'lucide-react';
+import { useSettings, fillSettingsTokens } from '../services/settingsService';
+import { imageUrl } from '../services/api';
+import { submitInvolvement, useGetInvolved } from '../services/getInvolvedService';
 import './DonateSupplies.css';
-const categories = ["Animal food", "Feeding bowls", "Bedding", "Clean blankets", "Cleaning supplies", "Other animal essentials"];
-export default function DonateSupplies() {
+
+const normalizePhone = value => String(value || '').trim().replace(/[\s()-]/g, '').replace(/^\+91/, '');
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function validate(values, selected, supplies, units, groups, form) {
+  const errors = {};
+  if (!values.fullName.trim()) errors.fullName = 'Please enter your full name.';
+  else if (values.fullName.trim().length > 100) errors.fullName = 'Full name must be 100 characters or fewer.';
+  const rawPhone = values.phone.trim();
+  if (!rawPhone) errors.phone = 'Please enter your mobile number.';
+  else if (rawPhone.length > 18 || !/^[6-9]\d{9}$/.test(normalizePhone(rawPhone))) errors.phone = 'Enter 10 digits starting with 6, 7, 8 or 9.';
+  if (values.email.trim() && (values.email.trim().length > 254 || !emailPattern.test(values.email.trim()))) errors.email = 'Enter a valid email address.';
+  if (!values.locality.trim()) errors.locality = 'Please enter your city or locality.';
+  else if (values.locality.trim().length > 150) errors.locality = 'City or locality must be 150 characters or fewer.';
+  if (values.supplyId) errors.items = 'Add the pending supply or clear its selection before continuing.';
+  else if (!selected.length) errors.items = 'Please select at least one supply item.';
+  else if (selected.some(item => !supplies.some(supply => supply.id === item.itemId) || !units.some(unit => unit.id === item.unitId))) errors.items = 'A selected supply or unit is no longer available. Please review your items.';
+  if (!form.handoverOptions.some(item => item.id === values.handoverId)) errors.handoverId = 'Please choose a handover preference.';
+  if (values.supplyNotes.trim().length > 1000) errors.supplyNotes = 'Additional information must be 1000 characters or fewer.';
+  if (!values.consent) errors.consent = 'Please confirm that the information is accurate and agree to be contacted.';
+  return errors;
+}
+
+function DonateSuppliesForm({ form, fill }) {
+  const activeGroups = form.supplyGroups;
+  const activeSupplies = form.supplies;
+  const units = form.units;
+  const [values, setValues] = useState({
+    fullName: '', phone: '', email: '', locality: '', supplyId: '', quantity: '1',
+    unitId: units[0]?.id || '', handoverId: '', supplyNotes: '', consent: false,
+  });
   const [selected, setSelected] = useState([]);
+  const [honeypot, setHoneypot] = useState('');
+  const [errors, setErrors] = useState({});
+  const [status, setStatus] = useState('idle');
+  const [errorMessage, setErrorMessage] = useState('');
+  const [reference, setReference] = useState('');
+  const requestId = useRef(null);
+  const submitLock = useRef(false);
+
+  useEffect(() => {
+    setValues(previous => ({
+      ...previous,
+      supplyId: activeSupplies.some(item => item.id === previous.supplyId) ? previous.supplyId : '',
+      unitId: units.some(item => item.id === previous.unitId) ? previous.unitId : (units[0]?.id || ''),
+      handoverId: form.handoverOptions.some(item => item.id === previous.handoverId) ? previous.handoverId : '',
+    }));
+  }, [form]);
+
+  function markEdited(keys) {
+    setErrors(previous => {
+      const next = { ...previous };
+      keys.forEach(key => delete next[key]);
+      return next;
+    });
+    if (status === 'error' || status === 'success') {
+      setStatus('idle');
+      setErrorMessage('');
+      setReference('');
+    }
+  }
+
+  function set(key) {
+    return event => {
+      const target = event.target;
+      const value = target.type === 'checkbox' ? target.checked : target.value;
+      setValues(previous => ({ ...previous, [key]: value }));
+      markEdited([key, ...(key === 'supplyId' ? ['items'] : [])]);
+    };
+  }
+
+  function addSupply() {
+    const quantity = Number(values.quantity);
+    const item = activeSupplies.find(entry => entry.id === values.supplyId);
+    const unit = units.find(entry => entry.id === values.unitId);
+    if (!item || !unit || !Number.isFinite(quantity) || quantity < 0.01) return;
+    const rounded = Math.round(quantity * 100) / 100;
+    setSelected(previous => {
+      const existing = previous.find(entry => entry.itemId === item.id && entry.unitId === unit.id);
+      return existing
+        ? previous.map(entry => entry === existing ? { ...entry, quantity: Math.round((entry.quantity + rounded) * 100) / 100 } : entry)
+        : [...previous, { itemId: item.id, itemLabel: item.label, unitId: unit.id, unitLabel: unit.label, quantity: rounded }];
+    });
+    setValues(previous => ({ ...previous, supplyId: '', quantity: '1' }));
+    markEdited(['items']);
+  }
+
+  function removeSupply(index) {
+    setSelected(previous => previous.filter((_, i) => i !== index));
+    markEdited(['items']);
+  }
+
+  async function submit(event) {
+    event.preventDefault();
+    if (submitLock.current) return;
+    const next = validate(values, selected, activeSupplies, units, activeGroups, form);
+    setErrors(next);
+    if (Object.keys(next).length) {
+      setStatus('idle');
+      const first = Object.keys(next)[0];
+      document.getElementById(first === 'items' ? 'supplies-supplyId' : `supplies-${first}`)?.focus();
+      return;
+    }
+    submitLock.current = true;
+    if (!requestId.current) requestId.current = crypto.randomUUID();
+    setStatus('submitting');
+    setErrorMessage('');
+    setReference('');
+    try {
+      const result = await submitInvolvement('donate-supplies', {
+        requestId: requestId.current,
+        fullName: values.fullName.trim(),
+        phone: values.phone.trim(),
+        email: values.email.trim(),
+        locality: values.locality.trim(),
+        items: selected.map(({ itemId, unitId, quantity }) => ({ itemId, unitId, quantity })),
+        handoverId: values.handoverId,
+        supplyNotes: values.supplyNotes.trim(),
+        consent: values.consent,
+        website: honeypot,
+      });
+      setStatus('success');
+      setReference(result.reference || '');
+      setValues({ fullName: '', phone: '', email: '', locality: '', supplyId: '', quantity: '1', unitId: units[0]?.id || '', handoverId: '', supplyNotes: '', consent: false });
+      setSelected([]);
+      setErrors({});
+      setHoneypot('');
+      requestId.current = null;
+    } catch (error) {
+      if (error.fields) {
+        setErrors(previous => ({ ...previous, ...error.fields }));
+        const first = Object.keys(error.fields)[0];
+        if (first) setTimeout(() => document.getElementById(first === 'items' ? 'supplies-supplyId' : `supplies-${first}`)?.focus(), 0);
+      }
+      setStatus('error');
+      setErrorMessage(error.message || 'Your contribution could not be sent. Please try again.');
+    } finally {
+      submitLock.current = false;
+    }
+  }
+
+  const quantityNumber = Number(values.quantity);
+  const canAdd = Boolean(values.supplyId) && Number.isFinite(quantityNumber) && quantityNumber >= 0.01 && quantityNumber <= 1000000;
+  const described = (key, hint) => (errors[key] ? `supplies-${key}-error` : (hint ? `supplies-${key}-help` : undefined));
+
+  return <form className="supplies-form" noValidate onSubmit={submit}>
+    <span className="supplies-eyebrow">{fill(form.label)}</span>
+    <h2>{fill(form.heading)}</h2>
+    <p>{fill(form.description)}</p>
+    <div className="supplies-choice">
+      <label htmlFor="supplies-supplyId">{fill(form.supplyLabel)}
+        <select id="supplies-supplyId" value={values.supplyId} onChange={set('supplyId')} aria-invalid={errors.items ? 'true' : 'false'} aria-describedby={errors.items ? 'supplies-items-error' : undefined}>
+          <option value="">{fill(form.supplyPlaceholder)}</option>
+          {activeGroups.map(group => {
+            const groupItems = activeSupplies.filter(item => item.groupId === group.id);
+            return groupItems.length > 0 ? <optgroup key={group.id} label={fill(group.label)}>
+              {groupItems.map(item => <option key={item.id} value={item.id}>{fill(item.label)}</option>)}
+            </optgroup> : null;
+          })}
+        </select>
+      </label>
+      <div className="supplies-add">
+        <label htmlFor="supplies-quantity">{fill(form.quantityLabel)}<input id="supplies-quantity" type="number" min="0.01" step="any" inputMode="decimal" disabled={!values.supplyId} value={values.quantity} onChange={event => { setValues(previous => ({ ...previous, quantity: event.target.value })); markEdited(['items']); }} /></label>
+        <label htmlFor="supplies-unitId">{fill(form.unitLabel)}<select id="supplies-unitId" value={values.unitId} onChange={event => { setValues(previous => ({ ...previous, unitId: event.target.value })); markEdited(['items']); }} disabled={!values.supplyId}>{units.map(item => <option key={item.id} value={item.id}>{fill(item.label)}</option>)}</select></label>
+        <button type="button" disabled={!canAdd} onClick={addSupply}>{fill(form.addButtonText)}</button>
+      </div>
+      {selected.length > 0 && <div className="supplies-chips">{selected.map((item, index) => <button type="button" key={item.itemId + item.unitId} onClick={() => removeSupply(index)} aria-label={`Remove ${item.itemLabel}`}>{item.itemLabel} — {item.quantity} {item.unitLabel} ×</button>)}</div>}
+      {errors.items && <p id="supplies-items-error" className="supplies-error" role="alert">{errors.items}</p>}
+    </div>
+    <div className="supplies-fields">
+      <label htmlFor="supplies-fullName">{fill(form.fullNameLabel)}
+        <input id="supplies-fullName" name="fullName" autoComplete="name" type="text" maxLength={100} required value={values.fullName} onChange={set('fullName')} aria-invalid={errors.fullName ? 'true' : 'false'} aria-describedby={described('fullName')} />
+        {errors.fullName && <small id="supplies-fullName-error" className="supplies-error" role="alert">{errors.fullName}</small>}
+      </label>
+      <label htmlFor="supplies-phone">{fill(form.phoneLabel)}
+        <input id="supplies-phone" name="phone" type="tel" autoComplete="tel" inputMode="tel" maxLength={18} placeholder={fill(form.phonePlaceholder)} required value={values.phone} onChange={set('phone')} aria-invalid={errors.phone ? 'true' : 'false'} aria-describedby={described('phone', true)} />
+        {errors.phone ? <small id="supplies-phone-error" className="supplies-error" role="alert">{errors.phone}</small> : form.phoneHelp && <small id="supplies-phone-help" className="supplies-help">{fill(form.phoneHelp)}</small>}
+      </label>
+      <label htmlFor="supplies-email">{fill(form.emailLabel)}
+        <input id="supplies-email" name="email" autoComplete="email" type="email" maxLength={254} value={values.email} onChange={set('email')} aria-invalid={errors.email ? 'true' : 'false'} aria-describedby={described('email')} />
+        {errors.email && <small id="supplies-email-error" className="supplies-error" role="alert">{errors.email}</small>}
+      </label>
+      <label htmlFor="supplies-locality">{fill(form.localityLabel)}
+        <input id="supplies-locality" name="locality" autoComplete="address-level2" type="text" maxLength={150} required value={values.locality} onChange={set('locality')} aria-invalid={errors.locality ? 'true' : 'false'} aria-describedby={described('locality')} />
+        {errors.locality && <small id="supplies-locality-error" className="supplies-error" role="alert">{errors.locality}</small>}
+      </label>
+      <label htmlFor="supplies-handoverId">{fill(form.handoverLabel)}
+        <select id="supplies-handoverId" name="handoverId" required value={values.handoverId} onChange={set('handoverId')} aria-invalid={errors.handoverId ? 'true' : 'false'} aria-describedby={described('handoverId')}>
+          <option value="">{fill(form.handoverPlaceholder)}</option>
+          {form.handoverOptions.map(item => <option key={item.id} value={item.id}>{fill(item.label)}</option>)}
+        </select>
+        {errors.handoverId && <small id="supplies-handoverId-error" className="supplies-error" role="alert">{errors.handoverId}</small>}
+      </label>
+      <label className="supplies-wide" htmlFor="supplies-supplyNotes">{fill(form.notesLabel)}
+        <textarea id="supplies-supplyNotes" name="supplyNotes" rows={3} maxLength={1000} value={values.supplyNotes} onChange={set('supplyNotes')} aria-invalid={errors.supplyNotes ? 'true' : 'false'} aria-describedby={described('supplyNotes')} />
+        {errors.supplyNotes && <small id="supplies-supplyNotes-error" className="supplies-error" role="alert">{errors.supplyNotes}</small>}
+      </label>
+    </div>
+    <label className="supplies-consent" htmlFor="supplies-consent">
+      <input id="supplies-consent" type="checkbox" required checked={values.consent} onChange={set('consent')} aria-invalid={errors.consent ? 'true' : 'false'} aria-describedby={errors.consent ? 'supplies-consent-error' : undefined} />
+      <span>{fill(form.consentText)}</span>
+    </label>
+    {errors.consent && <p id="supplies-consent-error" className="supplies-error" role="alert">{errors.consent}</p>}
+    <p className="supplies-privacy">{fill(form.privacyNotice)} <Link to="/privacy-policy">{fill(form.privacyLinkText)}</Link>.</p>
+    <div className="supplies-hp" aria-hidden="true">
+      <label htmlFor="supplies-website">Website</label>
+      <input id="supplies-website" name="website" tabIndex={-1} autoComplete="off" value={honeypot} onChange={event => setHoneypot(event.target.value)} />
+    </div>
+    <button className="supplies-button" type="submit" disabled={status === 'submitting'}>
+      {status === 'submitting' ? 'Submitting…' : fill(form.submitText)} <ArrowUpRight size={18} />
+    </button>
+    {status === 'error' && <p className="supplies-notice supplies-notice--error" role="alert">{errorMessage}</p>}
+    {status === 'success' && <p className="supplies-notice supplies-notice--success" role="status">
+      {fill(form.successMessage)}{reference && <> <strong>Reference: {reference}</strong></>}
+    </p>}
+  </form>;
+}
+
+export default function DonateSupplies() {
+  const { settings } = useSettings();
+  const { content, error, retry } = useGetInvolved('donate-supplies');
   const [imageReady, setImageReady] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
-  const [notice, setNotice] = useState(false);
-  const [error, setError] = useState('');
-  const [supply, setSupply] = useState('');
-  const [amount, setAmount] = useState('1');
-  const [unit, setUnit] = useState('pieces');
-  function addSupply() {
-    const quantity = Number(amount);
-    if (!supply || !Number.isFinite(quantity) || quantity <= 0) return;
-    setSelected(old => {
-      const existing = old.find(item => item.type === supply && item.unit === unit);
-      return existing ? old.map(item => item === existing ? {
-        ...item,
-        quantity: item.quantity + quantity
-      } : item) : [...old, {
-        type: supply,
-        quantity,
-        unit
-      }];
-    });
-    setSupply('');
-    setAmount('1');
-    setError('');
-    setNotice(false);
+  const fill = value => fillSettingsTokens(value, settings);
+
+  if (!content) {
+    return <main className="supplies-page">
+      <section className="supplies-section">
+        <div className="supplies-container">
+          {error
+            ? <p className="supplies-notice supplies-notice--error" role="alert">{error} <button type="button" className="supplies-button" onClick={retry}>Try again</button></p>
+            : <p role="status">Loading donate supplies page…</p>}
+        </div>
+      </section>
+    </main>;
   }
-  function handleSubmit(e) {
-    e.preventDefault();
-    const phone = e.currentTarget.querySelector('input[type="tel"]');
-    if (!/^[6-9]\d{9}$/.test(phone.value.replace(/\s/g, "").replace(/^\+91/, ""))) {
-      phone.setCustomValidity("Enter a valid Indian mobile number: 10 digits starting with 6, 7, 8 or 9.");
-      phone.reportValidity();
-      return;
-    }
-    const invalid = Array.from(e.currentTarget.elements).find(el => el.required && ["text", "textarea"].includes(el.type) && !el.value.trim());
-    if (invalid) {
-      invalid.setCustomValidity("Please enter a meaningful value.");
-      invalid.reportValidity();
-      invalid.focus();
-      return;
-    }
-    if (supply) {
-      setError("Add the pending supply or clear its selection before continuing.");
-      e.currentTarget.querySelector(".supplies-choice select").focus();
-      return;
-    }
-    if (!selected.length) {
-      setError("Please select at least one option.");
-      return;
-    }
-    setError("");
-    setNotice(true);
-  }
+
+  const introImage = content.introduction.image ? imageUrl(content.introduction.image) : '';
+  const banner = content.banner;
+  const intro = content.introduction;
+  const testimonials = content.additional.faqs;
   return <main className="supplies-page">
-    <section className="supplies-hero"><img width="1920" height="427" src="/images/banner-share.jpg" alt="Kind Pet Soul — Every life deserves love" />
-    <div className="supplies-container supplies-hero-inner">
-    <h1 className="supplies-sr">Donate Supplies</h1>
-    <nav aria-label="Breadcrumb" className="supplies-crumb"><Link to="/">Home</Link>
-    <span>›</span>
-    <span>Donate Supplies</span>
-    </nav>
-    </div>
+    <section className="supplies-hero">
+      <img width="1920" height="427" src={imageUrl(banner.image)} alt={banner.alt} />
+      <div className="supplies-container supplies-hero-inner">
+        <h1 className="supplies-sr">{fill(banner.title)}</h1>
+        <nav aria-label="Breadcrumb" className="supplies-crumb"><Link to="/">Home</Link><span>›</span><span>{fill(banner.title)}</span></nav>
+      </div>
     </section>
     <section className="supplies-section">
-    <div className="supplies-container supplies-intro">
-    <div>
-    <span className="supplies-eyebrow">GET INVOLVED / DONATE SUPPLIES</span>
-    <h2>Small gifts. Meaningful care.</h2>
-    <p>Useful essentials can bring comfort to animals and people. Choose the supplies you would like to contribute and tell us how we can coordinate a handover.</p>
-    <p>Thoughtfully chosen, clean and usable donations are easier to distribute. Please confirm current needs and handover arrangements with the team before bringing supplies.</p><a className="supplies-button" href="#supplies-form">Contribute supplies <ArrowUpRight size={18} /></a>
-    </div>
-    <div className="supplies-photo">{!imageReady && <div className="supplies-placeholder"><ImageIcon size={36} />{imageFailed && <span>Photograph unavailable</span>}</div>}{!imageFailed && <img src="/images/donate-supplies/intro.jpg" alt="Donated supplies ready for distribution" hidden={!imageReady} onLoad={() => setImageReady(true)} onError={() => setImageFailed(true)} />}</div>
-    </div>
+      <div className="supplies-container supplies-intro">
+        <div>
+          <span className="supplies-eyebrow">{fill(intro.label)}</span>
+          <h2>{fill(intro.heading)}</h2>
+          {intro.paragraphs.map((paragraph, index) => <p key={index}>{fill(paragraph)}</p>)}
+          <a className="supplies-button" href="#supplies-form">{fill(intro.buttonText)} <ArrowUpRight size={18} /></a>
+        </div>
+        <div className="supplies-photo">
+          {(!imageReady || imageFailed || !introImage) && <div className="supplies-placeholder"><ImageIcon size={36} />{imageFailed && <span>Photograph unavailable</span>}</div>}
+          {introImage && !imageFailed && <img key={introImage} src={introImage} alt={intro.imageAlt} hidden={!imageReady} onLoad={() => setImageReady(true)} onError={() => setImageFailed(true)} />}
+        </div>
+      </div>
     </section>
     <section className="supplies-section supplies-ivory" id="supplies-form">
-    <div className="supplies-container supplies-form-layout">
-    <form className="supplies-form" onChange={e => {
-          e.target.setCustomValidity?.("");
-          setNotice(false);
-          setError("");
-        }} onSubmit={handleSubmit}>
-    <span className="supplies-eyebrow">YOUR DETAILS</span>
-    <h2>Plan your contribution</h2>
-    <p>All fields are required unless marked optional. This form cannot send contributions. Contact the team to arrange a handover.</p>
-    <div className="supplies-choice"><label>Supply type<select value={supply} onChange={e => {
-                setSupply(e.target.value);
-                setNotice(false);
-              }}><option value="">Choose a supply</option><optgroup label="Animal welfare">{categories.map(x => <option key={x}>{x}</option>)}</optgroup><optgroup label="Human welfare">{['Dry groceries', 'Clothing', 'Blankets', 'Hygiene items', 'Stationery', 'Other human essentials'].map(x => <option key={x}>{x}</option>)}</optgroup></select></label>
-    <div className="supplies-add"><label>Quantity<input type="number" min="0.01" step="any" disabled={!supply} value={amount} onChange={e => setAmount(e.target.value)} /></label><label>Unit<select value={unit} onChange={e => setUnit(e.target.value)}>{['pieces', 'kg', 'packets', 'boxes', 'bags', 'litres'].map(x => <option key={x}>{x}</option>)}</select></label><button type="button" disabled={!supply || !Number.isFinite(Number(amount)) || Number(amount) < 0.01} onClick={addSupply}>Add supply</button></div>
-    <div className="supplies-chips">{selected.map(item => <button type="button" key={item.type + item.unit} onClick={() => {
-                setSelected(old => old.filter(x => x !== item));
-                setNotice(false);
-                setError("");
-              }} aria-label={'Remove ' + item.type}>{item.type} — {item.quantity} {item.unit} ×</button>)}</div></div>
-    <div className="supplies-fields">
-    <label>Full name<input name="fullName" autoComplete="name" type="text" required />
-    </label>
-    <label>Phone number<input name="phone" type="tel" autoComplete="tel" inputMode="tel" maxLength={16} placeholder="e.g. 98XXXXXXXX" title="10 digits starting with 6–9, optionally preceded by +91" required />
-    </label>
-    <label>Email (optional)<input name="email" autoComplete="email" type="email" />
-    </label>
-    <label>City / locality<input name="locality" autoComplete="address-level2" type="text" required />
-    </label>
-    <label>Preferred handover<select required name="handover"><option value="">Select an option</option><option>Drop-off by arrangement</option><option>Request pickup</option></select>
-    </label>
-    <label className="supplies-wide">Item condition and additional information (optional)<textarea name="notes" rows="3" />
-    </label>
-    </div>
-    <label className="supplies-consent"><input type="checkbox" required /> I confirm that the information is accurate and agree to be contacted about this request.</label>
-    <button className="supplies-button" type="submit">Review contribution <ArrowUpRight size={18} />
-    </button>{error && <p role="alert" className="supplies-notice">{error}</p>}{notice && <p role="status" className="supplies-notice">Nothing was sent. Contact the team to arrange a handover.</p>}</form>
-    <aside className="supplies-sidebar"><ShieldCheck size={34} />
-    <h3>Give responsibly</h3><p>Offer clean, usable supplies and sealed, unexpired food. Avoid damaged items and unsolicited medicines.</p><hr /><h3>Arrange your handover</h3><p>Tell us your preferred method. Please wait for confirmation before travelling or arranging transport.</p><hr />
-    <h3>After you contact the team</h3>
-    <ol>
-    <li>Choose supplies</li>
-    <li>Discuss items</li>
-    <li>Confirmation</li>
-    <li>Handover</li>
-    </ol>
-    </aside>
-    </div>
+      <div className="supplies-container supplies-form-layout">
+        <DonateSuppliesForm form={content.form} fill={fill} />
+        <aside className="supplies-sidebar">
+          <ShieldCheck size={34} aria-hidden="true" />
+          {content.additional.sidebar.map((block, index) => <div key={block.id}>
+            {index > 0 && <hr />}
+            <h3>{fill(block.heading)}</h3>
+            {block.text && <p>{fill(block.text)}</p>}
+            {block.steps.length > 0 && <ol>{block.steps.map((step, i) => <li key={i}>{fill(step)}</li>)}</ol>}
+          </div>)}
+        </aside>
+      </div>
     </section>
-    <section className="supplies-section supplies-faq-section">
-    <div className="supplies-container supplies-faq">
-    <span className="supplies-eyebrow">Helpful information</span>
-    <h2>Frequently asked questions.</h2>
-    <details>
-    <summary>Can I donate used items?<ChevronDown size={21} aria-hidden="true" />
-    </summary>
-    <p>Clean, usable items may be considered. Confirm suitability with the team.</p>
-    </details>
-    <details>
-    <summary>Is pickup available?<ChevronDown size={21} aria-hidden="true" />
-    </summary>
-    <p>You can request pickup, but arrangements must be confirmed.</p>
-    </details>
-    </div>
-    </section>
-    </main>;
+    {testimonials.items.length > 0 && <section className="supplies-section supplies-faq-section">
+      <div className="supplies-container supplies-faq">
+        {testimonials.label && <span className="supplies-eyebrow">{fill(testimonials.label)}</span>}
+        <h2>{fill(testimonials.heading)}</h2>
+        {testimonials.items.map(item => <details key={item.id}>
+          <summary>{fill(item.question)}<ChevronDown size={21} aria-hidden="true" /></summary>
+          <p>{fill(item.answer)}</p>
+        </details>)}
+      </div>
+    </section>}
+  </main>;
 }
