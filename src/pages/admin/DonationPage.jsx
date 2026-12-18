@@ -1,22 +1,31 @@
 import { useEffect, useState } from 'react';
-import { Save, RefreshCw, Plus, Trash2, ImagePlus, X } from 'lucide-react';
+import { Save, RefreshCw, Plus, Trash2, ArrowUp, ArrowDown, ImagePlus, X } from 'lucide-react';
 import { useAdminNavigationGuard } from './AdminLayout';
 import { getAdminDonationPage, getDonationConfig, saveAdminDonationPage } from '../../services/donationService';
 import { imageUrl } from '../../services/api';
 import './DonationPage.css';
 
 const clone = value => structuredClone(value);
+const sections = [
+  ['introduction', 'Introduction'],
+  ['form', 'Donation form'],
+  ['impact', 'Impact'],
+  ['supporting', 'Supporting information'],
+  ['payment', 'Payment information'],
+];
 
 export default function DonationPage() {
   const [content, setContent] = useState(null);
   const [original, setOriginal] = useState(null);
   const [files, setFiles] = useState({});
+  const [activeSection, setActiveSection] = useState('introduction');
   const [config, setConfig] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const dirty = JSON.stringify(content) !== JSON.stringify(original) || Object.keys(files).length > 0;
+  const [presetText, setPresetText] = useState('');
+  const dirty = Object.keys(files).length > 0 || presetText !== (original?.form.amounts.join(', ') || '') || JSON.stringify(content) !== JSON.stringify(original);
   useAdminNavigationGuard(dirty, saving);
 
   async function load() {
@@ -27,8 +36,9 @@ export default function DonationPage() {
       if (pageResult.status === 'rejected') throw pageResult.reason;
       const page = pageResult.value;
       setContent(page);
-      setOriginal(page);
       setFiles({});
+      setPresetText(page.form.amounts.join(', '));
+      setOriginal(page);
       setConfig(paymentResult.status === 'fulfilled' ? paymentResult.value : { enabled: false, provider: 'configuration error', mode: 'unavailable' });
     } catch (err) { setError(err.message); }
     finally { setLoading(false); }
@@ -55,6 +65,13 @@ export default function DonationPage() {
     setNotice('');
   }
 
+  function movePurpose(index, direction) {
+    update(data => {
+      const [purpose] = data.form.purposes.splice(index, 1);
+      data.form.purposes.splice(index + direction, 0, purpose);
+    });
+  }
+
   async function save(event) {
     event.preventDefault();
     if (!dirty || saving) return;
@@ -63,12 +80,15 @@ export default function DonationPage() {
     setNotice('');
     try {
       const form = new FormData();
-      form.append('content', JSON.stringify(content));
-      Object.entries(files).forEach(([key, file]) => form.append(key, file));
+      const { introduction, impact, supporting, revision } = content;
+      const amounts = presetText.split(',').map(value => Number(value.trim()));
+      form.append('content', JSON.stringify({ introduction, impact, supporting, revision, form: { ...content.form, amounts } }));
+      Object.entries(files).forEach(([slot, file]) => form.append(slot, file));
       const saved = await saveAdminDonationPage(form);
       setContent(saved);
-      setOriginal(saved);
       setFiles({});
+      setPresetText(saved.form.amounts.join(', '));
+      setOriginal(saved);
       setNotice('Donation page content saved.');
     } catch (err) { setError(err.message); }
     finally { setSaving(false); }
@@ -81,47 +101,68 @@ export default function DonationPage() {
   const imageField = (label, key, currentUrl, onRemove) => <div className="adm-don-image-field">
     <span>{label}</span>
     {currentUrl && <div className="adm-don-image-preview"><img src={imageUrl(currentUrl)} alt="Current donation page image" /><button type="button" onClick={onRemove} aria-label={`Remove ${label}`}><X size={15} /> Remove</button></div>}
-    {files[key] && <p className="adm-don-file-name">Selected: {files[key].name}</p>}
-    <label className="adm-don-upload"><ImagePlus size={16} /> {currentUrl || files[key] ? 'Replace image' : 'Upload image'}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={event => setImageFile(key, event.target.files?.[0] || null)} /></label>
+    {files[key] && <p className="adm-don-file-name">Selected: {files[key].name} <button type="button" onClick={() => setImageFile(key, null)}>Cancel upload</button></p>}
+    <label className="adm-don-upload"><ImagePlus size={16} /> {currentUrl || files[key] ? 'Replace image' : 'Upload image'}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={event => { setImageFile(key, event.target.files?.[0] || null); event.target.value = ''; }} /></label>
     <small>JPEG, PNG or WebP · Maximum 5 MB</small>
   </div>;
 
-  return <form className="adm-don-page" onSubmit={save}>
-    <header><div><span>WEBSITE CONTENT</span><h1>Donation Page</h1><p>Edit the content displayed on the public donation page.</p></div><button type="button" className="adm-don-refresh" onClick={load} disabled={dirty || saving} title={dirty ? 'Save changes before reloading' : undefined}><RefreshCw size={16} /> Reload</button></header>
+  return <form inert={saving} className="adm-don-page" onSubmit={save}>
+    <header><div><h1>Donation Page</h1><p>Edit the content displayed on the public donation page.</p></div><button type="button" className="adm-don-refresh" onClick={load} disabled={dirty || saving} title={dirty ? 'Save changes before reloading' : undefined}><RefreshCw size={16} /> Reload</button></header>
     {error && <p className="adm-don-error" role="alert">{error}</p>}{notice && <p className="adm-don-success" role="status">{notice}</p>}
 
-    <section><h2>Introduction</h2>
+    <nav className="adm-don-sections" aria-label="Donation page sections">
+      {sections.map(([id, label]) => <button key={id} type="button" aria-pressed={activeSection === id} onClick={() => setActiveSection(id)}>{label}</button>)}
+    </nav>
+
+    <section hidden={activeSection !== 'introduction'}><h2>Introduction</h2>
+      <p className="adm-don-section-note">Edit the headline and opening message displayed at the top of the donation page.</p>
       {field('Eyebrow', content.introduction.eyebrow, value => update(data => { data.introduction.eyebrow = value; }))}
-      {field('Heading', content.introduction.heading, value => update(data => { data.introduction.heading = value; }))}
-      {field('Highlighted heading', content.introduction.highlight, value => update(data => { data.introduction.highlight = value; }))}
+      <div className="adm-don-grid">{field('Heading', content.introduction.heading, value => update(data => { data.introduction.heading = value; }))}
+      {field('Highlighted heading', content.introduction.highlight, value => update(data => { data.introduction.highlight = value; }))}</div>
       {field('Description', content.introduction.description, value => update(data => { data.introduction.description = value; }), true)}
-      {imageField('Introduction image', 'introductionImage', content.introduction.image, () => { update(data => { data.introduction.image = ''; }); setImageFile('introductionImage', null); })}
+      {imageField('Introduction image', 'introductionImage', content.introduction.image, () => {
+        update(data => { data.introduction.image = ''; });
+        setImageFile('introductionImage', null);
+      })}
     </section>
 
-    <section><h2>Donation form</h2>
+    <section hidden={activeSection !== 'form'}><h2>Donation form</h2>
+      <p className="adm-don-section-note">Manage suggested contributions, donation limits and the available causes.</p>
       {field('Form heading', content.form.heading, value => update(data => { data.form.heading = value; }))}
       {field('Form supporting text', content.form.description, value => update(data => { data.form.description = value; }), true)}
       <div className="adm-don-grid">{field('Minimum amount (INR)', content.form.minimum, value => update(data => { data.form.minimum = Number(value); }))}{field('Maximum amount (INR)', content.form.maximum, value => update(data => { data.form.maximum = Number(value); }))}</div>
-      {field('Preset amounts (comma separated)', content.form.amounts.join(', '), value => update(data => { data.form.amounts = value.split(',').map(item => Number(item.trim())).filter(Number.isInteger); }))}
-      <h3>Donation purposes</h3>
-      {content.form.purposes.map((purpose, index) => <div className="adm-don-purpose" key={purpose.id}><div className="adm-don-purpose-edit"><input aria-label="Purpose label" value={purpose.label} onChange={event => update(data => { data.form.purposes[index].label = event.target.value; })} /><small>ID: {purpose.id}</small></div><label><input type="checkbox" checked={purpose.active} onChange={event => update(data => { data.form.purposes[index].active = event.target.checked; })} /> Active</label><button type="button" aria-label="Remove purpose" disabled={content.form.purposes.length <= 1} onClick={() => update(data => { data.form.purposes.splice(index, 1); })}><Trash2 size={16} /></button></div>)}
+      {field('Preset amounts (comma separated)', presetText, setPresetText)}
+      <div className="adm-don-subheading"><h3>Donation purposes</h3><span>{content.form.purposes.filter(purpose => purpose.active).length} active</span></div>
+      {content.form.purposes.map((purpose, index) => <div className="adm-don-purpose" key={purpose.id}><div className="adm-don-purpose-edit"><input aria-label="Purpose label" value={purpose.label} onChange={event => update(data => { data.form.purposes[index].label = event.target.value; })} /><small>ID: {purpose.id}</small></div><label><input type="checkbox" checked={purpose.active} onChange={event => update(data => { data.form.purposes[index].active = event.target.checked; })} /> Active</label><button type="button" disabled={index === 0} onClick={() => movePurpose(index, -1)} aria-label="Move purpose up"><ArrowUp size={16} /></button>
+      <button type="button" disabled={index === content.form.purposes.length - 1} onClick={() => movePurpose(index, 1)} aria-label="Move purpose down"><ArrowDown size={16} /></button>
+      <button type="button" aria-label="Remove purpose" disabled={content.form.purposes.length <= 1} onClick={() => update(data => { data.form.purposes.splice(index, 1); })}><Trash2 size={16} /></button></div>)}
       <button type="button" className="adm-don-add" onClick={() => update(data => { data.form.purposes.push({ id: `purpose-${crypto.randomUUID().slice(0, 8)}`, label: 'New donation purpose', active: true }); })}><Plus size={16} /> Add purpose</button>
     </section>
 
-    <section><h2>Impact section</h2>
+    <section hidden={activeSection !== 'impact'}><h2>Impact section</h2>
+      <p className="adm-don-section-note">Describe the work that donations help support.</p>
       {field('Heading', content.impact.heading, value => update(data => { data.impact.heading = value; }))}
       {field('Description', content.impact.description, value => update(data => { data.impact.description = value; }), true)}
-      {content.impact.cards.map((card, index) => <div className="adm-don-card" key={card.id}><h3>{card.title}</h3>{field('Card title', card.title, value => update(data => { data.impact.cards[index].title = value; }))}{field('Description', card.description, value => update(data => { data.impact.cards[index].description = value; }), true)}{imageField('Impact image', `impact:${card.id}`, card.image, () => { update(data => { data.impact.cards[index].image = ''; }); setImageFile(`impact:${card.id}`, null); })}</div>)}
+      <div className="adm-don-cards">{content.impact.cards.map((card, index) => <div className="adm-don-card" key={card.id}><h3>{card.title}</h3>{field('Card title', card.title, value => update(data => { data.impact.cards[index].title = value; }))}{field('Description', card.description, value => update(data => { data.impact.cards[index].description = value; }), true)}
+      {imageField('Impact image', 'impact:' + card.id, card.image, () => {
+        update(data => { data.impact.cards[index].image = ''; });
+        setImageFile('impact:' + card.id, null);
+      })}</div>)}</div>
       <button type="button" className="adm-don-add" disabled={content.impact.cards.length >= 20} onClick={() => update(data => { data.impact.cards.push({ id: `impact-${crypto.randomUUID().slice(0, 8)}`, title: 'New impact area', description: 'Describe how contributions support this work.', image: '' }); })}><Plus size={16} /> Add impact card</button>
     </section>
 
-    <section><h2>Supporting information</h2>
+    <section hidden={activeSection !== 'supporting'}><h2>Supporting information</h2>
+      <p className="adm-don-section-note">Manage donor notices, checkout messages and FAQs.</p>
+      {field('Thank-you heading', content.supporting.thankYou || '', value => update(data => { data.supporting.thankYou = value; }))}
+      {field('Checkout notice', content.supporting.paymentNotice || '', value => update(data => { data.supporting.paymentNotice = value; }), true)}
+      <p className="adm-don-section-note">Donation contact details come from Site Settings.</p>
       {field('Donation notice', content.supporting.notice, value => update(data => { data.supporting.notice = value; }), true)}
+      <h3>Frequently asked questions</h3>
       {content.supporting.faqs.map((faq, index) => <div className="adm-don-card" key={faq.id}>{field('Question', faq.question, value => update(data => { data.supporting.faqs[index].question = value; }))}{field('Answer', faq.answer, value => update(data => { data.supporting.faqs[index].answer = value; }), true)}<button type="button" className="adm-don-add" onClick={() => update(data => { data.supporting.faqs.splice(index, 1); })}><Trash2 size={15} /> Remove FAQ</button></div>)}
       <button type="button" className="adm-don-add" disabled={content.supporting.faqs.length >= 30} onClick={() => update(data => { data.supporting.faqs.push({ id: `faq-${crypto.randomUUID().slice(0, 8)}`, question: 'New question', answer: 'Add an answer.' }); })}><Plus size={16} /> Add FAQ</button>
     </section>
 
-    <section><h2>Payment information</h2><p className="adm-don-payment-note">Payment provider and mode are controlled by secure server environment settings. They cannot be changed from this content editor.</p><div className="adm-don-payment-status"><span>Active provider</span><strong>{config?.provider || 'Unavailable'}</strong><span>Payment mode</span><strong>{config?.mode || 'Unavailable'}</strong><span>Checkout availability</span><strong>{config?.enabled ? 'Enabled' : 'Disabled'}</strong></div><p className="adm-don-payment-note">Official bank-transfer instructions are not configured. Do not publish bank details until the NGO has verified the account ownership and authorized the information.</p></section>
+    <section hidden={activeSection !== 'payment'}><h2>Payment information</h2><p className="adm-don-payment-note">Payment provider and mode are controlled by secure server environment settings. They cannot be changed from this content editor.</p><div className="adm-don-payment-status"><span>Active provider</span><strong>{config?.provider || 'Unavailable'}</strong><span>Payment mode</span><strong>{config?.mode || 'Unavailable'}</strong><span>Checkout availability</span><strong>{config?.enabled ? 'Enabled' : 'Disabled'}</strong></div><p className="adm-don-payment-note">Official bank-transfer instructions are not configured. Do not publish bank details until the NGO has verified the account ownership and authorized the information.</p></section>
 
     <footer className="adm-don-save"><span>{dirty ? 'You have unsaved changes.' : 'All changes saved.'}</span><button disabled={!dirty || saving}><Save size={17} />{saving ? 'Saving…' : 'Save changes'}</button></footer>
   </form>;
