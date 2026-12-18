@@ -1,0 +1,103 @@
+import mongoose from 'mongoose';
+
+export const defaults = {
+  banners: [
+    { id: 'banner-1', file: '/images/home/banner-1.jpg', tag: 'Animal Rescue' },
+    { id: 'banner-2', file: '/images/home/banner-2.jpg', tag: 'Animal Feeding' },
+    { id: 'banner-3', file: '/images/home/banner-3.jpg', tag: 'Human Welfare' },
+  ],
+  actions: [
+    { title: 'Report an Animal', text: 'Inform us about an animal in need.' },
+    { title: 'Request Help', text: 'Seek support for people in need.' },
+    { title: 'Adopt', text: 'Give an animal a loving home.' },
+    { title: 'Volunteer', text: 'Join our mission on the ground.' },
+  ],
+  introduction: {
+    eyebrow: 'About Kind Pet Soul', heading: 'Kindness is', highlight: 'our purpose.',
+    description: 'Kind Pet Soul is a community-driven initiative in {location}, dedicated to animal welfare and the well-being of people in need.',
+    description2: 'We believe compassion has no boundaries. Through care, support and community participation, we aim to make a meaningful difference in everyday lives.',
+    button: 'Discover Our Story', badge: 'Serving', image: '/images/home/about.jpg',
+    imageAlt: 'Community and animal care', inset: '/images/home/about-2.jpg', insetAlt: 'Animal care',
+  },
+  work: {
+    eyebrow: 'Our Work', heading: 'Compassion in action.', description: 'Different causes, united by one purpose.',
+    button: 'Learn more',
+    cards: [
+      { title: 'Animal Rescue & Care', text: 'Helping animals in need through rescue, care and rehabilitation.', image: '/images/home/animal-rescue.jpg' },
+      { title: 'Animal Feeding', text: 'Supporting street animals with food and compassionate care.', image: '/images/home/animal-feeding.jpg' },
+      { title: 'Human Welfare', text: 'Supporting individuals and families with food and essential assistance.', image: '/images/home/human-welfare.jpg' },
+    ],
+  },
+  featured: {
+    animals: { eyebrow: 'Explore adoption', heading: 'A forever home awaits.', button: 'View All Adoptions', automatic: true, ids: [] },
+    activities: { eyebrow: 'Explore our work', heading: 'Community care in action.', exampleHeading: 'Examples of community care.', button: 'All Activities', automatic: true, ids: [] },
+    gallery: { eyebrow: 'Gallery', heading: 'Community care in pictures.', button: 'View Gallery', automatic: true, ids: [] },
+  },
+  involvement: {
+    eyebrow: 'Get Involved', heading: 'There is more than one way to help.',
+    cards: [
+      { title: 'Volunteer', text: 'Give your time and be part of meaningful change.' },
+      { title: 'Donate Supplies', text: 'Contribute food and essential supplies.' },
+      { title: 'Donate Funds', text: 'Support our welfare initiatives.' },
+    ],
+  },
+  metadata: {
+    title: 'Kind Pet Soul | Animal & Human Welfare',
+    description: 'Discover Kind Pet Soul and its focus on animal welfare, responsible adoption and community care in Rohtak, Haryana.',
+    ogImage: '',
+  },
+};
+
+export const limits = { animals: 4, activities: 2, gallery: 5 };
+export const sections = Object.keys(defaults);
+const text = (max = 3000) => ({ type: String, maxlength: max, default: '' });
+const nested = fields => new mongoose.Schema(fields, { _id: false, strict: 'throw' });
+const card = nested({ title: text(200), text: text(), image: text(500) });
+const simpleCard = nested({ title: text(200), text: text() });
+const selection = extra => nested({ eyebrow: text(200), heading: text(200), button: text(200), automatic: Boolean, ids: [String], ...extra });
+const schema = new mongoose.Schema({
+  key: { type: String, unique: true, default: 'home', enum: ['home'] },
+  revision: { type: Number, default: 0, min: 0 },
+  banners: [nested({ id: text(80), file: text(500), tag: text(200) })],
+  actions: [simpleCard],
+  introduction: nested({ eyebrow: text(200), heading: text(200), highlight: text(200), description: text(), description2: text(), button: text(200), badge: text(200), image: text(500), imageAlt: text(250), inset: text(500), insetAlt: text(250) }),
+  work: nested({ eyebrow: text(200), heading: text(200), description: text(), button: text(200), cards: [card] }),
+  featured: nested({ animals: selection(), activities: selection({ exampleHeading: text(200) }), gallery: selection() }),
+  involvement: nested({ eyebrow: text(200), heading: text(200), cards: [simpleCard] }),
+  metadata: nested({ title: text(120), description: text(320), ogImage: text(500) }),
+}, { timestamps: true, strict: 'throw' });
+
+export const Home = mongoose.model('Home', schema);
+export const pageContent = (doc, admin = false) => ({
+  ...Object.fromEntries(sections.map(key => [key, doc[key]])),
+  ...(admin ? { revision: doc.revision, updatedAt: doc.updatedAt } : {}),
+});
+
+export function validateHome(value) {
+  function compatible(template, item) {
+    if (typeof template === 'string') return typeof item === 'string';
+    if (typeof template === 'boolean') return typeof item === 'boolean';
+    if (Array.isArray(template)) return Array.isArray(item) && item.every(entry => compatible(template[0] ?? '', entry));
+    return item && typeof item === 'object' && !Array.isArray(item)
+      && Object.keys(item).length === Object.keys(template).length
+      && Object.keys(template).every(key => compatible(template[key], item[key]));
+  }
+  if (!compatible(defaults, value)) return false;
+  if (value.banners.length < 1 || value.banners.length > 8 ||
+      new Set(value.banners.map(b => b.id)).size !== value.banners.length ||
+      value.banners.some(b => !/^[a-zA-Z0-9-]{1,80}$/.test(b.id))) return false;
+  if (value.actions.length !== 4 || value.work.cards.length !== 3 || value.involvement.cards.length !== 3) return false;
+  if (!value.metadata.title.trim() || !value.metadata.description.trim()) return false;
+  return Object.entries(limits).every(([kind, limit]) => {
+    const { ids } = value.featured[kind];
+    return ids.length <= limit && new Set(ids).size === ids.length
+      && ids.every(id => kind === 'animals' ? /^[a-f0-9]{24}$/.test(id) : /^[a-zA-Z0-9_-]{1,100}$/.test(id));
+  });
+}
+
+export async function initializeHome() {
+  await Home.init();
+  await Home.updateOne({ key: 'home' }, {
+    $setOnInsert: { ...defaults, key: 'home', revision: 0, createdAt: new Date(), updatedAt: new Date() },
+  }, { upsert: true, runValidators: true, timestamps: false });
+}
