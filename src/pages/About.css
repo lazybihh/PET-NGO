@@ -732,36 +732,9 @@
   .about-eyebrow { font-size: 11px; }
   .about-text-link { font-size: 14px; }
 }
-/* Retain the original team grid even before verified members are published. */
-.about-team-placeholder .about-team-image,
 .about-team-image:has(.about-image-placeholder) {
   min-height: 0;
   aspect-ratio: 4 / 3;
-}
-
-.about-team-placeholder .about-team-info {
-  display: grid;
-  justify-items: center;
-  gap: 12px;
-  padding: 24px 16px;
-}
-
-.about-team-placeholder-line {
-  width: 52%;
-  height: 12px;
-  border-radius: 12px;
-  background: #e4e9e1;
-}
-
-.about-team-placeholder-line-short {
-  width: 35%;
-  height: 10px;
-}
-
-.about-page .about-team-empty {
-  text-align: center;
-  margin-top: 20px;
-  color: #53665b;
 }
 
 .about-load-state {
