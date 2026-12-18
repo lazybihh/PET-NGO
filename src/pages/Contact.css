@@ -257,6 +257,14 @@
   background-position: right 12px center;
 }
 
+@supports (appearance: base-select) {
+  .ct-page select {
+    appearance: base-select;
+    background-image: none;
+    padding-right: 14px;
+  }
+}
+
 .ct-page input:hover,
 .ct-page select:hover,
 .ct-page textarea:hover {
@@ -322,11 +330,46 @@
   font-weight: 600;
 }
 
+.ct-status-error {
+  border-left-color: #a63c35 !important;
+  background: #fdf3f2 !important;
+  color: #8b2822 !important;
+}
+
+.ct-privacy {
+  margin-top: 4px !important;
+}
+
+.ct-privacy a {
+  color: var(--forest);
+  font-weight: 600;
+}
+
+.ct-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.ct-hp {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.ct-page .ct-aside-desc {
+  color: #ffffffcc;
+  font-size: 19px;
+  margin-bottom: 14px;
+}
+
 /* Aside */
 
 .ct-aside {
   position: sticky;
   top: 132px;
+  overflow: hidden;
   background: var(--forest);
   border-radius: 16px;
   padding: 32px;
