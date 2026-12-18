@@ -1,6 +1,6 @@
 import { useAdminNavigationGuard } from './AdminLayout';
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { ArrowDown, ArrowUp, ArrowLeft, ExternalLink, Image as ImageIcon, Lock, Plus, Save, Search, Trash2, Upload } from 'lucide-react';
 import { getAdminMedia, updateMedia, mediaImage } from '../../services/mediaService';
 import './Gallery.css';
@@ -100,6 +100,8 @@ function move(items, index, direction) {
 }
 
 export default function Gallery() {
+  const location = useLocation();
+  const requestedRecord = useRef(location.state?.editRecordId || null);
   const [data, setData] = useState(null);
   const [tab, setTab] = useState('records');
   const [form, setForm] = useState(null);
@@ -118,7 +120,17 @@ export default function Gallery() {
   useEffect(() => {
     const controller = new AbortController();
     getAdminMedia(kind, controller.signal).then(result => {
-      if (!controller.signal.aborted) setData(result);
+      if (controller.signal.aborted) return;
+      setData(result);
+      if (requestedRecord.current) {
+        const record = result.records.find(item => item.id === requestedRecord.current);
+        requestedRecord.current = null;
+        if (record) {
+          const prepared = prepareRecord(record);
+          setForm(clone(prepared));
+          setBaseline(clone(prepared));
+        } else setError('Selected record is no longer available.');
+      }
     }).catch(err => { if (!controller.signal.aborted) setError(err.message); });
     return () => controller.abort();
   }, [attempt]);
