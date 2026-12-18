@@ -17,7 +17,7 @@ export function getPaymentConfig(env = process.env) {
     throw configError('Razorpay configuration is incomplete. Configure the key ID, key secret and webhook secret together.');
   }
 
-  const production = env.NODE_ENV === 'production';
+  const production = String(env.NODE_ENV || '').trim().toLowerCase() === 'production';
   if (requestedMode === 'demo') {
     if (production) {
       return { enabled: false, provider: 'disabled', mode: 'disabled' };
@@ -30,7 +30,7 @@ export function getPaymentConfig(env = process.env) {
   }
 
   if (configured === 3) {
-    const keyMode = id.startsWith('rzp_test_') ? 'test' : id.startsWith('rzp_live_') ? 'live' : null;
+    const keyMode = /^rzp_test_[A-Za-z0-9]+$/.test(id) ? 'test' : /^rzp_live_[A-Za-z0-9]+$/.test(id) ? 'live' : null;
     if (!keyMode) throw configError('RAZORPAY_KEY_ID must be a valid Razorpay test or live key ID.');
     if (production && keyMode !== 'live') {
       throw configError('Production cannot use Razorpay test credentials. Use an isolated non-production deployment for test payments.');
@@ -38,7 +38,7 @@ export function getPaymentConfig(env = process.env) {
     if (!production && keyMode !== 'test') {
       throw configError('Non-production environments cannot use live Razorpay credentials.');
     }
-    return { enabled: true, provider: 'razorpay', mode: keyMode, keyId: id, secret, webhookSecret };
+    return { enabled: keyMode !== 'live', provider: 'razorpay', mode: keyMode, keyId: id, secret, webhookSecret };
   }
 
   if (requestedMode === 'razorpay') throw configError('Razorpay mode requires complete credentials.');
@@ -49,9 +49,10 @@ export function getPaymentConfig(env = process.env) {
 export function validateDonationInput(body, page) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) throw Object.assign(new Error('Invalid donation details.'), { status: 400 });
   const { requestId, name, email = '', phone, amount, purposeId, anonymous, consent } = body;
-  if (!/^[a-f0-9-]{36}$/i.test(requestId || '')) throw Object.assign(new Error('A valid request ID is required.'), { status: 400 });
+  if (typeof requestId !== 'string' || !/^[a-f0-9-]{36}$/i.test(requestId || '')) throw Object.assign(new Error('A valid request ID is required.'), { status: 400 });
   if (typeof name !== 'string' || !name.trim() || name.trim().length > 100) throw Object.assign(new Error('Enter a valid full name.'), { status: 400 });
   if (typeof email !== 'string' || email.length > 254 || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) throw Object.assign(new Error('Enter a valid email address.'), { status: 400 });
+  if (typeof phone !== 'string') throw Object.assign(new Error('Enter a valid mobile number.'), { status: 400 });
   const normalizedPhone = String(phone || '').trim().replace(/[\s()-]/g, '').replace(/^\+91/, '');
   if (!/^[6-9]\d{9}$/.test(normalizedPhone)) throw Object.assign(new Error('Enter a valid 10-digit Indian mobile number.'), { status: 400 });
   if (!Number.isSafeInteger(amount) || amount < page.form.minimum || amount > page.form.maximum) throw Object.assign(new Error(`Donation amount must be between ₹${page.form.minimum} and ₹${page.form.maximum}.`), { status: 400 });
