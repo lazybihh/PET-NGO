@@ -30,6 +30,7 @@ import {
 import AdminLayout from "./pages/admin/AdminLayout";
 import Dashboard from "./pages/admin/Dashboard";
 import Login from "./pages/admin/Login";
+import AdminHome from "./pages/admin/Home";
 import AdminAbout from "./pages/admin/About";
 import SiteSettings from "./pages/admin/SiteSettings";
 import AdminHumanWelfare from "./pages/admin/HumanWelfare";
@@ -40,6 +41,19 @@ import AdoptionApplications from "./pages/admin/AdoptionApplications";
 import AdminActivities from "./pages/admin/Activities";
 import AdminStories from "./pages/admin/Stories";
 import AdminGallery from "./pages/admin/Gallery";
+import AdminContactPage from "./pages/admin/Contact";
+import ContactEnquiries from "./pages/admin/ContactEnquiries";
+import AdminTransparency from "./pages/admin/Transparency";
+import AdminPrivacyPolicy from "./pages/admin/PrivacyPolicy";
+import AdminTerms from "./pages/admin/Terms";
+import AdminVolunteer from "./pages/admin/Volunteer";
+import AdminReportAnimal from "./pages/admin/ReportAnimal";
+import AdminRequestHelp from "./pages/admin/RequestHelp";
+import AdminDonateSupplies from "./pages/admin/DonateSupplies";
+import VolunteerApplications from "./pages/admin/VolunteerApplications";
+import AnimalReports from "./pages/admin/AnimalReports";
+import AssistanceRequests from "./pages/admin/AssistanceRequests";
+import SupplyContributions from "./pages/admin/SupplyContributions";
 import { SettingsProvider, useSettings, usePageMetadata } from "./services/settingsService";
 import "./App.css";
 
@@ -50,8 +64,9 @@ const adminGroups = [
     title: 'Website',
     Icon: PanelsTopLeft,
     children: [
-      { title: 'Home', path: '/admin/home' },
-      { title: 'About Us', path: '/admin/about', Component: AdminAbout }
+      { title: 'Home', path: '/admin/home', Component: AdminHome },
+      { title: 'About Us', path: '/admin/about', Component: AdminAbout },
+      { title: 'Contact Page', path: '/admin/contact-page', Component: AdminContactPage }
     ]
   },
   {
@@ -75,10 +90,10 @@ const adminGroups = [
     title: 'Get Involved',
     Icon: Users,
     children: [
-      { title: 'Volunteer', path: '/admin/volunteer' },
-      { title: 'Report an Animal', path: '/admin/report-animal' },
-      { title: 'Request Assistance', path: '/admin/request-help' },
-      { title: 'Donate Supplies', path: '/admin/donate-supplies' }
+      { title: 'Volunteer', path: '/admin/volunteer', Component: AdminVolunteer },
+      { title: 'Report an Animal', path: '/admin/report-animal', Component: AdminReportAnimal },
+      { title: 'Request Help', path: '/admin/request-help', Component: AdminRequestHelp },
+      { title: 'Donate Supplies', path: '/admin/donate-supplies', Component: AdminDonateSupplies }
     ]
   },
   {
@@ -102,7 +117,11 @@ const adminGroups = [
     title: 'Enquiries',
     Icon: Inbox,
     children: [
-      { title: 'Contact Enquiries', path: '/admin/contact' }
+      { title: 'Contact Enquiries', path: '/admin/contact', Component: ContactEnquiries },
+      { title: 'Volunteer Applications', path: '/admin/volunteer-applications', Component: VolunteerApplications },
+      { title: 'Animal Reports', path: '/admin/animal-reports', Component: AnimalReports },
+      { title: 'Assistance Requests', path: '/admin/assistance-requests', Component: AssistanceRequests },
+      { title: 'Supply Contributions', path: '/admin/supply-contributions', Component: SupplyContributions }
     ]
   },
   {
@@ -110,9 +129,9 @@ const adminGroups = [
     Icon: Settings,
     children: [
       { title: 'Site Settings', path: '/admin/settings', Component: SiteSettings },
-      { title: 'Transparency', path: '/admin/transparency' },
-      { title: 'Privacy Policy', path: '/admin/privacy-policy' },
-      { title: 'Terms & Conditions', path: '/admin/terms' },
+      { title: 'Transparency', path: '/admin/transparency', Component: AdminTransparency },
+      { title: 'Privacy Policy', path: '/admin/privacy-policy', Component: AdminPrivacyPolicy },
+      { title: 'Terms & Conditions', path: '/admin/terms', Component: AdminTerms },
       { title: 'Administrators', path: '/admin/administrators' }
     ]
   },
@@ -122,7 +141,7 @@ const adminGroups = [
 function AppLayout() {
   const { pathname } = useLocation();
   const { settings } = useSettings();
-  usePageMetadata(/^\/(adoption|activities|stories)(?:\/|$)/i.test(pathname) || ['/about', '/animal-rescue', '/animal-feeding', '/human-welfare'].includes(pathname.replace(/\/$/, '').toLowerCase()) ? null : settings.metadata);
+  usePageMetadata(/^\/(adoption|activities|stories)(?:\/|$)/i.test(pathname) || ['', '/about', '/animal-rescue', '/animal-feeding', '/human-welfare'].includes(pathname.replace(/\/$/, '').toLowerCase()) ? null : settings.metadata);
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [pathname]);
