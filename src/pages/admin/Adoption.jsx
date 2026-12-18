@@ -1,6 +1,6 @@
 import { useAdminNavigationGuard } from './AdminLayout';
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { ArrowDown, ArrowUp, ArrowUpRight, Image as ImageIcon, Plus, Save, Trash2, Upload } from 'lucide-react';
 import { adoptionImage, archiveAnimal, getAdminAdoption, getAdminAnimals, getAdminAnimal, saveAnimal, updateAdoption } from '../../services/adoptionService';
 import './Adoption.css';
@@ -594,6 +594,8 @@ function PageEditor({ onDirty }) {
 }
 
 export default function Adoption() {
+  const location = useLocation();
+  const requestedRecord = useRef(location.state?.editRecordId || null);
   const [tab, setTab] = useState('animals');
   const [pageDirty, setPageDirty] = useState(false);
   const [query, setQuery] = useState('');
@@ -616,6 +618,23 @@ export default function Adoption() {
     });
     return () => controller.abort();
   }, [query, status, page, refresh]);
+  useEffect(() => {
+    if (!requestedRecord.current) return;
+    const controller = new AbortController();
+    setBusy(true);
+    getAdminAnimal(requestedRecord.current, controller.signal).then(record => {
+      if (!controller.signal.aborted) {
+        requestedRecord.current = null;
+        setEditor(record);
+      }
+    }).catch(error => {
+      if (!controller.signal.aborted) {
+        requestedRecord.current = null;
+        setError(error.message);
+      }
+    }).finally(() => { if (!controller.signal.aborted) setBusy(false); });
+    return () => controller.abort();
+  }, []);
   function changeTab(next) {
     if (editor || (pageDirty && !window.confirm('Discard unsaved page changes?'))) return;
     setTab(next);
