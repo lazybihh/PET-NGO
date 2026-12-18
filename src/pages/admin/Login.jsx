@@ -43,41 +43,24 @@ export default function Login() {
   }
   return (
     <main className="adm-login">
-      <section className="adm-login-brand" aria-label="Kind Pet Soul administration">
-        <div className="adm-login-brandmark">
-          {failedLogo === logo
-            ? <div className="adm-login-brand-fallback" aria-hidden="true">
-              <PawPrint size={28} />
-            </div>
-            : <img src={logo} alt="" onError={() => setFailedLogo(logo)} />}
-          <div>
-            <strong>{settings.branding.name}</strong>
-            <span>ADMINISTRATION</span>
-          </div>
-        </div>
-        <div className="adm-login-editorial">
-          <div className="adm-login-emblem" aria-hidden="true">
-            <PawPrint size={53} strokeWidth={1.1} />
-          </div>
-          <span className="adm-login-eyebrow">A PURPOSE-DRIVEN WORKSPACE</span>
-          <p className="adm-login-editorial-title">Care starts<br />behind the scenes.</p>
-          <p>A dedicated workspace for the people supporting animal care and community welfare.</p>
-          <div className="adm-login-line" />
-        </div>
-        <div className="adm-login-restricted">
-          <ShieldCheck size={18} />
-          <span>Restricted to authorised administrators</span>
-        </div>
-      </section>
-      <section className="adm-login-main" aria-labelledby="adm-login-title">
+      <div className="adm-login-shell">
         <Link to="/" className="adm-login-back"><ArrowLeft size={17} /> Return to website</Link>
-        <div className="adm-login-formbox">
-          <span className="adm-login-formicon">
-            <LockKeyhole size={24} strokeWidth={1.7} />
-          </span>
-          <span className="adm-login-kicker">ADMIN ACCESS</span>
+        <section className="adm-login-card" aria-labelledby="adm-login-title">
+          <div className="adm-login-brandmark">
+            {failedLogo === logo
+              ? <div className="adm-login-brand-fallback" aria-hidden="true">
+                <PawPrint size={26} />
+              </div>
+              : <img src={logo} alt="" onError={() => setFailedLogo(logo)} />}
+            <div>
+              <strong>{settings.branding.name}</strong>
+              <span>ADMINISTRATION</span>
+            </div>
+          </div>
+
           <h1 id="adm-login-title">Administrator login</h1>
-          <p>Sign in using your authorised administrator account.</p>
+          <p className="adm-login-subtitle">Sign in using your authorised administrator account.</p>
+
           <form className="adm-login-form" onSubmit={signIn}>
             <div className="adm-login-field">
               <label htmlFor="adm-login-email">Email address</label>
@@ -97,6 +80,7 @@ export default function Login() {
                 />
               </div>
             </div>
+
             <div className="adm-login-field">
               <label htmlFor="adm-login-password">Password</label>
               <div className="adm-login-input">
@@ -109,7 +93,7 @@ export default function Login() {
                   onChange={event => setPassword(event.target.value)}
                   maxLength={128}
                   disabled={submitting}
-                  placeholder="Enter a password"
+                  placeholder="Enter your password"
                   required
                   aria-describedby={error ? "adm-login-error" : undefined}
                 />
@@ -123,14 +107,20 @@ export default function Login() {
                 </button>
               </div>
             </div>
+
             {error && <p id="adm-login-error" className="adm-login-error" role="alert">{error}</p>}
+
             <button type="submit" disabled={submitting} className="adm-login-submit">
               {submitting ? 'Signing in…' : 'Sign in'} <ArrowRight size={19} />
             </button>
           </form>
-        </div>
-        <footer className="adm-login-footer">Kind Pet Soul · Administration</footer>
-      </section>
+
+          <div className="adm-login-restricted">
+            <ShieldCheck size={16} aria-hidden="true" />
+            <span>Restricted to authorised administrators</span>
+          </div>
+        </section>
+      </div>
     </main>
   );
 }
