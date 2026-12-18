@@ -87,7 +87,7 @@ const member = nested({
   designation: text(120, false),
   image: image(),
   verified: { type: Boolean, default: false },
-  order: { type: Number, required: true, min: 0, max: 11, validate: Number.isInteger },
+  order: { type: Number, required: true, min: 0, validate: Number.isInteger },
 });
 
 const aboutSchema = new mongoose.Schema({
@@ -99,7 +99,7 @@ const aboutSchema = new mongoose.Schema({
   story: { type: nested({ ...sectionText, paragraphs, image: image(), imageAlt: text(250), buttonText: text(100) }), required: true },
   purpose: { type: nested({ eyebrow: text(80), heading: text(), mission: { type: purposeItem, required: true }, vision: { type: purposeItem, required: true } }), required: true },
   values: { type: nested({ ...sectionText, description: text(1000), items: { type: [valueItem], validate: { validator: items => items.length === 4 && items.every((item, index) => item.key === valueKeys[index]), message: 'The four existing value icons and their order must be preserved.' } } }), required: true },
-  team: { type: nested({ eyebrow: text(80), heading: text(), description: text(1000), members: { type: [member], validate: { validator: items => items.length <= 12 && new Set(items.map(item => item.id)).size === items.length && items.every((item, index) => item.order === index && (!item.verified || (item.name && item.designation))), message: 'Team members must have unique IDs and valid order. Verified profiles require a name and designation.' } } }), required: true },
+  team: { type: nested({ eyebrow: text(80), heading: text(), description: text(1000), members: { type: [member], validate: { validator: items => new Set(items.map(item => item.id)).size === items.length && items.every((item, index) => item.order === index && (!item.verified || (item.name && item.designation))), message: 'Team members must have unique IDs and valid order. Verified profiles require a name and designation.' } } }), required: true },
   metadata: { type: nested({ title: text(120), description: text(320), ogImage: image() }), required: true },
 }, { timestamps: true, strict: 'throw' });
 
