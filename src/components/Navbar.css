@@ -231,7 +231,8 @@
   position: absolute;
   top: 100%;
   left: 50%;
-  width: 310px;
+  width: 480px;
+  max-width: calc(100vw - 32px);
   padding: 0;
   background: var(--white);
   border: 1px solid #e0e7dc;
@@ -296,7 +297,10 @@
 ========================================= */
 
 .nav-dropdown-links {
-  padding: 9px 12px 13px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 12px 14px 14px;
 }
 
 .nav-dropdown-links a {
@@ -304,24 +308,23 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
-  min-height: 55px;
-  padding: 15px 12px;
+  gap: 10px;
+  min-height: 50px;
+  padding: 12px 14px;
   color: var(--forest);
-  border-radius: 7px;
+  background: #fcfdfb;
+  border: 1px solid #edf0eb;
+  border-radius: 8px;
   font-family: var(--font-body);
-  font-size: 17px;
+  font-size: 15.5px;
   font-weight: 500;
-  line-height: 1.5;
+  line-height: 1.35;
   text-decoration: none;
   transition:
     background 0.2s ease,
+    border-color 0.2s ease,
     color 0.2s ease,
     padding 0.25s ease;
-}
-
-.nav-dropdown-links a + a {
-  border-top: 1px solid #edf0eb;
 }
 
 .nav-dropdown-links a::before {
@@ -351,6 +354,7 @@
 
 .nav-dropdown-links a:hover {
   background: var(--ivory);
+  border-color: #d5ded4;
   color: var(--green);
   padding-left: 19px;
 }
@@ -983,20 +987,20 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 14px;
-  margin-bottom: 8px;
+  gap: 10px;
+  margin-bottom: 5px;
   color: #927018;
-  font-size: 14px;
+  font-size: 11px;
   font-weight: 700;
   line-height: 1.3;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.16em;
   white-space: nowrap;
   font-family: var(--font-body);
 }
 
 .nav-mission-label span {
   display: block;
-  width: 55px;
+  width: 36px;
   height: 1px;
   background: var(--gold);
   min-width: 10px;
@@ -1006,10 +1010,10 @@
 .nav-mission strong {
   display: block;
   font-family: var(--font-heading);
-  font-size: 30px;
+  font-size: 21px;
   font-weight: 700;
-  line-height: 1.15;
-  letter-spacing: -0.5px;
+  line-height: 1.25;
+  letter-spacing: -0.2px;
   color: var(--forest);
 }
 
@@ -1308,17 +1312,17 @@
   }
 
   .nav-mission-label {
-    gap: 12px;
-    font-size: 13px;
+    gap: 8px;
+    font-size: 10.5px;
     letter-spacing: 0.14em;
   }
 
   .nav-mission-label span {
-    width: 40px;
+    width: 28px;
   }
 
   .nav-mission strong {
-    font-size: 28px;
+    font-size: 19px;
   }
 
   .nav-actions {
@@ -1359,17 +1363,17 @@
   }
 
   .nav-mission-label {
-    gap: 8px;
-    font-size: 11px;
+    gap: 6px;
+    font-size: 10px;
     letter-spacing: 0.1em;
   }
 
   .nav-mission-label span {
-    width: 22px;
+    width: 18px;
   }
 
   .nav-mission strong {
-    font-size: 24px;
+    font-size: 17px;
   }
 
   .nav-rescue {
