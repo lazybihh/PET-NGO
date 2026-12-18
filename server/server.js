@@ -24,6 +24,17 @@ import adoptionRoutes, { serveAdoptionImage } from './routes/adoptionRoutes.js';
 import { initializeMedia } from './models/Media.js';
 import mediaRoutes, { serveMediaImage } from './routes/mediaRoutes.js';
 
+import { initializeHome } from './models/Home.js';
+import homeRoutes, { serveHomeImage } from './routes/homeRoutes.js';
+
+import { initializeContact } from './models/Contact.js';
+import contactRoutes from './routes/contactRoutes.js';
+import { initializePolicies } from './models/Policies.js';
+import policyRoutes, { servePolicyDocument } from './routes/policyRoutes.js';
+import { initializeGetInvolved } from './models/GetInvolved.js';
+import { initializeInvolvementRequests } from './models/InvolvementRequest.js';
+import getInvolvedRoutes, { serveGetInvolvedImage } from './routes/getInvolvedRoutes.js';
+
 const app = express();
 app.disable('x-powered-by');
 app.use((req, res, next) => {
@@ -31,6 +42,7 @@ app.use((req, res, next) => {
   next();
 });
 app.use(cors({ origin: process.env.CLIENT_ORIGIN, credentials: true, methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'] }));
+app.get('/uploads/home/:filename', serveHomeImage);
 app.get('/uploads/about/:filename', servePublicAboutImage);
 app.get('/uploads/settings/:filename', serveSettingsImage);
 app.get('/uploads/human-welfare/:filename', serveHumanWelfareImage);
@@ -38,6 +50,8 @@ app.get('/uploads/animal-feeding/:filename', serveAnimalFeedingImage);
 app.get('/uploads/animal-rescue/:filename', serveAnimalRescueImage);
 app.get('/uploads/adoption/:filename', serveAdoptionImage);
 app.get('/uploads/media-:kind/:filename', serveMediaImage);
+app.get('/uploads/policies/:filename', servePolicyDocument);
+app.get('/uploads/get-involved/:filename', serveGetInvolvedImage);
 app.use('/api', requireTrustedOrigin, express.json({ limit: '128kb' }));
 app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
 app.use('/api/auth', authRoutes);
@@ -48,10 +62,14 @@ app.use('/api', animalFeedingRoutes);
 app.use('/api', animalRescueRoutes);
 app.use('/api', adoptionRoutes);
 app.use('/api', mediaRoutes);
+app.use('/api', homeRoutes);
+app.use('/api', contactRoutes);
+app.use('/api', policyRoutes);
+app.use('/api', getInvolvedRoutes);
 app.use('/api', (req, res) => res.status(404).json({ message: 'Endpoint not found.' }));
 app.use((error, req, res, next) => {
   if (res.headersSent) return next(error);
-  if (error instanceof multer.MulterError) return res.status(400).json({ message: 'Upload limit exceeded or invalid upload fields (5 MB per image).' });
+  if (error instanceof multer.MulterError) return res.status(400).json({ message: 'Upload limit exceeded or invalid upload fields.' });
   if (['ValidationError', 'CastError', 'StrictModeError'].includes(error.name)) {
     return res.status(400).json({ message: 'Invalid content. Check required fields, text lengths, URLs and contact details.' });
   }
@@ -78,6 +96,11 @@ try {
   await initializeAdoption();
   await AdoptionApplication.init();
   await initializeMedia();
+  await initializeHome();
+  await initializeContact();
+  await initializePolicies();
+  await initializeGetInvolved();
+  await initializeInvolvementRequests();
   app.listen(Number(process.env.PORT || 5000), () => console.log(`Kind Pet Soul API listening on port ${process.env.PORT || 5000}`));
 } catch (error) {
   console.error('Startup failed:', error.message);
