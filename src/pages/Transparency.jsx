@@ -1,51 +1,94 @@
-import { useSettings, contactDetails } from '../services/settingsService';
+import { useSettings, fillSettingsTokens } from '../services/settingsService';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { getPolicy, policyDocumentUrl, documentCategoryLabels } from '../services/policyService';
 import './Transparency.css';
-
-const sections = [
-  [
-    "Our purpose",
-    "Kind Pet Soul focuses on animal rescue and care, animal feeding and human welfare. Our website explains these areas and provides ways to express interest in supporting them."
-  ],
-  [
-    "Responsible contributions",
-    "Contributions should be matched to current welfare needs. Contact the team before donating supplies or arranging assistance. Online payments are unavailable. Ask the team about receipts before donating."
-  ],
-  [
-    "Records and accountability",
-    "Contact the team to ask which registration documents, financial statements and activity reports are available. No financial totals, registration credentials or tax benefits are asserted without supporting records."
-  ],
-  [
-    "Respectful communication",
-    "We aim to communicate welfare needs with dignity. Representative photographs and example stories should not be interpreted as verified records of completed work."
-  ],
-  [
-    "Questions and feedback",
-    (contact, name) => `For questions or requests, contact ${name} in ${contact.location} at ${contact.email} or ${contact.phone}. You can ask about current needs, available records or how to raise a concern.`
-  ]
-];
 
 export default function Transparency() {
   const { settings } = useSettings();
-  const contact = contactDetails(settings.contact);
+  const [state, setState] = useState({ content: null, loading: true, error: '' });
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    setState({ content: null, loading: true, error: '' });
+    getPolicy('transparency', controller.signal)
+      .then(data => {
+        if (!controller.signal.aborted) setState({ content: data.content, loading: false, error: '' });
+      })
+      .catch(error => {
+        if (!controller.signal.aborted) setState({ content: null, loading: false, error: error.message });
+      });
+    return () => controller.abort();
+  }, [attempt]);
+  const retry = useCallback(() => setAttempt(value => value + 1), []);
+  const fill = value => fillSettingsTokens(value, settings);
+  const { content, loading, error } = state;
+
+  if (!content) {
+    return <div className="transparency-page">
+      <header className="transparency-intro">
+        <div className="transparency-wrap">
+          <nav className="transparency-breadcrumb" aria-label="Breadcrumb"><Link to="/">Home</Link><span aria-hidden="true">›</span><span aria-current="page">Transparency</span></nav>
+        </div>
+      </header>
+      <section className="transparency-wrap transparency-layout">
+        {error
+          ? <p role="alert">{error} <button type="button" className="transparency-button" onClick={retry}>Try again</button></p>
+          : loading && <p role="status">Loading transparency information…</p>}
+      </section>
+    </div>;
+  }
+
+  const documents = (content.documents || []).filter(item => item.fileUrl);
   return (
     <div className="transparency-page">
       <header className="transparency-intro">
         <div className="transparency-wrap">
           <nav className="transparency-breadcrumb" aria-label="Breadcrumb"><Link to="/">Home</Link><span aria-hidden="true">›</span><span aria-current="page">Transparency</span></nav>
-          <span className="transparency-eyebrow">Trust & accountability</span>
-          <h1>Transparency.</h1>
-          <p>Meaningful welfare begins with clear communication, responsible contributions and respect for the communities we serve.</p>
+          <span className="transparency-eyebrow">{fill(content.label)}</span>
+          <h1>{fill(content.title)}</h1>
+          <p>{fill(content.introduction)}</p>
           <span className="transparency-rule" aria-hidden="true" />
         </div>
       </header>
       <section className="transparency-wrap transparency-principles" aria-label="Our commitments">
-        {[['01','Clarity','Communicate needs and available support clearly.'],['02','Responsibility','Encourage thoughtful, appropriate contributions.'],['03','Dignity','Respect people, animals and their communities.']].map(([number,heading,body]) => <article key={number}><span className="transparency-eyebrow">{number}</span><h2>{heading}</h2><p>{typeof body === "function" ? body(contact, settings.branding.name) : body.replaceAll("Kind Pet Soul", () => settings.branding.name)}</p></article>)}
+        {content.commitments.map((item, index) => <article key={item.key}>
+          <span className="transparency-eyebrow">{String(index + 1).padStart(2, '0')}</span>
+          <h2>{fill(item.title)}</h2>
+          <p>{fill(item.description)}</p>
+        </article>)}
       </section>
       <div className="transparency-wrap transparency-layout">
         <div className="transparency-content">
-          {sections.map(([heading, body], index) => <section key={heading} id={`transparency-section-${index+1}`} className="transparency-section"><span className="transparency-eyebrow">{String(index+1).padStart(2,'0')}</span><h2>{heading}</h2><p>{typeof body === "function" ? body(contact, settings.branding.name) : body.replaceAll("Kind Pet Soul", () => settings.branding.name)}</p></section>)}
-          <div className="transparency-contact"><h2>Have a question?</h2><p>Reach out to the Kind Pet Soul team.</p><Link className="transparency-button" to="/contact">Contact us <span aria-hidden="true">↗</span></Link></div>
+          {content.sections.map((section, index) => <section key={section.id} id={`transparency-section-${index + 1}`} className="transparency-section">
+            <span className="transparency-eyebrow">{String(index + 1).padStart(2, '0')}</span>
+            <h2>{fill(section.heading)}</h2>
+            {section.paragraphs.map((paragraph, i) => <p key={i}>{fill(paragraph)}</p>)}
+            {section.list?.length > 0 && <ul className="transparency-list">
+              {section.list.map((item, i) => <li key={i}>{fill(item)}</li>)}
+            </ul>}
+          </section>)}
+          {documents.length > 0 && <section className="transparency-section transparency-documents" aria-labelledby="transparency-documents-heading">
+            <span className="transparency-eyebrow">Documents</span>
+            <h2 id="transparency-documents-heading">Supporting documents</h2>
+            <ul className="transparency-docs">
+              {documents.map(doc => <li key={doc.id} className="transparency-doc">
+                <div className="transparency-doc-text">
+                  <h3>{fill(doc.title)}</h3>
+                  {doc.description && <p>{fill(doc.description)}</p>}
+                  <span className="transparency-doc-meta">{[documentCategoryLabels[doc.category], doc.year].filter(Boolean).join(' · ')}</span>
+                </div>
+                <a className="transparency-doc-link" href={policyDocumentUrl(doc.fileUrl)} target="_blank" rel="noreferrer" download>
+                  Download PDF <span aria-hidden="true">↓</span>
+                </a>
+              </li>)}
+            </ul>
+          </section>}
+          <div className="transparency-contact">
+            <h2>{fill(content.cta.heading)}</h2>
+            <p>{fill(content.cta.description)}</p>
+            <Link className="transparency-button" to="/contact">{fill(content.cta.buttonText)} <span aria-hidden="true">↗</span></Link>
+          </div>
           <nav className="transparency-related" aria-label="Related information"><Link to="/privacy-policy">Privacy policy <span aria-hidden="true">↗</span></Link><Link to="/terms">Terms & conditions <span aria-hidden="true">↗</span></Link></nav>
         </div>
       </div>
