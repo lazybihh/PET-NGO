@@ -128,7 +128,8 @@
 }
 
 .adm-animal-rescue .adm-animal-rescue-field input,
-.adm-animal-rescue .adm-animal-rescue-field textarea {
+.adm-animal-rescue .adm-animal-rescue-field textarea,
+.adm-animal-rescue .adm-animal-rescue-field select {
   width: 100%;
   min-width: 0;
   border: 1px solid #cbd6cc;

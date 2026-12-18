@@ -17,18 +17,27 @@ import { requireTrustedOrigin } from './middleware/auth.js';
 import authRoutes from './routes/authRoutes.js';
 import aboutRoutes, { servePublicAboutImage } from './routes/aboutRoutes.js';
 
+import { initializeAdoption } from './models/Adoption.js';
+import AdoptionApplication from './models/AdoptionApplication.js';
+import adoptionRoutes, { serveAdoptionImage } from './routes/adoptionRoutes.js';
+
+import { initializeMedia } from './models/Media.js';
+import mediaRoutes, { serveMediaImage } from './routes/mediaRoutes.js';
+
 const app = express();
 app.disable('x-powered-by');
 app.use((req, res, next) => {
   res.set('X-Content-Type-Options', 'nosniff');
   next();
 });
-app.use(cors({ origin: process.env.CLIENT_ORIGIN, credentials: true, methods: ['GET', 'POST', 'PUT', 'OPTIONS'] }));
+app.use(cors({ origin: process.env.CLIENT_ORIGIN, credentials: true, methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'] }));
 app.get('/uploads/about/:filename', servePublicAboutImage);
 app.get('/uploads/settings/:filename', serveSettingsImage);
 app.get('/uploads/human-welfare/:filename', serveHumanWelfareImage);
 app.get('/uploads/animal-feeding/:filename', serveAnimalFeedingImage);
 app.get('/uploads/animal-rescue/:filename', serveAnimalRescueImage);
+app.get('/uploads/adoption/:filename', serveAdoptionImage);
+app.get('/uploads/media-:kind/:filename', serveMediaImage);
 app.use('/api', requireTrustedOrigin, express.json({ limit: '128kb' }));
 app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
 app.use('/api/auth', authRoutes);
@@ -37,6 +46,8 @@ app.use('/api', settingsRoutes);
 app.use('/api', humanWelfareRoutes);
 app.use('/api', animalFeedingRoutes);
 app.use('/api', animalRescueRoutes);
+app.use('/api', adoptionRoutes);
+app.use('/api', mediaRoutes);
 app.use('/api', (req, res) => res.status(404).json({ message: 'Endpoint not found.' }));
 app.use((error, req, res, next) => {
   if (res.headersSent) return next(error);
@@ -44,7 +55,8 @@ app.use((error, req, res, next) => {
   if (['ValidationError', 'CastError', 'StrictModeError'].includes(error.name)) {
     return res.status(400).json({ message: 'Invalid content. Check required fields, text lengths, URLs and contact details.' });
   }
-  if (error.status === 400 || error.status === 413) return res.status(error.status).json({ message: error.status === 413 ? 'Request too large.' : error.message });
+  if (error.code === 11000) return res.status(409).json({ message: 'This record already exists or has changed. Reload and try again.' });
+  if ([400, 404, 409, 413].includes(error.status)) return res.status(error.status).json({ message: error.status === 413 ? 'Request too large.' : error.message });
   console.error(error);
   res.status(500).json({ message: 'The server could not complete the request.' });
 });
@@ -63,6 +75,9 @@ try {
   await initializeHumanWelfare();
   await initializeAnimalFeeding();
   await initializeAnimalRescue();
+  await initializeAdoption();
+  await AdoptionApplication.init();
+  await initializeMedia();
   app.listen(Number(process.env.PORT || 5000), () => console.log(`Kind Pet Soul API listening on port ${process.env.PORT || 5000}`));
 } catch (error) {
   console.error('Startup failed:', error.message);

@@ -4,7 +4,8 @@ import { useSettings, contactDetails, usePageMetadata } from '../services/settin
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, PawPrint, PhoneCall, ShieldCheck, HeartPulse, Sprout, MapPin, ClipboardCheck, HandHeart, Package, Heart, Maximize2, X, ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react';
-import { visibleStories } from '../data/mediaData';
+import { useMedia } from '../services/mediaService';
+import { selectRelatedRecords } from '../data/mediaData';
 import './AnimalRescue.css';
 
 
@@ -12,7 +13,6 @@ import './AnimalRescue.css';
 
 
 
-const stories = visibleStories.filter(story => story.category === 'Rescue & Recovery').slice(0, 2);
 
 
 function RescuePhoto({ photo, onOpen, eager = false }) {
@@ -128,6 +128,7 @@ function RescueViewer({ initial, onClose, trigger, allPhotos }) {
 }
 
 export default function AnimalRescue() {
+  const { data: media } = useMedia('stories');
   const { settings } = useSettings();
   const contact = contactDetails(settings.contact);
   const [preview, setPreview] = useState(null);
@@ -167,6 +168,7 @@ export default function AnimalRescue() {
         : <p role="status">Loading…</p>}
     </section>
   );
+  const stories = selectRelatedRecords(media.records, data.related.recordIds);
   const photos = [
     data.photographs.photo1,
     data.photographs.photo2,

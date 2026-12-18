@@ -1,3 +1,4 @@
+import { useMedia } from '../services/mediaService';
 import { useSettings, contactDetails } from '../services/settingsService';
 
 import React, { useEffect, useRef, useState } from 'react';
@@ -18,7 +19,7 @@ import {
   Image as ImageIcon,
 } from 'lucide-react';
 
-import { visibleAnimals } from '../data/adoptionData';
+import { useAnimals, adoptionImage } from '../services/adoptionService';
 import './Home.css';
 
 const actions = [
@@ -193,6 +194,7 @@ function CountUp({ to, suffix = '' }) {
 
 export default function Home() {
   const { settings } = useSettings();
+  const { items: visibleAnimals, loading: adoptionLoading, error: adoptionError } = useAnimals(true);
   const contact = contactDetails(settings.contact);
   const [activeBanner, setActiveBanner] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -219,9 +221,10 @@ export default function Home() {
     );
   };
 
-  // Replace with verified records when the backend is connected.
-  const activities = [];
-  const gallery = [];
+  const { data: activityMedia } = useMedia('activities');
+  const { data: galleryMedia } = useMedia('gallery');
+  const activities = activityMedia.records;
+  const gallery = galleryMedia.records;
 
   // Supports both homepage images and shared adoption images.
   const image = (file, label, extra = '') => (
@@ -237,7 +240,9 @@ export default function Home() {
       {file && (
         <img
           src={
-            file.startsWith('/images/')
+            file.startsWith('/uploads/')
+              ? adoptionImage(file)
+              : (file.startsWith('/images/') || /^https?:\/\//i.test(file))
               ? file
               : `/images/home/${file}`
           }
@@ -274,6 +279,7 @@ export default function Home() {
     .slice(0, 4)
     .map((animal) => ({
       id: animal.id,
+      sample: animal.sample,
       file: animal.images?.[0] || '',
       name: animal.name,
       meta: [
@@ -286,40 +292,11 @@ export default function Home() {
       trait:
         animal.summary ||
         'Explore this animal’s profile and care information.',
-      sample: animal.sample,
       to: `/adoption/${animal.slug}`,
     }));
 
-  const activityList = activities.length
-    ? activities
-    : [
-        {
-          id: 1,
-          file: 'activity-1.jpg',
-          category: 'Animal Welfare',
-          title: 'Caring for animals in need',
-        },
-        {
-          id: 2,
-          file: 'activity-2.jpg',
-          category: 'Human Welfare',
-          title: 'Supporting families and communities',
-        },
-      ];
-
-  const galleryList = gallery.length
-    ? gallery
-    : [
-        'A cat resting outdoors',
-        'Volunteers providing water to cattle',
-        'Warm clothing for the community',
-        'Cats resting in a shelter',
-        'Volunteers sorting donated supplies',
-      ].map((label, i) => ({
-        id: i,
-        file: `gallery-${i + 1}.jpg`,
-        label,
-      }));
+  const activityList = activities.slice(0, 2).map(item => ({ ...item, file: item.coverImage }));
+  const galleryList = gallery.slice(0, 5).map(item => ({ ...item, file: item.src, label: item.title }));
 
   return (
     <main className="home-page">
@@ -600,19 +577,16 @@ export default function Home() {
             )}
           </header>
 
-          {adoptionList.length === 0 && (
+          {adoptionLoading && <p role="status">Loading featured animals…</p>}
+          {adoptionError && <p role="alert">Featured animals are currently unavailable. Visit the adoption page to try again.</p>}
+          {!adoptionLoading && !adoptionError && adoptionList.length === 0 && (
             <p>
               No featured animals at the moment.
               Visit our adoption page for updates.
             </p>
           )}
 
-          {adoptionList.length > 0 && adoptionList.every((p) => p.sample) && (
-            <p className="home-adoption-disclosure">
-              These profiles are fictional. Contact us to ask which animals are available.
-            </p>
-          )}
-
+          {adoptionList.some(animal => animal.sample) && <p className="home-adoption-disclosure">{adoptionList.every(animal => animal.sample) ? 'Example adoption profiles; not currently available animals.' : 'Example profiles are not available for adoption.'}</p>}
           <div className="home-adoption-grid">
             {adoptionList.map((p) => (
               <article
@@ -622,7 +596,8 @@ export default function Home() {
                 {image(p.file, p.name)}
 
                 <div className="home-adoption-body">
-                  <h3>{p.name}{p.sample && adoptionList.some(other => !other.sample) && ' (fictional profile)'}</h3>
+                  <h3>{p.name}</h3>
+                  {p.sample && adoptionList.some(animal => !animal.sample) && <p className="home-adoption-meta">Example profile</p>}
 
                   {p.meta && (
                     <p className="home-adoption-meta">
@@ -648,7 +623,7 @@ export default function Home() {
       </section>
 
       {/* ACTIVITIES */}
-      <section className="home-activities home-section">
+      {activityList.length > 0 && <section className="home-activities home-section">
         <div className="home-container">
 
           <header className="home-section-top">
@@ -657,7 +632,7 @@ export default function Home() {
                 Explore our work
               </span>
 
-              <h2>Examples of community care.</h2>
+              <h2>{activityList.length && activityList.every(item => item.sample) ? 'Examples of community care.' : 'Community care in action.'}</h2>
             </div>
 
             {link(
@@ -680,13 +655,13 @@ export default function Home() {
                     {a.category}
                   </span>
 
-                  <h3>{a.title}</h3>
+                  <h3>{a.title}</h3>{a.sample && activityList.some(item => !item.sample) && <p>Example activity</p>}
 
                   <Link
                     className="home-text-link"
-                    to="/activities"
+                    to={`/activities/${a.slug}`}
                   >
-                    Explore activities
+                    Explore activity
                     <ArrowUpRight size={16} />
                   </Link>
                 </div>
@@ -695,16 +670,16 @@ export default function Home() {
           </div>
 
         </div>
-      </section>
+      </section>}
 
       {/* GALLERY */}
-      <section className="home-gallery home-section">
+      {galleryList.length > 0 && <section className="home-gallery home-section">
         <div className="home-container">
 
           <header className="home-section-top">
             <div className="home-heading">
               <span className="home-eyebrow">
-                Gallery · Representative images
+                {galleryList.some(item => item.sample) ? 'Gallery · Representative images' : 'Gallery'}
               </span>
 
               <h2>Community care in pictures.</h2>
@@ -726,7 +701,7 @@ export default function Home() {
           </div>
 
         </div>
-      </section>
+      </section>}
 
       {/* GET INVOLVED */}
       <section className="home-involved home-section">

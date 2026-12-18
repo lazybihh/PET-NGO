@@ -35,6 +35,11 @@ import SiteSettings from "./pages/admin/SiteSettings";
 import AdminHumanWelfare from "./pages/admin/HumanWelfare";
 import AdminAnimalFeeding from "./pages/admin/AnimalFeeding";
 import AdminAnimalRescue from "./pages/admin/AnimalRescue";
+import AdminAdoption from "./pages/admin/Adoption";
+import AdoptionApplications from "./pages/admin/AdoptionApplications";
+import AdminActivities from "./pages/admin/Activities";
+import AdminStories from "./pages/admin/Stories";
+import AdminGallery from "./pages/admin/Gallery";
 import { SettingsProvider, useSettings, usePageMetadata } from "./services/settingsService";
 import "./App.css";
 
@@ -62,8 +67,8 @@ const adminGroups = [
     title: 'Adoption',
     Icon: PawPrint,
     children: [
-      { title: 'Animal Profiles', path: '/admin/adoption' },
-      { title: 'Adoption Applications', path: '/admin/adoption/applications' }
+      { title: 'Animal Profiles', path: '/admin/adoption', Component: AdminAdoption },
+      { title: 'Adoption Applications', path: '/admin/adoption/applications', Component: AdoptionApplications }
     ]
   },
   {
@@ -80,9 +85,9 @@ const adminGroups = [
     title: 'Media',
     Icon: Images,
     children: [
-      { title: 'Activities', path: '/admin/activities' },
-      { title: 'Success Stories', path: '/admin/stories' },
-      { title: 'Gallery', path: '/admin/gallery' }
+      { title: 'Activities', path: '/admin/activities', Component: AdminActivities },
+      { title: 'Success Stories', path: '/admin/stories', Component: AdminStories },
+      { title: 'Gallery', path: '/admin/gallery', Component: AdminGallery }
     ]
   },
   {
@@ -117,7 +122,7 @@ const adminGroups = [
 function AppLayout() {
   const { pathname } = useLocation();
   const { settings } = useSettings();
-  usePageMetadata(['/about', '/animal-rescue', '/animal-feeding', '/human-welfare'].includes(pathname.replace(/\/$/, '').toLowerCase()) ? null : settings.metadata);
+  usePageMetadata(/^\/(adoption|activities|stories)(?:\/|$)/i.test(pathname) || ['/about', '/animal-rescue', '/animal-feeding', '/human-welfare'].includes(pathname.replace(/\/$/, '').toLowerCase()) ? null : settings.metadata);
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [pathname]);

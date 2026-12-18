@@ -16,8 +16,8 @@
 .gal-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
 .gal-heading h2 { margin: 0; color: #063d28; font-size: clamp(28px, 2.7vw, 36px); }
 .gal-heading > span { font-size: 17px; color: #43584b; }
-.gal-filters { display: flex; gap: 4px; flex-wrap: nowrap; padding: 5px; background: #f8f7f0; border: 1px solid #dce2d7; border-radius: 12px; }
-.gal-filters button { flex: 1 1 auto; white-space: nowrap; padding: 10px 12px; min-height: 46px; border: 1px solid transparent; background: transparent; color: #063d28; border-radius: 8px; font-size: 17px; font-weight: 500; }
+.gal-filters { display: flex; gap: 4px; flex-wrap: wrap; padding: 5px; background: #f8f7f0; border: 1px solid #dce2d7; border-radius: 12px; }
+.gal-filters button { flex: 1 1 auto; white-space: normal; overflow-wrap: anywhere; padding: 10px 12px; min-height: 46px; border: 1px solid transparent; background: transparent; color: #063d28; border-radius: 8px; font-size: 17px; font-weight: 500; }
 .gal-filters button:hover { border-color: #246344; }
 .gal-filters button[aria-pressed='true'] { background: #063d28; color: #fff; border-color: #063d28; }
 .gal-select { display: none; }

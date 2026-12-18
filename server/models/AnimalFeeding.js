@@ -112,6 +112,7 @@ const defaults = {
     ]
   },
   "related": {
+    "recordIds": ["activity-1"],
     "sectionLabel": "06 / Explore our work",
     "heading": "Feeding initiatives.",
     "buttonText": "All activities",
@@ -181,6 +182,12 @@ const text = (maxlength = 180, required = true) => ({ type: String, trim: true, 
 const image = () => ({ type: String, default: '', maxlength: 350 });
 const nested = fields => new mongoose.Schema(fields, { _id: false, strict: 'throw' });
 
+function validRecordIds(ids) {
+  return Array.isArray(ids) && ids.length <= 2 &&
+    ids.every(id => typeof id === 'string' && /^[a-z0-9-]{1,80}$/.test(id)) &&
+    new Set(ids).size === ids.length;
+}
+
 const schema = new mongoose.Schema({
   key: { type: String, enum: ['animal-feeding'], default: 'animal-feeding', unique: true, required: true, immutable: true },
   revision: { type: Number, default: 0, min: 0, required: true },
@@ -191,7 +198,13 @@ const schema = new mongoose.Schema({
   responsible: { type: nested({ sectionLabel: text(180, true), heading: text(180, true), cards: { type: [nested({ title: text(180, true), text: text(3000, true) })], validate: { validator: items => items.length === 4, message: 'Keep the existing cards slots.' } } }), required: true },
   seasonal: { type: nested({ caption: text(180, true), sectionLabel: text(180, true), heading: text(180, true), cards: { type: [nested({ title: text(180, true), text: text(3000, true) })], validate: { validator: items => items.length === 3, message: 'Keep the existing cards slots.' } } }), required: true },
   involvement: { type: nested({ sectionLabel: text(180, true), heading: text(180, true), cards: { type: [nested({ title: text(180, true), text: text(3000, true) })], validate: { validator: items => items.length === 3, message: 'Keep the existing cards slots.' } } }), required: true },
-  related: { type: nested({ sectionLabel: text(180, true), heading: text(180, true), buttonText: text(180, true), cardButtonText: text(180, true) }), required: true },
+  related: { type: nested({
+    recordIds: {
+      type: [String],
+      default: () => [...defaults.related.recordIds],
+      validate: { validator: validRecordIds, message: 'Select up to two distinct media records.' }
+    },
+    sectionLabel: text(180, true), heading: text(180, true), buttonText: text(180, true), cardButtonText: text(180, true) }), required: true },
   faq: { type: nested({ sectionLabel: text(180, true), heading: text(180, true), items: { type: [nested({ question: text(250), answer: text(3000) })], validate: { validator: items => items.length <= 30, message: 'Add no more than 30 FAQs.' } } }), required: true },
   photographs: { type: nested({ photo1: nested({ src: image(), alt: text(250, true), caption: text(180, true) }), photo2: nested({ src: image(), alt: text(250, true), caption: text(180, true) }), photo3: nested({ src: image(), alt: text(250, true), caption: text(180, true) }), photo4: nested({ src: image(), alt: text(250, true), caption: text(180, true) }), photo5: nested({ src: image(), alt: text(250, true), caption: text(180, true) }) }), required: true },
   metadata: { type: nested({ title: text(120), description: text(320), ogImage: image() }), required: true },
@@ -202,6 +215,8 @@ export const sections = Object.keys(defaults);
 
 export function pageContent(document, admin = false) {
   const data = Object.fromEntries(sections.map(key => [key, document[key]]));
+  // Existing documents predate this field. Preserve the original cards without reseeding content.
+  data.related = { ...data.related, recordIds: data.related?.recordIds ?? [...defaults.related.recordIds] };
   if (admin) {
     data.revision = document.revision;
     data.updatedAt = document.updatedAt;
@@ -212,6 +227,7 @@ export function pageContent(document, admin = false) {
 // Reject missing, unknown or incorrectly typed values before Mongoose casting.
 export function validContent(template, value, key = '') {
   if (typeof template === 'string') return typeof value === 'string';
+  if (key === 'recordIds') return validRecordIds(value);
   if (Array.isArray(template)) {
     if (!Array.isArray(value)) return false;
     if (key === 'items') return value.length <= 30 && value.every(item => validContent({ question: '', answer: '' }, item));

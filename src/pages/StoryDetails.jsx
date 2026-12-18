@@ -3,7 +3,9 @@ import { Link, useParams } from 'react-router-dom';
 import {
   ArrowUpRight, PawPrint, Share2, Copy, ChevronLeft, ChevronRight, Image as ImageIcon, Maximize2, X
 } from 'lucide-react';
-import { visibleStories, formatMediaDate } from '../data/mediaData';
+import { formatMediaDate } from '../data/mediaData';
+import { useMedia } from '../services/mediaService';
+import { useSettings, usePageMetadata } from '../services/settingsService';
 import './StoryDetails.css';
 
 function PhotoButton({ photo, onClick, onFailure, imageFailed }) {
@@ -144,7 +146,12 @@ function ShareLinks({ title }) {
 
 export default function StoryDetails() {
   const { slug } = useParams();
+  const { data, status } = useMedia('stories');
+  const visibleStories = data.records;
+  const { settings } = useSettings();
   const story = visibleStories.find(s => s.slug === slug);
+  usePageMetadata(story ? { title: `${story.title} | ${settings.branding.name}`, description: story.summary, ogImage: story.coverImage || settings.metadata.ogImage } : settings.metadata);
+  if (status !== 'ready') return <section className="std-page std-empty" role="status">{status === 'loading' ? 'Loading…' : 'Unable to load content. Please refresh to try again.'}</section>;
 
   if (!story) {
     return (
@@ -155,10 +162,10 @@ export default function StoryDetails() {
     );
   }
 
-  return <StoryArticle key={slug} story={story} />;
+  return <StoryArticle key={slug} story={story} visibleStories={visibleStories} />;
 }
 
-function StoryArticle({ story }) {
+function StoryArticle({ story, visibleStories }) {
   const [preview, setPreview] = useState(null);
   const [failedPhotos, setFailedPhotos] = useState(new Set());
   const related = visibleStories.filter(s => s.id !== story.id)
@@ -228,10 +235,10 @@ function StoryArticle({ story }) {
               const hasImageSlot = imageSlots.has(index);
               const photo = extra[index] || { src: '' };
               return (
-                <section key={block.heading} className={hasImageSlot ? 'std-pair' : 'std-text'}>
+                <section key={index} className={hasImageSlot ? 'std-pair' : 'std-text'}>
                   <div>
                     <h2>{block.heading}</h2>
-                    {block.paragraphs.map(text => <p key={text}>{text}</p>)}
+                    {block.paragraphs.map((text, paragraphIndex) => <p key={paragraphIndex}>{text}</p>)}
                   </div>
                   {hasImageSlot && storyFigure(photo, index)}
                 </section>

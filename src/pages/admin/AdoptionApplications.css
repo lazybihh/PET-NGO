@@ -1,0 +1,281 @@
+.adm-applications-page {
+  color: #143a29;
+  font: 400 17px/1.55 'DM Sans', sans-serif;
+  min-width: 0;
+  container-type: inline-size;
+}
+.adm-applications-page *, .adm-applications-page *::before, .adm-applications-page *::after {
+  box-sizing: border-box;
+}
+.adm-applications-page h1, .adm-applications-page h2, .adm-applications-page h3, .adm-applications-page h4, .adm-applications-page p {
+  margin: 0;
+  color: inherit;
+}
+.adm-applications-page h1 {
+  font-size: clamp(28px, 4cqi, 38px);
+  line-height: 1.2;
+}
+.adm-applications-page h2 {
+  font-size: 27px;
+  line-height: 1.25;
+}
+.adm-applications-page h3 {
+  font-size: 22px;
+  line-height: 1.3;
+}
+.adm-applications-page h4 {
+  font-size: 19px;
+}
+.adm-applications-page p {
+  font-size: 17px;
+  line-height: 1.55;
+  color: #52665a;
+}
+.adm-applications-page button, .adm-applications-page a {
+  font: 600 16px/1.3 'DM Sans', sans-serif;
+}
+.adm-applications-page button, .adm-applications-heading a, .adm-applications-actions a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #164831;
+  background: #fff;
+  border: 1px solid #cbd6cb;
+  border-radius: 9px;
+  min-height: 44px;
+  padding: 10px 15px;
+  text-decoration: none;
+  cursor: pointer;
+}
+.adm-applications-page button:hover:not(:disabled), .adm-applications-actions a:hover, .adm-applications-heading a:hover {
+  background: #e8efe6;
+}
+.adm-applications-page button:disabled {
+  opacity: .48;
+  cursor: not-allowed;
+}
+.adm-applications-page :focus-visible {
+  outline: 2px solid #997019;
+  outline-offset: 3px;
+}
+.adm-applications-page .adm-applications-primary {
+  background: #063d28;
+  border-color: #063d28;
+  color: white;
+}
+.adm-applications-page .adm-applications-primary:hover:not(:disabled) {
+  background: #246344;
+}
+.adm-applications-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+.adm-applications-heading p {
+  margin-top: 6px;
+}
+.adm-applications-eyebrow {
+  display: block;
+  color: #87651e;
+  text-transform: uppercase;
+  letter-spacing: .09em;
+  font-weight: 700;
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+.adm-applications-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.adm-applications-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 20px;
+  padding: 8px;
+  background: #fff;
+  border: 1px solid #dbe3d8;
+  border-radius: 12px;
+}
+.adm-applications-tabs button {
+  border-color: transparent;
+  background: transparent;
+}
+.adm-applications-tabs button[aria-pressed='true'] {
+  background: #e5eee4;
+  border-color: #cbdac8;
+  color: #063d28;
+}
+.adm-applications-panel {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+  margin: 0 0 18px;
+  padding: clamp(16px, 3cqi, 28px);
+  background: #fff;
+  border: 1px solid #dbe3d8;
+  border-radius: 12px;
+}
+.adm-applications-panel .adm-applications-heading {
+  margin-bottom: 0;
+}
+.adm-applications-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-items: start;
+}
+.adm-applications-field {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  color: #143a29;
+  font-weight: 600;
+  font-size: 17px;
+}
+.adm-applications-page input:not([type='checkbox']):not([type='file']), .adm-applications-page textarea, .adm-applications-page select {
+  width: 100%;
+  min-width: 0;
+  padding: 12px 14px;
+  min-height: 46px;
+  background: #fff;
+  color: #1d3828;
+  border: 1px solid #cbd6cb;
+  border-radius: 8px;
+  font: 400 17px/1.5 'DM Sans', sans-serif;
+}
+.adm-applications-page textarea {
+  resize: vertical;
+}
+.adm-applications-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+.adm-applications-stats > div {
+  display: grid;
+  gap: 8px;
+  padding: 20px;
+  border: 1px solid #dbe3d8;
+  border-radius: 12px;
+  background: #fff;
+}
+.adm-applications-stats strong {
+  font-size: 31px;
+  line-height: 1.2;
+  color: #063d28;
+}
+.adm-applications-table-wrap {
+  overflow-x: auto;
+  max-width: 100%;
+}
+.adm-applications-page table {
+  border-collapse: collapse;
+  width: 100%;
+  min-width: 620px;
+  font-size: 16px;
+}
+.adm-applications-page th, .adm-applications-page td {
+  text-align: left;
+  vertical-align: middle;
+  padding: 15px 12px;
+  border-bottom: 1px solid #e2e8df;
+}
+.adm-applications-page th {
+  color: #516757;
+  font-weight: 700;
+  font-size: 14px;
+}
+.adm-applications-pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.adm-applications-savebar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 18px;
+  background: #f7f8f2;
+  border: 1px solid #cbd6cb;
+  border-radius: 10px;
+  box-shadow: 0 -4px 18px #063d2810;
+}
+.adm-applications-error, .adm-applications-success {
+  padding: 12px 16px;
+  border-radius: 8px;
+  margin-bottom: 14px !important;
+  overflow-wrap: anywhere;
+}
+.adm-applications-page .adm-applications-error {
+  background: #f9e8e5;
+  color: #8a3028;
+}
+.adm-applications-page .adm-applications-success {
+  background: #e6f1e3;
+  color: #246344;
+}
+@container (max-width: 680px) { .adm-applications-grid {
+  grid-template-columns: 1fr;
+} }
+@container (max-width: 420px) { .adm-applications-savebar {
+  align-items: stretch;
+} .adm-applications-savebar .adm-applications-actions {
+  width: 100%;
+} .adm-applications-savebar button {
+  flex: 1;
+} }
+
+.adm-applications-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+  gap: 18px;
+  margin: 0;
+}
+.adm-applications-facts > div {
+  border-bottom: 1px solid #e2e8df;
+  padding: 0 0 12px;
+  min-width: 0;
+}
+.adm-applications-facts dt {
+  font-size: 15px;
+  color: #52665a;
+}
+.adm-applications-facts dd {
+  margin: 4px 0 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.adm-applications-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.adm-applications-history {
+  display: grid;
+  gap: 12px;
+  padding-left: 25px;
+  margin: 0;
+}
+.adm-applications-history li {
+  padding-left: 8px;
+}
+.adm-applications-history span {
+  display: block;
+  color: #52665a;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}

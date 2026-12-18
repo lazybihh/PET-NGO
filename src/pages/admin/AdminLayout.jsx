@@ -1,10 +1,19 @@
 import { useSettings } from '../../services/settingsService';
-import { useEffect, useRef, useState } from 'react';
-import { matchPath, Navigate, Outlet, useLocation } from 'react-router-dom';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { matchPath, Navigate, Outlet, useLocation, useOutletContext } from 'react-router-dom';
 import AdminSidebar from './AdminSidebar';
 import AdminTopbar from './AdminTopbar';
 import { getAdminSession, logout } from '../../services/authService';
 import './AdminLayout.css';
+
+// Each editor registers its current unsaved/saving state with the shared shell.
+export function useAdminNavigationGuard(dirty, saving = false) {
+  const register = useOutletContext();
+  useLayoutEffect(() => {
+    if (!register || (!dirty && !saving)) return;
+    return register({ dirty, saving });
+  }, [register, dirty, saving]);
+}
 
 export default function AdminLayout({ groups }) {
   const [admin, setAdmin] = useState(null);
@@ -87,6 +96,36 @@ export default function AdminLayout({ groups }) {
 function AdminWorkspace({ groups, admin, onLogout, signingOut, authError }) {
   const { settings } = useSettings();
   const { pathname } = useLocation();
+  const guards = useRef(new Set());
+  const registerGuard = useCallback(state => {
+    guards.current.add(state);
+    return () => { guards.current.delete(state); };
+  }, []);
+
+  function canLeave() {
+    const states = [...guards.current];
+    if (states.some(state => state.saving)) {
+      window.alert('Please finish saving before leaving this page.');
+      return false;
+    }
+    return !states.some(state => state.dirty) || window.confirm('Leave this page and discard unsaved changes?');
+  }
+
+  function guardNavigation(event) {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = event.target.closest?.('a[href]');
+    if (!link || (link.target && link.target !== '_self') || link.hasAttribute('download')) return;
+    const destination = new URL(link.href, window.location.href);
+    if (destination.origin === window.location.origin && destination.pathname === window.location.pathname && destination.search === window.location.search) return;
+    if (!canLeave()) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  }
+
+  function guardedLogout() {
+    if (canLeave()) onLogout();
+  }
   const activeItem = groups.flatMap(group => group.children.map(item => ({ ...item, group: group.title })))
     .filter(item => item.Component && matchPath({ path: item.path, end: false }, pathname))
     .sort((a, b) => b.path.length - a.path.length)[0];
@@ -145,7 +184,7 @@ function AdminWorkspace({ groups, admin, onLogout, signingOut, authError }) {
   }
 
   return (
-    <div className={`adm-layout${collapsed && !mobile ? ' adm-layout--collapsed' : ''}`}>
+    <div className={`adm-layout${collapsed && !mobile ? ' adm-layout--collapsed' : ''}`} onClickCapture={guardNavigation}>
       <a className="adm-layout-skip" href="#admin-main">Skip to main content</a>
       {!mobile && <AdminSidebar
         groups={groups}
@@ -153,7 +192,7 @@ function AdminWorkspace({ groups, admin, onLogout, signingOut, authError }) {
         dashboardActive={dashboardActive}
         collapsed={collapsed}
         onExpand={() => setCollapsed(false)}
-        onLogout={onLogout}
+        onLogout={guardedLogout}
         signingOut={signingOut}
       />}
       <dialog
@@ -175,7 +214,7 @@ function AdminWorkspace({ groups, admin, onLogout, signingOut, authError }) {
           dashboardActive={dashboardActive}
           mobile
           onClose={closeDrawer}
-          onLogout={onLogout}
+          onLogout={guardedLogout}
           signingOut={signingOut}
         />}
       </dialog>
@@ -183,7 +222,7 @@ function AdminWorkspace({ groups, admin, onLogout, signingOut, authError }) {
         <AdminTopbar
           pageTitle={pageTitle}
           admin={admin}
-          onLogout={onLogout}
+          onLogout={guardedLogout}
           signingOut={signingOut}
           groupTitle={activeItem?.group}
           toggleRef={toggleRef}
@@ -195,7 +234,7 @@ function AdminWorkspace({ groups, admin, onLogout, signingOut, authError }) {
           {authError && <p className="adm-layout-auth-error" role="alert">
             {authError}
           </p>}
-          <Outlet />
+          <Outlet context={registerGuard} />
         </main>
         <footer className="adm-layout-footer">
           <span>{settings.branding.name} · Administration</span>

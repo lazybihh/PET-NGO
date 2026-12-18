@@ -1,0 +1,363 @@
+.adm-activities {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+  color: var(--adm-ink, #20382a);
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.adm-activities .adm-activities-heading,
+.adm-activities .adm-activities-section-head,
+.adm-activities .adm-activities-toolbar,
+.adm-activities .adm-activities-actions,
+.adm-activities .adm-activities-tabs,
+.adm-activities .adm-activities-checks {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  min-width: 0;
+}
+
+.adm-activities .adm-activities-heading,
+.adm-activities .adm-activities-section-head {
+  justify-content: space-between;
+}
+
+.adm-activities .adm-activities-heading h1 {
+  font-family: var(--font-heading, Georgia, serif);
+  font-size: 36px;
+  line-height: 1.2;
+  margin: 6px 0 8px;
+  color: #063d28;
+}
+
+.adm-activities .adm-activities-kicker {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .09em;
+  color: #80621f;
+}
+
+.adm-activities p,
+.adm-activities .adm-activities-field,
+.adm-activities input,
+.adm-activities select,
+.adm-activities textarea,
+.adm-activities button,
+.adm-activities .adm-activities-button {
+  font-family: var(--font-body, sans-serif);
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.adm-activities p {
+  margin: 0;
+}
+
+.adm-activities h2 {
+  font-size: 24px;
+  line-height: 1.3;
+  margin: 0;
+  color: #063d28;
+}
+
+.adm-activities h3 {
+  font-size: 20px;
+  line-height: 1.4;
+  margin: 0;
+  color: #063d28;
+}
+
+.adm-activities .adm-activities-panel,
+.adm-activities .adm-activities-tabs,
+.adm-activities .adm-activities-stats > div,
+.adm-activities .adm-activities-savebar {
+  background: #fff;
+  border: 1px solid var(--adm-line, #d9e1d6);
+  border-radius: 12px;
+}
+
+.adm-activities .adm-activities-panel,
+.adm-activities .adm-activities-subpanel,
+.adm-activities .adm-activities-photo,
+.adm-activities .adm-activities-category-list,
+.adm-activities .adm-activities-records,
+.adm-activities .adm-activities-form,
+.adm-activities .adm-activities-fieldset {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+
+.adm-activities .adm-activities-panel {
+  padding: 24px;
+}
+
+.adm-activities .adm-activities-subpanel {
+  padding: 18px;
+  border: 1px solid #d9e1d6;
+  border-radius: 10px;
+  background: #fafbf8;
+}
+
+.adm-activities .adm-activities-tabs {
+  padding: 9px;
+}
+
+.adm-activities button,
+.adm-activities .adm-activities-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 14px;
+  min-height: 44px;
+  border: 1px solid #d3ded0;
+  border-radius: 8px;
+  color: #063d28;
+  background: #fff;
+  cursor: pointer;
+  text-decoration: none;
+  font-weight: 600;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.adm-activities button:hover:not(:disabled),
+.adm-activities .adm-activities-button:hover {
+  background: #edf3eb;
+}
+
+.adm-activities .adm-activities-tabs button[aria-pressed='true'] {
+  background: #e5eee4;
+  border-color: #bcd1ba;
+}
+
+.adm-activities .adm-activities-primary {
+  background: #063d28;
+  border-color: #063d28;
+  color: #fff;
+}
+
+.adm-activities .adm-activities-primary:hover:not(:disabled) {
+  background: #246344;
+}
+
+.adm-activities button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.adm-activities input:focus-visible,
+.adm-activities button:focus-visible,
+.adm-activities a:focus-visible,
+.adm-activities select:focus-visible,
+.adm-activities textarea:focus-visible {
+  outline: 2px solid #927018;
+  outline-offset: 2px;
+}
+
+.adm-activities .adm-activities-grid,
+.adm-activities .adm-activities-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 16px;
+  min-width: 0;
+}
+
+.adm-activities .adm-activities-stats > div {
+  display: grid;
+  gap: 6px;
+  padding: 20px;
+}
+
+.adm-activities .adm-activities-stats strong {
+  font-size: 30px;
+  line-height: 1.15;
+  color: #063d28;
+}
+
+.adm-activities .adm-activities-field {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+  min-width: 0;
+}
+
+.adm-activities input:not([type='checkbox']):not([type='file']),
+.adm-activities textarea,
+.adm-activities select {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  color: #202020;
+  border: 1px solid #cdd9cb;
+  border-radius: 8px;
+  background: #fff;
+  padding: 11px 12px;
+  min-height: 46px;
+  font-weight: 400;
+}
+
+.adm-activities textarea {
+  resize: vertical;
+}
+
+.adm-activities input[readonly] {
+  background: #f0f3ee;
+}
+
+.adm-activities .adm-activities-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.adm-activities .adm-activities-toolbar select {
+  flex: 1 1 150px;
+  width: auto;
+}
+
+.adm-activities .adm-activities-row,
+.adm-activities .adm-activities-category,
+.adm-activities .adm-activities-paragraph {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border-bottom: 1px solid #e2e7dd;
+  padding: 12px 0;
+  min-width: 0;
+}
+
+.adm-activities .adm-activities-category .adm-activities-field,
+.adm-activities .adm-activities-paragraph .adm-activities-field,
+.adm-activities .adm-activities-record-title {
+  flex: 1 1 150px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.adm-activities .adm-activities-record-title {
+  display: grid;
+  gap: 4px;
+}
+
+.adm-activities .adm-activities-record-title span {
+  color: #546658;
+  font-size: 16px;
+}
+
+.adm-activities .adm-activities-thumb {
+  flex: 0 0 68px;
+  width: 68px;
+  height: 68px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: #e7eee4;
+  overflow: hidden;
+  color: #55765b;
+}
+
+.adm-activities .adm-activities-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.adm-activities .adm-activities-photo-frame {
+  display: grid;
+  place-items: center;
+  width: min(100%, 460px);
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  border: 1px solid #d9e1d6;
+  border-radius: 10px;
+  background: #edf1e8;
+  color: #739078;
+}
+
+.adm-activities .adm-activities-photo-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.adm-activities .adm-activities-checks label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.adm-activities input[type='checkbox'] {
+  width: 19px;
+  height: 19px;
+  accent-color: #063d28;
+  flex: 0 0 auto;
+}
+
+.adm-activities .adm-activities-fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.adm-activities .adm-activities-savebar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 16px 20px;
+  box-shadow: 0 -4px 16px #153e2310;
+}
+
+.adm-activities .adm-activities-error,
+.adm-activities .adm-activities-message {
+  padding: 12px 14px;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+
+.adm-activities .adm-activities-error {
+  color: #8c2922;
+  background: #fff2ed;
+}
+
+.adm-activities .adm-activities-message {
+  color: #174e31;
+  background: #e7f0e5;
+}
+
+@container adm-workspace (max-width: 650px) {
+  .adm-activities .adm-activities-heading h1 {
+    font-size: 29px;
+  }
+  .adm-activities .adm-activities-panel {
+    padding: 16px;
+  }
+  .adm-activities .adm-activities-category,
+  .adm-activities .adm-activities-row {
+    flex-wrap: wrap;
+  }
+  .adm-activities .adm-activities-category .adm-activities-field {
+    flex-basis: 100%;
+  }
+  .adm-activities .adm-activities-savebar {
+    padding: 12px;
+  }
+  .adm-activities .adm-activities-savebar .adm-activities-actions {
+    width: 100%;
+  }
+  .adm-activities .adm-activities-savebar .adm-activities-actions button {
+    flex: 1;
+  }
+}

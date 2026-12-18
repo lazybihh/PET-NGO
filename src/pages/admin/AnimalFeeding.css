@@ -128,7 +128,8 @@
 }
 
 .adm-animal-feeding .adm-animal-feeding-field input,
-.adm-animal-feeding .adm-animal-feeding-field textarea {
+.adm-animal-feeding .adm-animal-feeding-field textarea,
+.adm-animal-feeding .adm-animal-feeding-field select {
   width: 100%;
   min-width: 0;
   border: 1px solid #cbd6cc;

@@ -4,11 +4,11 @@ import { useSettings, contactDetails, usePageMetadata } from '../services/settin
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, PawPrint, MapPin, ChevronRight, ChevronLeft, ChevronDown, Maximize2, X, Utensils, Droplets, HeartPulse, ShieldCheck, Sparkles, Users, Sun, CloudRain, Snowflake, Package, HandHeart } from 'lucide-react';
-import { visibleActivities } from '../data/mediaData';
+import { useMedia } from '../services/mediaService';
+import { selectRelatedRecords } from '../data/mediaData';
 import './AnimalFeeding.css';
 
 
-const activities = visibleActivities.filter(item => item.category === 'Animal Feeding').slice(0, 2);
 
 
 
@@ -133,6 +133,7 @@ function FeedingViewer({ initial, onClose, trigger, allPhotos }) {
 }
 
 export default function AnimalFeeding() {
+  const { data: media } = useMedia('activities');
   const { settings } = useSettings();
   const contact = contactDetails(settings.contact);
   const [preview, setPreview] = useState(null);
@@ -172,6 +173,7 @@ export default function AnimalFeeding() {
         : <p role="status">Loading…</p>}
     </section>
   );
+  const activities = selectRelatedRecords(media.records, data.related.recordIds);
   const photos = [
     data.photographs.photo1,
     data.photographs.photo2,

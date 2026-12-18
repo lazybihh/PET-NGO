@@ -3,7 +3,9 @@ import { Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowUpRight, Search, ChevronLeft, ChevronRight, Image as ImageIcon, Maximize2, X
 } from 'lucide-react';
-import { visibleStories, storyCategories, formatMediaDate } from '../data/mediaData';
+import { formatMediaDate } from '../data/mediaData';
+import { useMedia } from '../services/mediaService';
+import { useSettings, usePageMetadata } from '../services/settingsService';
 import './Stories.css';
 
 function PhotoButton({ photo, onClick }) {
@@ -100,11 +102,10 @@ function cover(story) {
   };
 }
 
-const categories = ['All', ...storyCategories];
 const pageSize = 4;
-const canSort = new Set(visibleStories.map(s => Date.parse(s.publishedAt)).filter(Number.isFinite)).size > 1;
 
-function Categories({ value, onChange }) {
+
+function Categories({ categories, value, onChange }) {
   const [compact, setCompact] = useState(true);
   const area = useRef(null);
   const measure = useRef(null);
@@ -142,16 +143,16 @@ function Categories({ value, onChange }) {
   );
 }
 
-function StoryRow({ story, featured, onOpen }) {
+function StoryRow({ story, featured, onOpen, mixed }) {
   const Heading = featured ? 'h2' : 'h3';
   const url = '/stories/' + story.slug;
   return (
     <article className={featured ? 'sts-feature' : 'sts-card'}>
-      <PhotoButton photo={cover(story)} onClick={onOpen} />
+      <PhotoButton key={story.coverImage} photo={cover(story)} onClick={onOpen} />
       <div className="sts-copy">
         <div className="sts-category">
           {featured && <strong>Featured story</strong>}
-          {story.category}{story.sample && visibleStories.some(other => !other.sample) && ' · Fiction'}
+          {story.category}{story.sample && mixed && ' · Fiction'}
         </div>
         <Heading><Link to={url}>{story.title}</Link></Heading>
         <p>{story.summary}</p>
@@ -165,6 +166,19 @@ function StoryRow({ story, featured, onOpen }) {
 }
 
 export default function Stories() {
+  const { data, status } = useMedia('stories');
+  const { settings } = useSettings();
+  usePageMetadata(data.metadata ? { ...data.metadata, ogImage: data.metadata.ogImage || settings.metadata.ogImage } : settings.metadata);
+  if (status !== 'ready') return <section className="sts-page sts-container" role="status">{status === 'loading' ? 'Loading stories…' : 'Unable to load stories. Please refresh to try again.'}</section>;
+  return <StoriesContent data={data} />;
+}
+
+function StoriesContent({ data }) {
+  const visibleStories = data.records;
+  const storyCategories = data.categories.map(category => category.label);
+  const categories = ['All', ...storyCategories];
+  const canSort = new Set(visibleStories.map(s => Date.parse(s.publishedAt)).filter(Number.isFinite)).size > 1;
+
   const [params, setParams] = useSearchParams();
   const [preview, setPreview] = useState(null);
   const list = useRef(null);
@@ -221,7 +235,7 @@ export default function Stories() {
 
   function row(story) {
     return (
-      <StoryRow key={story.id} story={story} featured={story === featured}
+      <StoryRow mixed={visibleStories.some(other => !other.sample)} key={story.id} story={story} featured={story === featured}
         onOpen={() => setPreview({ photos, initialIndex: photos.findIndex(p => p.src === story.coverImage) })} />
     );
   }
@@ -234,8 +248,8 @@ export default function Stories() {
           <Link to="/">Home</Link><ChevronRight size={16} /> Success Stories
         </nav>
         <header className="sts-intro">
-          <h1>Success Stories</h1>
-          <p>{visibleStories.every(story => story.sample) ? 'These fictional stories and photos illustrate animal care, adoption and community support. They do not document Kind Pet Soul cases.' : 'Explore stories of animal care, adoption and community support.'}</p>
+          <h1>{data.heading}</h1>
+          <p>{data.intro}{visibleStories.some(story => story.sample) && ' Fictional stories and representative photos do not document verified NGO cases.'}</p>
         </header>
         {featured && row(featured)}
         <section className="sts-list" ref={list} aria-labelledby="sts-heading">
@@ -255,7 +269,7 @@ export default function Stories() {
               <input type="search" aria-label="Search stories" placeholder="Search stories"
                 value={query} onChange={e => update('q', e.target.value)} />
             </label>
-            <Categories value={category} onChange={value => update('category', value)} />
+            <Categories categories={categories} value={category} onChange={value => update('category', value)} />
             {canSort && (
               <select aria-label="Sort by date" value={oldest ? 'oldest' : 'newest'}
                 onChange={e => update('sort', e.target.value)}>

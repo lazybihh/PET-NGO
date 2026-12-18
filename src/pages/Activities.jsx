@@ -1,8 +1,9 @@
-import { useSettings, contactDetails } from '../services/settingsService';
+import { useSettings, usePageMetadata } from '../services/settingsService';
 import { useEffect, useState, useLayoutEffect, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Maximize2, X, ArrowUpRight, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Image as ImageIcon, MapPin, Search } from 'lucide-react';
-import { activityCategories, visibleActivities, formatMediaDate } from '../data/mediaData';
+import { formatMediaDate } from '../data/mediaData';
+import { useMedia } from '../services/mediaService';
 import './Activities.css';
 
 function PhotoButton({ photo, onClick, onFailure }) {
@@ -125,13 +126,13 @@ function Metadata({ item }) {
   );
 }
 
-function ActivityCard({ item, photo }) {
+function ActivityCard({ item, photo, mixed }) {
   const url = '/activities/' + item.slug;
   return (
     <article className="act-card">
       {photo}
       <div className="act-card-body">
-        <span className="act-eyebrow">{item.category}{item.sample && visibleActivities.some(other => !other.sample) && ' · Example'}</span>
+        <span className="act-eyebrow">{item.category}{item.sample && mixed && ' · Example'}</span>
         <h3><Link to={url}>{item.title}</Link></h3>
         <p>{item.summary}</p>
         <Metadata item={item} />
@@ -141,14 +142,24 @@ function ActivityCard({ item, photo }) {
   );
 }
 
-const categories = ['All', ...activityCategories];
 const pageSize = 6;
 const activityDate = item => Date.parse(item.eventDate || item.publishedAt);
-const canSort = new Set(visibleActivities.map(activityDate).filter(Number.isFinite)).size > 1;
+
 
 export default function Activities() {
+  const { data, status } = useMedia('activities');
   const { settings } = useSettings();
-  const contact = contactDetails(settings.contact);
+  usePageMetadata(data.metadata ? { ...data.metadata, ogImage: data.metadata.ogImage || settings.metadata.ogImage } : settings.metadata);
+  if (status !== 'ready') return <section className="act-page act-container" role="status">{status === 'loading' ? 'Loading activities…' : 'Unable to load activities. Please refresh to try again.'}</section>;
+  return <ActivitiesContent data={data} />;
+}
+
+function ActivitiesContent({ data }) {
+  const visibleActivities = data.records;
+  const activityCategories = data.categories.map(category => category.label);
+  const categories = ['All', ...activityCategories];
+  const canSort = new Set(visibleActivities.map(activityDate).filter(Number.isFinite)).size > 1;
+
   const { photoButton, viewer } = useGallery();
   const heading = useRef(null);
   const reposition = useRef(false);
@@ -226,8 +237,8 @@ export default function Activities() {
         <nav className="act-crumb" aria-label="Breadcrumb">
           <Link to="/">Home</Link><ChevronRight size={16} /> Activities
         </nav>
-        <h1>Compassion in action</h1>
-        <p>{visibleActivities.every(item => item.sample) ? `These examples and photos show how neighbours can help in ${contact.city}. They do not document ${settings.branding.name} events.` : `Explore how neighbours and volunteers can support animals and families in ${contact.city}.`}</p>
+        <h1>{data.heading}</h1>
+        <p>{data.intro}{visibleActivities.some(item => item.sample) && ' Examples and representative photos do not document verified NGO events.'}</p>
       </header>
       {featured && (
         <section className="act-feature-section">
@@ -307,7 +318,7 @@ export default function Activities() {
         {results.length ? (
           <div className="act-grid">
             {results.map((item, index) => (
-              <ActivityCard key={item.id} item={item} photo={photoButton(photos, featured ? index + 1 : index)} />
+              <ActivityCard key={item.id} mixed={visibleActivities.some(other => !other.sample)} item={item} photo={photoButton(photos, featured ? index + 1 : index)} />
             ))}
           </div>
         ) : (

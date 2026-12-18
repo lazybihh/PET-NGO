@@ -13,7 +13,7 @@ const sections = [
   ],
   [
     "Why information may be used",
-    "The contact form opens your email app. You choose whether to send the message. Other forms check entries on your device without sending them to the team. Information you share directly can help the team respond to enquiries and coordinate support."
+    "The contact form opens your email app. You choose whether to send the message. Applications for available animals are sent to the website backend and stored for review by authorized administrators. Example profile forms do not transmit information. The remaining enquiry forms check entries on your device without sending them to the team. Information you share directly can help the team respond to enquiries and coordinate support."
   ],
   [
     "Payments and external services",
@@ -25,7 +25,7 @@ const sections = [
   ],
   [
     "Sharing, security and retention",
-    "Who can access information, how it is shared and protected, and how long it is kept are still under review. The intended approach is to limit information to what is necessary for the relevant welfare purpose."
+    "Adoption application records are accessible to authenticated administrators for assessment and follow-up. Information about sharing, retention periods and other security practices remains under review. The intended approach is to limit information to what is necessary for the relevant welfare purpose."
   ],
   [
     "Children and photographs",

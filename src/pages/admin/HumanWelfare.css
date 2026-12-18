@@ -128,7 +128,8 @@
 }
 
 .adm-human-welfare .adm-human-welfare-field input,
-.adm-human-welfare .adm-human-welfare-field textarea {
+.adm-human-welfare .adm-human-welfare-field textarea,
+.adm-human-welfare .adm-human-welfare-field select {
   width: 100%;
   min-width: 0;
   border: 1px solid #cbd6cc;

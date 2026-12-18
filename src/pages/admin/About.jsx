@@ -1,3 +1,4 @@
+import { useAdminNavigationGuard } from './AdminLayout';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowDown, ArrowUp, ArrowUpRight, Image as ImageIcon, Plus, Save, Trash2, Upload, X } from 'lucide-react';
@@ -92,6 +93,7 @@ export default function About() {
   const [success, setSuccess] = useState('');
   const [attempt, setAttempt] = useState(0);
   const busy = useRef(false);
+  useAdminNavigationGuard(dirty, saving);
 
   useEffect(() => {
     const controller = new AbortController();

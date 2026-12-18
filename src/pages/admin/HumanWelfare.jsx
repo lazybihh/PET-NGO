@@ -1,8 +1,10 @@
+import { useAdminNavigationGuard } from './AdminLayout';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, ArrowUp, ArrowDown, Image as ImageIcon, Plus, Save, Trash2, Upload, X } from 'lucide-react';
 import { getAdminHumanWelfare, updateHumanWelfare } from '../../services/humanWelfareService';
 import { imageUrl } from '../../services/api';
+import { getAdminMedia } from '../../services/mediaService';
 import './HumanWelfare.css';
 
 const tabs = [
@@ -165,6 +167,25 @@ export default function HumanWelfare() {
   const [success, setSuccess] = useState('');
   const [attempt, setAttempt] = useState(0);
   const busy = useRef(false);
+  useAdminNavigationGuard(dirty, saving);
+  const [mediaRecords, setMediaRecords] = useState([]);
+  const [mediaStatus, setMediaStatus] = useState('loading');
+  const [mediaAttempt, setMediaAttempt] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    getAdminMedia('activities', controller.signal).then(result => {
+      if (controller.signal.aborted) return;
+      setMediaRecords(result.records.map(record => ({
+        ...record,
+        category: result.categories.find(category => category.id === record.categoryId)?.label || 'Other'
+      })));
+      setMediaStatus('ready');
+    }).catch(() => {
+      if (!controller.signal.aborted) setMediaStatus('error');
+    });
+    return () => controller.abort();
+  }, [mediaAttempt]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -249,6 +270,7 @@ export default function HumanWelfare() {
 
   function renderFields(object, path) {
     return Object.entries(object).map(([key, value]) => {
+      if (path[0] === 'related' && key === 'recordIds') return null;
       const nextPath = [...path, key];
       if (Array.isArray(value)) {
         return (
@@ -279,6 +301,51 @@ export default function HumanWelfare() {
     if (target < 0 || target >= items.length) return;
     [items[index], items[target]] = [items[target], items[index]];
     change(['faq', 'items'], items);
+  }
+
+  function renderRelatedSelection() {
+    const selected = content.related.recordIds || [];
+    return (
+      <div className="adm-human-welfare-fields">
+        <p className="adm-human-welfare-hint">Choose up to two activities to display, in order. Category changes do not affect these selections. Only published records visible on the website will appear.</p>
+        {mediaStatus === 'error' && (
+          <div role="alert">
+            Unable to load the media list. Existing selections are preserved.
+            <button type="button" className="adm-human-welfare-secondary" onClick={() => {
+              setMediaStatus('loading');
+              setMediaAttempt(value => value + 1);
+            }}>Retry</button>
+          </div>
+        )}
+        {[0, 1].map(index => {
+          const current = selected[index] || '';
+          return (
+            <label className="adm-human-welfare-field" key={index}>
+              <span>Related activity {index + 1}</span>
+              <select
+                value={current}
+                disabled={mediaStatus !== 'ready'}
+                onChange={event => {
+                  const next = [...selected];
+                  next[index] = event.target.value;
+                  change(['related', 'recordIds'], next.filter(Boolean));
+                }}
+              >
+                <option value="">None</option>
+                {current && !mediaRecords.some(record => record.id === current) && (
+                  <option value={current}>{mediaStatus === 'loading' ? 'Loading current selection…' : 'Unavailable record'}</option>
+                )}
+                {mediaRecords.map(record => (
+                  <option key={record.id} value={record.id} disabled={selected.includes(record.id) && record.id !== current}>
+                    {record.title} · {record.category}{!record.published ? ' · Draft' : ''}{record.sample ? ' · Example' : ''}
+                  </option>
+                ))}
+              </select>
+            </label>
+          );
+        })}
+      </div>
+    );
   }
 
   function renderPhotographs(keys) {
@@ -331,6 +398,7 @@ export default function HumanWelfare() {
         <section className="adm-human-welfare-subcard">
           <h3>Related community initiatives</h3>
           {renderFields(content.related, ['related'])}
+          {renderRelatedSelection()}
         </section>
         {renderPhotographs(['photo5'])}
       </div>

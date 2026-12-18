@@ -3,7 +3,9 @@ import { Link, useParams } from 'react-router-dom';
 import {
   PawPrint, HeartHandshake, Maximize2, X, ChevronLeft, ArrowLeft, ArrowUpRight, ChevronRight, Image as ImageIcon, Share2
 } from 'lucide-react';
-import { visibleActivities, formatMediaDate } from '../data/mediaData';
+import { formatMediaDate } from '../data/mediaData';
+import { useMedia } from '../services/mediaService';
+import { useSettings, usePageMetadata } from '../services/settingsService';
 import './ActivityDetails.css';
 
 function PhotoButton({ photo, onClick, onFailure, imageFailed }) {
@@ -186,7 +188,7 @@ function Overview({ item }) {
   );
 }
 
-function ActivityArticle({ item }) {
+function ActivityArticle({ item, visibleActivities }) {
   const { photoButton, viewer, hasPhoto } = useGallery();
   const related = visibleActivities.filter(other => other.id !== item.id)
     .sort((a, b) => Number(b.category === item.category) - Number(a.category === item.category))
@@ -220,10 +222,10 @@ function ActivityArticle({ item }) {
           <Overview item={item} />
           <article className="atd-article">
             {item.content.map((block, index) => (
-              <section key={block.heading} className="atd-block">
+              <section key={index} className="atd-block">
                 <span className="atd-number" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
                 <h2>{block.heading}</h2>
-                {block.paragraphs.map(text => <p key={text}>{text}</p>)}
+                {block.paragraphs.map((text, paragraphIndex) => <p key={paragraphIndex}>{text}</p>)}
               </section>
             ))}
             {photos.length > 1 && (
@@ -271,8 +273,13 @@ function ActivityArticle({ item }) {
 
 export default function ActivityDetails() {
   const { slug } = useParams();
+  const { data, status } = useMedia('activities');
+  const visibleActivities = data.records;
+  const { settings } = useSettings();
   const item = visibleActivities.find(record => record.slug === slug);
-  if (item) return <ActivityArticle key={item.id} item={item} />;
+  usePageMetadata(item ? { title: `${item.title} | ${settings.branding.name}`, description: item.summary, ogImage: item.coverImage || settings.metadata.ogImage } : settings.metadata);
+  if (status !== 'ready') return <section className="atd-page atd-empty" role="status">{status === 'loading' ? 'Loading…' : 'Unable to load content. Please refresh to try again.'}</section>;
+  if (item) return <ActivityArticle key={item.id} item={item} visibleActivities={visibleActivities} />;
   return (
     <section className="atd-page atd-empty">
       <h1>Activity not found</h1>

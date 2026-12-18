@@ -4,11 +4,11 @@ import { useSettings, contactDetails, usePageMetadata } from '../services/settin
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, ArrowDown, MapPin, ChevronRight, ChevronLeft, ChevronDown, Maximize2, X, Utensils, Package, Users, HandHeart, ShieldCheck, Heart, Shirt, Home, ClipboardList, MessageCircle } from 'lucide-react';
-import { visibleActivities } from '../data/mediaData';
+import { useMedia } from '../services/mediaService';
+import { selectRelatedRecords } from '../data/mediaData';
 import './HumanWelfare.css';
 
 
-const activities = visibleActivities.filter(item => item.category === 'Human Welfare').slice(0, 2);
 
 
 
@@ -133,6 +133,7 @@ function WelfareViewer({ initial, onClose, trigger, allPhotos }) {
 }
 
 export default function HumanWelfare() {
+  const { data: media } = useMedia('activities');
   const { settings } = useSettings();
   const contact = contactDetails(settings.contact);
   const [preview, setPreview] = useState(null);
@@ -172,6 +173,7 @@ export default function HumanWelfare() {
         : <p role="status">Loading…</p>}
     </section>
   );
+  const activities = selectRelatedRecords(media.records, data.related.recordIds);
   const photos = [
     data.photographs.photo1,
     data.photographs.photo2,
