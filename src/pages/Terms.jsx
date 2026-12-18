@@ -1,68 +1,80 @@
-import { useSettings, contactDetails } from '../services/settingsService';
+import { useSettings, fillSettingsTokens } from '../services/settingsService';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { getPolicy } from '../services/policyService';
 import './Terms.css';
 
-const sections = [
-  [
-    "About these terms",
-    "These proposed terms describe responsible use of the Kind Pet Soul website and its welfare information."
-  ],
-  [
-    "Responsible website use",
-    "Use the website lawfully and respectfully. Do not submit misleading reports, impersonate another person, interfere with the website or upload material that violates another person’s rights."
-  ],
-  [
-    "Welfare and assistance requests",
-    "Submitting a report or assistance request does not guarantee a response, rescue, treatment or provision of supplies. Availability depends on circumstances, resources and appropriate professional support. This website is not an emergency service."
-  ],
-  [
-    "Adoption and volunteering",
-    "Expressions of interest do not establish an adoption or volunteering arrangement. Any participation is subject to appropriate review, suitability, safety requirements and confirmation by the team. Minors should involve a parent or guardian."
-  ],
-  [
-    "Donations and supplies",
-    "Confirm current needs and accepted items before contributing supplies. Online payments are unavailable. Confirm receipt and refund arrangements with the team before donating. No tax deduction or exemption is promised by this page."
-  ],
-  [
-    "Website information and imagery",
-    "Website information is intended for general awareness, not professional medical, veterinary or legal advice. Representative images and example activities are not proof of actual completed work. Respect the rights of content owners."
-  ],
-  [
-    "External links",
-    "Links to other websites are provided for convenience. Their services and content are governed by their own terms and privacy notices."
-  ],
-  [
-    "Changes and concerns",
-    "Nothing in these proposed terms is intended to remove rights or remedies available under applicable law."
-  ],
-  [
-    "Contact",
-    (contact, name) => `For questions or requests, contact ${name} in ${contact.location} at ${contact.email} or ${contact.phone}.`
-  ]
-];
+const formatDate = value => value ? new Date(value).toLocaleDateString('en-IN', { dateStyle: 'long', timeZone: 'Asia/Kolkata' }) : '';
 
 export default function Terms() {
   const { settings } = useSettings();
-  const contact = contactDetails(settings.contact);
+  const [state, setState] = useState({ content: null, publishedAt: null, loading: true, error: '' });
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    setState({ content: null, publishedAt: null, loading: true, error: '' });
+    getPolicy('terms', controller.signal)
+      .then(data => {
+        if (!controller.signal.aborted) setState({ content: data.content, publishedAt: data.publishedAt, loading: false, error: '' });
+      })
+      .catch(error => {
+        if (!controller.signal.aborted) setState({ content: null, publishedAt: null, loading: false, error: error.message });
+      });
+    return () => controller.abort();
+  }, [attempt]);
+  const retry = useCallback(() => setAttempt(value => value + 1), []);
+  const fill = value => fillSettingsTokens(value, settings);
+  const { content, publishedAt, loading, error } = state;
+  const organisation = settings.branding.name;
+  const related = <nav className="terms-related" aria-label="Related information"><Link to="/transparency">Transparency <span aria-hidden="true">↗</span></Link><Link to="/privacy-policy">Privacy policy <span aria-hidden="true">↗</span></Link></nav>;
+
   return (
     <div className="terms-page">
       <header className="terms-intro">
         <div className="terms-wrap">
           <nav className="terms-breadcrumb" aria-label="Breadcrumb"><Link to="/">Home</Link><span aria-hidden="true">›</span><span aria-current="page">Terms & conditions</span></nav>
-          <span className="terms-eyebrow">Using our website</span>
-          <h1>Terms & conditions.</h1>
-          <p>Understand the responsibilities and expectations associated with using the Kind Pet Soul website.</p>
-          <span className="terms-rule" aria-hidden="true" />
+          {content
+            ? <>
+              <span className="terms-eyebrow">{fill(content.label)}</span>
+              <h1>{fill(content.title)}</h1>
+              <p>{fill(content.introduction)}</p>
+              <span className="terms-rule" aria-hidden="true" />
+              {publishedAt && <p className="terms-updated">Last published: {formatDate(publishedAt)}</p>}
+            </>
+            : <>
+              <span className="terms-eyebrow">Using our website</span>
+              <h1>Terms & conditions.</h1>
+              <p>Understand the responsibilities associated with using the {organisation} website.</p>
+              <span className="terms-rule" aria-hidden="true" />
+            </>}
         </div>
       </header>
-      <div className="terms-wrap terms-notice"><strong>Terms under review</strong><p>These proposed terms have not yet been approved by Kind Pet Soul.</p></div>
-      <div className="terms-wrap terms-layout">
+      {error && <div className="terms-wrap terms-layout">
+        <p role="alert">{error} <button type="button" className="terms-button" onClick={retry}>Try again</button></p>
+      </div>}
+      {!error && loading && <div className="terms-wrap terms-layout">
+        <p role="status">Loading terms & conditions…</p>
+      </div>}
+      {!error && !loading && !content && <div className="terms-wrap terms-notice">
+        <strong>Terms & conditions not yet published</strong>
+        <p>These terms have not yet been approved for publication. For current information, contact the {organisation} team.</p>
+      </div>}
+      {!error && !loading && <div className="terms-wrap terms-layout">
         <div className="terms-content">
-          {sections.map(([heading, body], index) => <section key={heading} id={`terms-section-${index+1}`} className="terms-section"><span className="terms-eyebrow">{String(index+1).padStart(2,'0')}</span><h2>{heading}</h2><p>{typeof body === "function" ? body(contact, settings.branding.name) : body.replaceAll("Kind Pet Soul", () => settings.branding.name)}</p></section>)}
-          <div className="terms-contact"><h2>Have a question?</h2><p>Reach out to the Kind Pet Soul team.</p><Link className="terms-button" to="/contact">Contact us <span aria-hidden="true">↗</span></Link></div>
-          <nav className="terms-related" aria-label="Related information"><Link to="/transparency">Transparency <span aria-hidden="true">↗</span></Link><Link to="/privacy-policy">Privacy policy <span aria-hidden="true">↗</span></Link></nav>
+          {content && content.sections.map((section, index) => <section key={section.id} id={`terms-section-${index + 1}`} className="terms-section">
+            <span className="terms-eyebrow">{String(index + 1).padStart(2, '0')}</span>
+            <h2>{fill(section.heading)}</h2>
+            {section.paragraphs.map((paragraph, i) => <p key={i}>{fill(paragraph)}</p>)}
+            {section.list?.length > 0 && <ul className="terms-list">
+              {section.list.map((item, i) => <li key={i}>{fill(item)}</li>)}
+            </ul>}
+          </section>)}
+          {content
+            ? <div className="terms-contact"><h2>{fill(content.cta.heading)}</h2><p>{fill(content.cta.description)}</p><Link className="terms-button" to="/contact">{fill(content.cta.buttonText)} <span aria-hidden="true">↗</span></Link></div>
+            : <div className="terms-contact"><h2>Have a question?</h2><p>Reach out to the {organisation} team.</p><Link className="terms-button" to="/contact">Contact us <span aria-hidden="true">↗</span></Link></div>}
+          {related}
         </div>
-      </div>
+      </div>}
     </div>
   );
 }
