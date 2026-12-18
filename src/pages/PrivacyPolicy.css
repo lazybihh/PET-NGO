@@ -23,6 +23,9 @@
 .privacy-related { display: flex; flex-wrap: wrap; gap: 20px; margin-top: 22px; }
 .privacy-related a { color: #246344; font-size: 19px; }
 .privacy-page a:focus-visible { outline: 3px solid #927018; outline-offset: 4px; }
+.privacy-updated { margin-top: 16px !important; font-size: 17px !important; color: #52665a !important; }
+.privacy-list { margin: 12px 0 0; padding-left: 26px; max-width: 72ch; }
+.privacy-list li { margin-bottom: 8px; }
 .privacy-notice { margin-top: 28px; padding: 14px 20px; border-left: 3px solid #E5B83E; background: #F8F7F0; font-size: 19px; }
 .privacy-notice strong { color: #063D28; }
 @media (max-width: 1050px) { .privacy-wrap { width: calc(100% - 48px); } }
