@@ -131,7 +131,7 @@ export default function About() {
   }
 
   const { banner, introduction, story, purpose, values, team } = data;
-  const publishedTeam = [...team.members].sort((a, b) => a.order - b.order);
+  const teamCards = [...team.members].sort((a, b) => a.order - b.order);
   return (
     <article
       className="about-page"
@@ -397,7 +397,7 @@ export default function About() {
       </section>
 
       {/* OUR TEAM */}
-      <section
+      {teamCards.length > 0 && <section
         className="about-section about-team"
         aria-labelledby="about-team-title"
       >
@@ -417,8 +417,7 @@ export default function About() {
           </div>
 
           <div className="about-team-grid">
-            {publishedTeam.length
-              ? publishedTeam.map((member) => (
+            {teamCards.map((member) => (
                 <div
                   className="about-team-card"
                   key={member.id}
@@ -440,26 +439,10 @@ export default function About() {
                     </p>
                   </div>
                 </div>
-              ))
-              : Array.from({ length: 3 }, (_, index) => (
-                <div className="about-team-card about-team-placeholder" key={index} aria-hidden="true">
-                  <AboutImage
-                    label=""
-                    icon={UserRound}
-                    className="about-team-image"
-                  />
-                  <div className="about-team-info">
-                    <span className="about-team-placeholder-line" />
-                    <span className="about-team-placeholder-line about-team-placeholder-line-short" />
-                  </div>
-                </div>
               ))}
           </div>
-          {!publishedTeam.length && (
-            <p className="about-team-empty">Team profiles are not currently available.</p>
-          )}
         </div>
-      </section>
+      </section>}
     </article>
   );
 }
