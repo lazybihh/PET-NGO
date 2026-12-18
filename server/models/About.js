@@ -1,7 +1,6 @@
 import mongoose from 'mongoose';
 
 // Initial page content lives here, not in a separate seed or metadata file.
-// This object is used only when the singleton does not yet exist.
 const defaults = {
   banner: { image: '/images/banner-share.jpg', alt: 'Animal welfare banner' },
   introduction: {
@@ -58,7 +57,11 @@ const defaults = {
     eyebrow: 'Our people',
     heading: 'The people behind the purpose',
     description: 'The people who bring kindness and community care together.',
-    members: [],
+    members: [
+      { id: 'rescue', name: 'Animal Rescue', designation: 'Rescue and recovery', image: '/images/about/team-1.jpg', verified: true, order: 0 },
+      { id: 'outreach', name: 'Community Outreach', designation: 'Family support and awareness', image: '/images/about/team-2.jpg', verified: true, order: 1 },
+      { id: 'volunteers', name: 'Volunteer Team', designation: 'Feeding and donation drives', image: '/images/about/team-3.jpg', verified: true, order: 2 },
+    ],
   },
   metadata: {
     title: 'About Us | Kind Pet Soul',
@@ -89,6 +92,7 @@ const member = nested({
 
 const aboutSchema = new mongoose.Schema({
   key: { type: String, enum: ['about'], default: 'about', unique: true, required: true, immutable: true },
+  teamDefaultsApplied: Boolean,
   revision: { type: Number, default: 0, min: 0, required: true },
   banner: { type: nested({ image: image(), alt: text(250) }), required: true },
   introduction: { type: nested({ ...sectionText, paragraphs, image: image(), imageAlt: text(250), caption: text(180, false) }), required: true },
@@ -114,7 +118,15 @@ export function aboutContent(document, publicOnly = false) {
 
 export async function initializeAbout() {
   await About.init();
-  await About.updateOne({ key: 'about' }, { $setOnInsert: { ...defaults, key: 'about', revision: 0, createdAt: new Date(), updatedAt: new Date() } }, { upsert: true, runValidators: true, setDefaultsOnInsert: true, timestamps: false });
+  await About.updateOne({ key: 'about' }, { $setOnInsert: { ...defaults, teamDefaultsApplied: true, key: 'about', revision: 0, createdAt: new Date(), updatedAt: new Date() } }, { upsert: true, runValidators: true, setDefaultsOnInsert: true, timestamps: false });
+  // Migrate legacy pages once, so removing every member stays permanent.
+  const legacy = { key: 'about', teamDefaultsApplied: { $ne: true } };
+  await About.updateOne(
+    { ...legacy, 'team.members': { $size: 0 } },
+    { $set: { 'team.members': defaults.team.members, teamDefaultsApplied: true }, $inc: { revision: 1 } },
+    { runValidators: true },
+  );
+  await About.updateOne(legacy, { $set: { teamDefaultsApplied: true } }, { timestamps: false });
 }
 
 export default About;
