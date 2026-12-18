@@ -94,6 +94,17 @@ export function useSettings() {
   return context;
 }
 
+export function fillSettingsTokens(text, settings) {
+  if (typeof text !== 'string') return '';
+  const contact = contactDetails(settings.contact);
+  return text
+    .replaceAll('{organization}', settings.branding.name)
+    .replaceAll('{email}', contact.email)
+    .replaceAll('{phone}', contact.phone)
+    .replaceAll('{location}', contact.location)
+    .replaceAll('{address}', contact.address);
+}
+
 export function contactDetails(contact) {
   const location = [contact.city, contact.state].filter(Boolean).join(', ');
   const fullLocation = [location, contact.country].filter(Boolean).join(', ');
