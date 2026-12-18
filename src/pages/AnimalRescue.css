@@ -93,12 +93,10 @@
 .rescue-way-action { display:flex; align-items:center; justify-content:space-between; align-self:stretch; gap:10px; padding-top:14px; margin-top:auto; border-top:1px solid var(--r-line); color:var(--r-green); font-size:17px; font-weight:600; line-height:1.45; }
 .rescue-way-arrow { display:grid; place-items:center; flex:none; width:36px; height:36px; border:1px solid #c8d6ca; border-radius:6px; color:var(--r-green); transition:background .2s,color .2s,border-color .2s; }
 .rescue-way-action:hover .rescue-way-arrow,.rescue-way-action:focus-visible .rescue-way-arrow { color:var(--r-forest); background:var(--r-gold); border-color:var(--r-gold); }
-/* Recovery stories: compact editorial rows, with complete photographs. */
+/* Recovery stories use consistent photo thumbnails. */
 .rescue-stories { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:28px; }
 .rescue-stories article { display:grid; grid-template-columns:minmax(0,.82fr) minmax(0,1fr); align-items:start; gap:20px; min-width:0; padding-top:18px; border-top:1px solid var(--r-line); }
-.rescue-stories .rescue-photo { aspect-ratio:auto; border-radius:9px; background:var(--r-ivory); }
-.rescue-stories .rescue-photo img { width:100%; height:auto; max-height:330px; object-fit:contain; }
-.rescue-stories .rescue-photo-fallback { aspect-ratio:1.15; }
+.rescue-stories .rescue-photo { border-radius:9px; background:var(--r-ivory); }
 .rescue-stories .rescue-photo:focus-visible { outline-offset:-4px; }
 .rescue-story-copy { display:flex; flex-direction:column; align-items:flex-start; gap:8px; min-width:0; align-self:stretch; }
 .rescue-stories h3 { font-size:clamp(22px,1.8vw,25px); }
@@ -177,7 +175,6 @@
   .rescue-steps li:not(:last-child) .rescue-step-top::after { display:block; }
   .rescue-way { padding:18px; }
   .rescue-stories article { grid-template-columns:1fr; gap:16px; }
-  .rescue-stories .rescue-photo img { max-height:300px; }
   .rescue-awareness li { grid-template-columns:25px minmax(0,1fr) 18px; gap:8px; }
   .rescue-awareness li svg { width:18px; }
   .rescue-awareness-action { width:100%; }
