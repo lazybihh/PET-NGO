@@ -6,8 +6,9 @@ const refundSchema = new mongoose.Schema({ providerRefundId: String, amountPaise
 const schema = new mongoose.Schema({
   reference: { type: String, required: true, unique: true, immutable: true }, requestId: { type: String, required: true, unique: true, immutable: true }, accessTokenHash: { type: String, required: true, select: false },
   donor: { name: { type: String, required: true, maxlength: 100 }, email: { type: String, default: '', maxlength: 254 }, phone: { type: String, required: true, maxlength: 18 }, anonymous: { type: Boolean, default: false } },
-  amountPaise: { type: Number, required: true, min: 500, max: 100000000 }, currency: { type: String, default: 'INR', immutable: true }, purposeId: { type: String, required: true }, purposeLabel: { type: String, required: true },
+  amountPaise: { type: Number, required: true, min: 100, max: 100000000, validate: Number.isSafeInteger }, currency: { type: String, default: 'INR', immutable: true }, purposeId: { type: String, required: true }, purposeLabel: { type: String, required: true },
   provider: { type: String, enum: ['demo', 'razorpay'], required: true, immutable: true }, mode: { type: String, enum: ['demo', 'test', 'live'], required: true, immutable: true },
+  paymentMethod: String,
   gatewayOrderId: { type: String, default: '' }, gatewayPaymentId: { type: String, default: '' }, status: { type: String, enum: ['pending', 'processing', 'successful', 'failed', 'cancelled', 'expired', 'partially_refunded', 'refunded'], default: 'pending' },
   attempts: { type: [attemptSchema], default: [] }, refunds: { type: [refundSchema], default: [] }, receipt: { number: { type: String, default: '' }, issuedAt: { type: Date, default: null } },
   consent: { accepted: { type: Boolean, required: true }, acceptedAt: { type: Date, required: true }, policyRevision: { type: String, required: true } }, history: { type: [statusSchema], default: [] }, paidAt: Date,
