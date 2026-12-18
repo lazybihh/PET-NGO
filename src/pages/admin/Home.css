@@ -1,0 +1,33 @@
+.adm-home { color: #202d25; font-size: 16px; display: grid; gap: 20px; min-width: 0; }
+.adm-home h1 { font-size: 32px; margin: 0; color: #063d28; }
+.adm-home h2 { font-size: 23px; color: #063d28; margin: 0 0 8px; }
+.adm-home h3 { font-size: 18px; margin: 0; color: #063d28; }
+.adm-home p { margin: 5px 0; line-height: 1.55; }
+.adm-home-header, .adm-home-save { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.adm-home a { color: #246344; display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.adm-home-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+.adm-home button, .adm-home-file { border: 1px solid #cbd6cd; border-radius: 8px; background: white; color: #063d28; font: inherit; font-weight: 600; padding: 10px 14px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+.adm-home button:disabled { cursor: not-allowed; opacity: .45; }
+.adm-home-tabs button[aria-pressed=true], .adm-home button.adm-home-primary { background: #063d28; color: white; border-color: #063d28; }
+.adm-home-fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 18px; }
+.adm-home-panel { border: 1px solid #dce4dc; border-radius: 12px; background: white; padding: 20px; display: grid; gap: 16px; min-width: 0; }
+.adm-home-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 16px; }
+.adm-home-field, .adm-home-image-field { display: grid; gap: 8px; align-content: start; min-width: 0; }
+.adm-home-field span { font-weight: 600; }
+.adm-home-field input, .adm-home-field textarea, .adm-home-field select { border: 1px solid #cbd6cd; border-radius: 7px; background: #fff; color: #202d25; padding: 11px; width: 100%; font: inherit; box-sizing: border-box; }
+.adm-home-field textarea { resize: vertical; }
+.adm-home-photo { aspect-ratio: 3 / 2; max-height: 260px; background: #f4f6f0; border: 1px solid #e1e7db; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #55705c; border-radius: 8px; overflow: hidden; }
+.adm-home-photo img { width: 100%; height: 100%; object-fit: contain; }
+.adm-home-file { position: relative; overflow: hidden; width: fit-content; }
+.adm-home-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+.adm-home-file:focus-within { outline: 2px solid #246344; }
+.adm-home-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.adm-home-record { border: 1px solid #dce4dc; border-radius: 10px; padding: 16px; display: grid; gap: 12px; }
+.adm-home-record-preview { display: grid; grid-template-columns: minmax(100px, 180px) 1fr; gap: 16px; align-items: start; }
+.adm-home-record-preview > div:last-child { min-width: 0; overflow-wrap: anywhere; }
+.adm-home-status { display: block; color: #927018; font-weight: 600; margin-bottom: 8px; }
+.adm-home-check { display: flex; align-items: center; gap: 10px; }
+.adm-home-check input { width: 19px; height: 19px; accent-color: #063d28; }
+.adm-home-save { position: sticky; bottom: 0; z-index: 5; padding: 14px 18px; margin-top: 18px; background: #fff; border: 1px solid #dce4dc; border-radius: 10px; box-shadow: 0 -4px 18px #063d2810; }
+.adm-home [role=alert], .adm-home-missing { color: #9e3428; }
+@media (max-width: 600px) { .adm-home-panel { padding: 14px; } .adm-home-record-preview { grid-template-columns: 1fr; } .adm-home-save { padding: 10px; } }
