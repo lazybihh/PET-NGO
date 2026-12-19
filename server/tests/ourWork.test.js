@@ -24,7 +24,7 @@ async function freePort() {
 test('Our Work: all four page APIs, protected updates, images, FAQ edits and persistence', { skip: !uri, timeout: 120000 }, async () => {
   const { default: mongoose } = await import('mongoose');
   const { default: sharp } = await import('sharp');
-  const dbName = `kps_test_${randomUUID().replaceAll('-', '')}`;
+  const dbName = `kps_t_${randomUUID().replaceAll('-', '').slice(0, 24)}`;
   const directory = await mkdtemp(path.join(tmpdir(), 'kps-our-work-test-'));
   const port = await freePort();
   const base = `http://127.0.0.1:${port}`;

@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 
 // Four independent page-content documents. Saved content is never overwritten on restart.
-export const pageKeys = ['volunteer', 'report-animal', 'report-human', 'request-help', 'donate-supplies'];
+export const pageKeys = ['volunteer', 'report-animal', 'report-human', 'request-help', 'donate-supplies', 'rehome-pet'];
 export const supplyGroupIds = ['animal', 'human'];
 const ID_PATTERN = /^[a-z0-9-]{1,64}$/;
 
@@ -259,6 +259,24 @@ getInvolvedDefaults['report-human'] = {
   additional: { sidebar: [{ id: 'stay-safe', heading: 'Prioritize safety', text: 'Call 112 for immediate danger. Follow professional responders’ guidance. Do not put yourself at risk.', steps: [] }], faqs: { label: '', heading: '', items: [] } },
 };
 
+const { urgentHeading, urgentText, ...rehomeIntro } = animalDefaults.introduction;
+const rehomeLabels = { emailLabel: 'Email (optional)', petNameLabel: 'Pet name', animalTypeLabel: 'Species', breedLabel: 'Breed (optional)', petAgeLabel: 'Age (approximate)', petGenderLabel: 'Gender', vaccinationLabel: 'Vaccination status', descriptionLabel: 'Reason for rehoming', careLabel: 'Health, behaviour and care needs (optional)', photoLabel: 'Pet photographs (optional)' };
+getInvolvedDefaults['rehome-pet'] = {
+  banner: { ...animalDefaults.banner, title: 'Rehome Your Pet' },
+  introduction: { ...rehomeIntro, label: 'GET INVOLVED / REHOME YOUR PET', heading: 'Find a responsible next home.', paragraphs: ['If you can no longer care for your pet, tell us about their needs. Our team will assess your request and contact you about possible next steps.', 'Keep your pet safe and cared for until a confirmed arrangement is made. Submitting a request does not guarantee acceptance or a place at the NGO.'], buttonText: 'Request rehoming' },
+  form: {
+    ...Object.fromEntries(Object.entries(humanForm).filter(([key]) => ['label','heading','description','fullNameLabel','phoneLabel','phonePlaceholder','phoneHelp','localityLabel','consentText','privacyNotice','privacyLinkText','submitText','successMessage'].includes(key))),
+    ...rehomeLabels, heading: 'Tell us about your pet', description: 'Provide accurate information so our team can assess your request. Fields marked optional may be left blank.',
+    consentText: 'I confirm I am the owner or authorised guardian of this pet and agree to be contacted about this request. If under 18, ask a parent or guardian to submit this request.',
+    privacyNotice: 'Your contact information, request details and photographs are private and used for assessment. Read our',
+    submitText: 'Submit rehoming request', successMessage: 'Your rehoming request has been received for review. Please continue caring for your pet until an arrangement is confirmed.',
+    animalTypes: [option('dog','Dog'), option('cat','Cat'), option('other','Other')],
+    petGenders: [option('male','Male'), option('female','Female'), option('unknown','Unknown')],
+    vaccinations: [option('up-to-date','Up to date'), option('partial','Partially vaccinated'), option('not-vaccinated','Not vaccinated'), option('unknown','Unknown')],
+  },
+  additional: { sidebar: [{ id: 'responsible-care', heading: 'Responsible rehoming', text: 'Keep your pet safe and cared for. Never abandon a pet. The team will assess the information and contact you when possible.', steps: [] }], faqs: { label: '', heading: '', items: [] } },
+};
+
 const getInvolvedSchema = new mongoose.Schema({
   key: { type: String, enum: pageKeys, required: true, unique: true, immutable: true },
   revision: { type: Number, default: 0, min: 0, required: true },
@@ -388,6 +406,7 @@ const commonFormFields = {
 };
 const optionalFormFields = new Set(['phonePlaceholder', 'phoneHelp']);
 const formSpecs = {
+  'rehome-pet': { ...commonFormFields, ...Object.fromEntries(Object.keys(rehomeLabels).map(key => [key, 100])) },
   volunteer: {
     ...commonFormFields,
     interestsLabel: 100, interestsPlaceholder: 100, emailLabel: 80, ageGroupLabel: 80,
@@ -450,6 +469,7 @@ export function validateGetInvolvedContent(type, input, allowedImages = new Set(
     volunteer: ['interests', 'availability', 'ageGroups'],
     'report-animal': ['animalTypes', 'reportCategories'],
     'report-human': ['reportCategories'],
+    'rehome-pet': ['animalTypes', 'petGenders', 'vaccinations'],
     'request-help': ['assistanceTypes', 'recipientOptions', 'beneficiaryOptions', 'urgencyOptions'],
     'donate-supplies': ['supplyGroups', 'supplies', 'units', 'handoverOptions'],
   };
@@ -466,6 +486,8 @@ export function validateGetInvolvedContent(type, input, allowedImages = new Set(
   } else if (type === 'report-animal') {
     form.animalTypes = readOptions(input.form.animalTypes, 'Animal types');
     form.reportCategories = readOptions(input.form.reportCategories, 'Report categories');
+  } else if (type === 'rehome-pet') {
+    for (const key of ['animalTypes', 'petGenders', 'vaccinations']) form[key] = readOptions(input.form[key], key);
   } else if (type === 'report-human') {
     form.reportCategories = readOptions(input.form.reportCategories, 'Report categories');
   } else if (type === 'request-help') {
@@ -515,7 +537,7 @@ export function publicGetInvolvedContent(doc) {
     additional: doc.additional,
   });
   const publishOptions = items => (items || []).filter(item => item.active).map(({ id, label, groupId }) => ({ id, label, ...(groupId ? { groupId } : {}) }));
-  for (const key of ['interests', 'availability', 'ageGroups', 'animalTypes', 'reportCategories', 'assistanceTypes', 'recipientOptions', 'beneficiaryOptions', 'urgencyOptions', 'units', 'handoverOptions']) {
+  for (const key of ['interests', 'availability', 'ageGroups', 'animalTypes', 'reportCategories', 'assistanceTypes', 'recipientOptions', 'beneficiaryOptions', 'urgencyOptions', 'units', 'handoverOptions', 'petGenders', 'vaccinations']) {
     if (Array.isArray(content.form[key])) content.form[key] = publishOptions(content.form[key]);
   }
   if (Array.isArray(content.form.supplyGroups)) {

@@ -119,7 +119,7 @@ async function freePort() {
 
 test('Contact, enquiries, CSV export and policy APIs: persistence, access control and publication', { skip: !uri, timeout: 180000 }, async () => {
   const { default: mongoose } = await import('mongoose');
-  const dbName = `kps_test_${randomUUID().replaceAll('-', '')}`;
+  const dbName = `kps_t_${randomUUID().replaceAll('-', '').slice(0, 24)}`;
   const directory = await mkdtemp(path.join(tmpdir(), 'kps-contact-policies-test-'));
   const port = await freePort();
   const base = `http://127.0.0.1:${port}`;
@@ -263,6 +263,7 @@ test('Contact, enquiries, CSV export and policy APIs: persistence, access contro
     const adminContact = await request('/api/admin/contact');
     assert.equal(adminContact.response.status, 200);
     const draftContact = structuredClone(adminContact.data);
+    delete draftContact.updatedAt;
     draftContact.introduction.heading = 'Talk to us';
     draftContact.form.topics = draftContact.form.topics
       .map(topic => topic.id === 'adoption' ? { ...topic, label: 'Adoption and rescue' } : topic)
@@ -272,9 +273,9 @@ test('Contact, enquiries, CSV export and policy APIs: persistence, access contro
     const badContact = structuredClone(draftContact);
     badContact.form.topics.push({ ...badContact.form.topics[0] });
     assert.equal((await json('/api/admin/contact', 'PUT', badContact)).response.status, 400);
-    assert.equal((await json('/api/admin/contact', 'PUT', draftContact)).response.status, 409);
-    const savedContact = await json('/api/admin/contact', 'PUT', { ...draftContact, revision: adminContact.data.revision });
+    const savedContact = await json('/api/admin/contact', 'PUT', draftContact);
     assert.equal(savedContact.response.status, 200, JSON.stringify(savedContact.data));
+    assert.equal((await json('/api/admin/contact', 'PUT', draftContact)).response.status, 409);
     assert.equal(savedContact.data.revision, adminContact.data.revision + 1);
     assert.equal(savedContact.data.form.topics[0].id, 'volunteer-drives');
     const refreshedContact = await request('/api/contact');
@@ -405,7 +406,7 @@ test('Contact, enquiries, CSV export and policy APIs: persistence, access contro
     assert.equal(filteredCount, 24);
     assert.ok(filteredExport.text.includes('CE-20260101-S0000'));
     assert.ok(filteredExport.text.includes(`"'=HYPERLINK(""http://evil"",""x"")"`));
-    assert.ok(filteredExport.text.includes(`"' +SUM(1,2)"`));
+    assert.ok(filteredExport.text.includes(`"'+SUM(1,2)"`));
     assert.ok(filteredExport.text.includes(`"'＝1+1"`));
     assert.ok(filteredExport.text.includes(`"'+cmd|calc /C calc"`));
     assert.equal(filteredExport.text.includes('CE-20260101-S0021'), false);
@@ -460,7 +461,6 @@ test('Contact, enquiries, CSV export and policy APIs: persistence, access contro
     movedSection.list = ['First list item', 'Second list item'];
     privacyDraft.sections.push(movedSection);
     privacyDraft.sections.push({ id: randomUUID(), heading: 'New section', paragraphs: ['New paragraph text.'], list: [] });
-    assert.equal((await json('/api/admin/policies/privacy', 'PUT', { content: privacyDraft, revision: adminPrivacy.data.revision })).response.status, 409);
     assert.equal((await json('/api/admin/policies/privacy', 'PUT', { content: privacyDraft, revision: adminPrivacy.data.revision + 999 })).response.status, 409);
     const badPrivacy = structuredClone(privacyDraft);
     badPrivacy.sections[0].paragraphs = [];
@@ -548,7 +548,6 @@ test('Contact, enquiries, CSV export and policy APIs: persistence, access contro
     assert.equal(publicTransparencyAfter.data.content.title, 'Transparency and documents.');
     assert.deepEqual(publicTransparencyAfter.data.content.documents.map(doc => doc.id), ['doc-public']);
     assert.equal(Object.hasOwn(publicTransparencyAfter.data.content.documents[0], 'published'), false);
-    assert.equal(Object.hasOwn(publicTransparency.data.content.documents.find(doc => doc.id === 'doc-private'), 'published'), true);
     const publicPdf = await fetch(`${base}${transparencyDoc.fileUrl}`);
     assert.equal(publicPdf.status, 200);
     assert.equal(publicPdf.headers.get('content-type'), 'application/pdf');

@@ -199,10 +199,11 @@ router.delete('/admin/animals/:id', requireAdmin, async (req, res) => {
     const animal = await Animal.findOneAndUpdate({ _id: req.params.id, archived: false, revision: req.body?.revision }, { $inc: { revision: 1 } }, { new: true, session });
     if (!animal) throw conflict('Animal changed or is unavailable. Reload before archiving.');
     if (await AdoptionApplication.exists({ animal: animal._id, status: { $in: activeStatuses } }).session(session)) throw conflict('Resolve active applications before archiving this animal.');
-    animal.archived = true;
-    animal.published = false;
-    animal.featured = false;
-    await animal.save({ session });
+    await Animal.updateOne(
+      { _id: animal._id, revision: animal.revision },
+      { $set: { archived: true, published: false, featured: false } },
+      { session, runValidators: true },
+    );
   });
   noStore(res).json({ archived: true });
 });
@@ -283,7 +284,12 @@ router.patch('/admin/adoption/applications/:id', requireAdmin, async (req, res) 
         } else animal.status = 'available';
         animal.approvedApplication = null;
       }
-      await animal.save({ session });
+      // Use an explicit update so the immutable sample flag is never re-validated on save.
+      await Animal.updateOne(
+        { _id: animal._id, revision: animal.revision },
+        { $set: { status: animal.status, approvedApplication: animal.approvedApplication, featured: animal.featured } },
+        { session, runValidators: true },
+      );
       record.status = body.status;
       record.history.push({ status: body.status, at: new Date(), by: req.admin.email });
     }

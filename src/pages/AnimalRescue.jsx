@@ -506,7 +506,7 @@ export default function AnimalRescue() {
               {data.faq.heading}
             </h2>
           </div>
-          <div>
+          <div className="public-faq-grid">
             {faqs.map(([question, answer], i) => <details key={i}>
               <summary>
                 {question}

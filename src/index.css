@@ -245,3 +245,91 @@ select {
     line-height: 1.7;
   }
 }
+
+/* Public FAQ accordions */
+.public-faq-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 18px 28px;
+  margin-top: 26px;
+}
+
+section .public-faq-grid > details {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  background: #fff;
+  border: 1px solid #d8e3da;
+  border-radius: 14px;
+  box-shadow: 0 3px 10px rgb(6 61 40 / 4%);
+}
+
+.public-faq-grid > details:hover,
+.public-faq-grid > details[open] {
+  border-color: #a5beac;
+}
+
+.public-faq-grid > details[open] {
+  background: #f7faf6;
+}
+
+.public-faq-grid > details > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 20px 22px;
+  color: #063d28;
+  font-size: clamp(18px, 1.45vw, 21px);
+  font-weight: 700;
+  line-height: 1.45;
+  cursor: pointer;
+  border-radius: inherit;
+}
+
+.public-faq-grid > details > summary svg {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 6px;
+  border-radius: 50%;
+  background: #edf3ec;
+  color: #063d28;
+}
+
+.public-faq-grid > details[open] > summary svg {
+  background: #063d28;
+  color: white;
+}
+
+.public-faq-grid > details > summary:focus-visible {
+  outline: 3px solid #927018;
+  outline-offset: 3px;
+}
+
+section .public-faq-grid > details > p {
+  margin: 0 22px;
+  padding: 16px 0 22px;
+  border-top: 1px solid #d8e3da;
+  color: #344c40;
+  font-size: clamp(17px, 1.3vw, 19px);
+  line-height: 1.7;
+}
+
+@media (max-width: 850px) {
+  .public-faq-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    margin-top: 20px;
+  }
+
+  .public-faq-grid > details > summary {
+    padding: 16px;
+    gap: 12px;
+  }
+
+  section .public-faq-grid > details > p {
+    margin: 0 16px;
+    padding: 14px 0 18px;
+  }
+}

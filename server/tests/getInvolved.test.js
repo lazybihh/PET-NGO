@@ -42,6 +42,11 @@ test('Get Involved defaults validate for all five pages and preserve existing co
   assert.equal(getInvolvedDefaults['donate-supplies'].form.supplyGroups.length, 2);
   assert.ok(getInvolvedDefaults['donate-supplies'].form.units.some(item => item.id === 'kg'));
   assert.ok(getInvolvedDefaults['donate-supplies'].additional.faqs.items.length >= 2);
+  assert.equal(getInvolvedDefaults['rehome-pet'].banner.title, 'Rehome Your Pet');
+  assert.deepEqual(getInvolvedDefaults['rehome-pet'].form.animalTypes.map(item => item.id), ['dog', 'cat', 'other']);
+  assert.deepEqual(getInvolvedDefaults['rehome-pet'].form.petGenders.map(item => item.id), ['male', 'female', 'unknown']);
+  assert.equal(getInvolvedDefaults['rehome-pet'].form.vaccinations.length, 4);
+  assert.ok(getInvolvedDefaults['rehome-pet'].form.consentText.includes('parent or guardian'));
 });
 
 test('Get Involved option validation enforces stable IDs, unique labels, active options and valid relationships', () => {
@@ -202,7 +207,7 @@ async function freePort() {
 
 test('Get Involved APIs: content, submissions, options, photos, workflows, CSV and access control', { skip: !uri, timeout: 240000 }, async () => {
   const { default: mongoose } = await import('mongoose');
-  const dbName = `kps_test_${randomUUID().replaceAll('-', '')}`;
+  const dbName = `kps_t_${randomUUID().replaceAll('-', '').slice(0, 24)}`;
   const directory = await mkdtemp(path.join(tmpdir(), 'kps-get-involved-test-'));
   const port = await freePort();
   const base = `http://127.0.0.1:${port}`;
@@ -620,7 +625,7 @@ test('Get Involved APIs: content, submissions, options, photos, workflows, CSV a
     if (seedConnection) await seedConnection.close().catch(() => {});
     await stop();
     const { default: cleanupMongoose } = await import('mongoose');
-    const cleanup = await cleanupMongoose.createConnection(uri, { serverSelectionTimeoutMS: 5000 }).asPromise();
+    const cleanup = await cleanupMongoose.createConnection(uri, { dbName, serverSelectionTimeoutMS: 5000 }).asPromise();
     await cleanup.dropDatabase().catch(() => {});
     await cleanup.close().catch(() => {});
     await rm(directory, { recursive: true, force: true });

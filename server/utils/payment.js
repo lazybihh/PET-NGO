@@ -1,49 +1,89 @@
 const MODES = new Set(['auto', 'demo', 'razorpay', 'disabled']);
+const TRUE_FLAGS = new Set(['1', 'true', 'yes', 'on']);
 
 function configError(message) {
   return Object.assign(new Error(message), { status: 503, code: 'PAYMENT_CONFIGURATION_ERROR' });
 }
 
+export function gatewayFailureMessage(error, stage) {
+  const gatewayStatus = Number(error?.statusCode || error?.status || error?.response?.status);
+  if (gatewayStatus === 401 || gatewayStatus === 403) {
+    return 'Razorpay rejected the configured credentials. No payment was confirmed. Please contact the team before retrying this donation.';
+  }
+  return stage === 'resume'
+    ? 'Payment gateway is temporarily unavailable. Retry this same request later.'
+    : 'Order creation is unconfirmed. Retry the same request to check it.';
+}
+
+const flag = value => TRUE_FLAGS.has(String(value || '').trim().toLowerCase());
+const numberInRange = (value, fallback, min, max) => {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) return fallback;
+  return Math.min(max, Math.max(min, Math.floor(parsed)));
+};
+
+const disabled = () => ({ enabled: false, provider: 'disabled', mode: 'disabled' });
+
+export function getReconciliationSettings(env = process.env) {
+  const intervalMs = numberInRange(env.RAZORPAY_RECONCILE_INTERVAL_MS, 60000, 10000, 3600000);
+  const apiTimeoutMs = numberInRange(env.RAZORPAY_API_TIMEOUT_MS, 8000, 1000, 30000);
+  return {
+    enabled: String(env.RAZORPAY_RECONCILE_ENABLED || 'true').trim().toLowerCase() !== 'false',
+    intervalMs,
+    initialDelayMs: Math.min(intervalMs, 10000),
+    batchSize: numberInRange(env.RAZORPAY_RECONCILE_BATCH_SIZE, 25, 1, 100),
+    lookbackHours: numberInRange(env.RAZORPAY_RECONCILE_LOOKBACK_HOURS, 168, 1, 720),
+    timeoutMs: apiTimeoutMs,
+    maxBackoffMs: Math.min(30 * 60 * 1000, Math.max(intervalMs, intervalMs * 16)),
+  };
+}
+
 export function getPaymentConfig(env = process.env) {
   const requestedMode = String(env.PAYMENT_MODE || 'auto').trim().toLowerCase();
   if (!MODES.has(requestedMode)) throw configError('PAYMENT_MODE must be auto, demo, razorpay or disabled.');
-  if (requestedMode === 'disabled') return { enabled: false, provider: 'disabled', mode: 'disabled' };
-
-  const id = String(env.RAZORPAY_KEY_ID || '').trim();
-  const secret = String(env.RAZORPAY_KEY_SECRET || '').trim();
-  const webhookSecret = String(env.RAZORPAY_WEBHOOK_SECRET || '').trim();
-  const configured = [id, secret, webhookSecret].filter(Boolean).length;
-  if (configured > 0 && configured !== 3) {
-    throw configError('Razorpay configuration is incomplete. Configure the key ID, key secret and webhook secret together.');
-  }
+  if (requestedMode === 'disabled') return disabled();
 
   const production = String(env.NODE_ENV || '').trim().toLowerCase() === 'production';
-  if (requestedMode === 'demo') {
-    if (production) {
-      return { enabled: false, provider: 'disabled', mode: 'disabled' };
-    }
-    return { enabled: true, provider: 'demo', mode: 'demo' };
+  const id = String(env.RAZORPAY_KEY_ID || '').trim();
+  const secret = String(env.RAZORPAY_KEY_SECRET || '').trim();
+  if (!!id !== !!secret) {
+    throw configError('Razorpay configuration is incomplete. Configure RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET together.');
   }
 
-  if (requestedMode === 'razorpay' && configured !== 3) {
-    throw configError('Razorpay mode requires complete Razorpay credentials and a webhook secret.');
+  const hasKeys = !!id && !!secret;
+  const demo = () => (production ? disabled() : { enabled: true, provider: 'demo', mode: 'demo' });
+  if (requestedMode === 'demo') return demo();
+  if (requestedMode === 'razorpay' && !hasKeys) {
+    throw configError('Razorpay mode requires RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET.');
+  }
+  if (!hasKeys) return production ? disabled() : { enabled: true, provider: 'demo', mode: 'demo' };
+
+  const keyMode = /^rzp_test_[A-Za-z0-9]+$/.test(id) ? 'test' : /^rzp_live_[A-Za-z0-9]+$/.test(id) ? 'live' : null;
+  if (!keyMode) throw configError('RAZORPAY_KEY_ID must be a valid Razorpay test or live key ID.');
+  if (!production && keyMode === 'live') {
+    throw configError('Non-production environments cannot use live Razorpay credentials.');
   }
 
-  if (configured === 3) {
-    const keyMode = /^rzp_test_[A-Za-z0-9]+$/.test(id) ? 'test' : /^rzp_live_[A-Za-z0-9]+$/.test(id) ? 'live' : null;
-    if (!keyMode) throw configError('RAZORPAY_KEY_ID must be a valid Razorpay test or live key ID.');
-    if (production && keyMode !== 'live') {
-      throw configError('Production cannot use Razorpay test credentials. Use an isolated non-production deployment for test payments.');
-    }
-    if (!production && keyMode !== 'test') {
-      throw configError('Non-production environments cannot use live Razorpay credentials.');
-    }
-    return { enabled: keyMode !== 'live', provider: 'razorpay', mode: keyMode, keyId: id, secret, webhookSecret };
+  if (keyMode === 'test' && production && !flag(env.RAZORPAY_ALLOW_TEST_IN_PRODUCTION)) {
+    throw configError('Production cannot use Razorpay test credentials unless RAZORPAY_ALLOW_TEST_IN_PRODUCTION=true is explicitly set.');
+  }
+  if (keyMode === 'live' && !flag(env.RAZORPAY_LIVE_ENABLED)) {
+    return disabled();
   }
 
-  if (requestedMode === 'razorpay') throw configError('Razorpay mode requires complete credentials.');
-  if (production) return { enabled: false, provider: 'disabled', mode: 'disabled' };
-  return { enabled: true, provider: 'demo', mode: 'demo' };
+  const webhookSecret = String(env.RAZORPAY_WEBHOOK_SECRET || '').trim();
+  const webhookEnabled = flag(env.RAZORPAY_WEBHOOKS_ENABLED) && !!webhookSecret;
+  const settings = getReconciliationSettings(env);
+  return {
+    enabled: true,
+    provider: 'razorpay',
+    mode: keyMode,
+    keyId: id,
+    secret,
+    webhookEnabled,
+    webhookSecret: webhookEnabled ? webhookSecret : '',
+    apiTimeoutMs: settings.timeoutMs,
+  };
 }
 
 export function validateDonationInput(body, page) {

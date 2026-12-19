@@ -459,15 +459,17 @@ export default function AnimalFeeding() {
           <h2>
             {data.faq.heading}
           </h2>
-          {faqs.map(([q, a], i) => <details key={i}>
-            <summary>
-              {q}
-              <ChevronDown size={21} aria-hidden="true" />
-            </summary>
-            <p>
-              {a}
-            </p>
-          </details>)}
+          <div className="public-faq-grid">
+            {faqs.map(([q, a], i) => <details key={i}>
+              <summary>
+                {q}
+                <ChevronDown size={21} aria-hidden="true" />
+              </summary>
+              <p>
+                {a}
+              </p>
+            </details>)}
+          </div>
         </div>
       </section>
       {preview !== null && <FeedingViewer

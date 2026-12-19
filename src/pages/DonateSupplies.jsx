@@ -288,10 +288,12 @@ export default function DonateSupplies() {
       <div className="supplies-container supplies-faq">
         {testimonials.label && <span className="supplies-eyebrow">{fill(testimonials.label)}</span>}
         <h2>{fill(testimonials.heading)}</h2>
-        {testimonials.items.map(item => <details key={item.id}>
-          <summary>{fill(item.question)}<ChevronDown size={21} aria-hidden="true" /></summary>
-          <p>{fill(item.answer)}</p>
-        </details>)}
+        <div className="public-faq-grid">
+          {testimonials.items.map(item => <details key={item.id}>
+            <summary>{fill(item.question)}<ChevronDown size={21} aria-hidden="true" /></summary>
+            <p>{fill(item.answer)}</p>
+          </details>)}
+        </div>
       </div>
     </section>}
   </main>;

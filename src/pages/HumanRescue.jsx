@@ -176,13 +176,17 @@ export default function HumanRescue() {
     </main>
   );
   const stories = selectRelatedRecords(media.records, data.related.recordIds);
+  const photoDefaults = ['intro', 'coordination', 'care', 'support', 'awareness'];
   const photos = [
     data.photographs.photo1,
     data.photographs.photo2,
     data.photographs.photo3,
     data.photographs.photo4,
     data.photographs.photo5
-  ].map(item => ({ ...item, src: imageUrl(item.src) }));
+  ].map((item, index) => ({
+    ...item,
+    src: imageUrl(item.src || '/images/human-rescue-' + photoDefaults[index] + '.jpg')
+  }));
   const allPhotos = [
     ...photos,
     ...stories.map(item => ({ src: imageUrl(item.coverImage), alt: item.coverAlt, caption: item.title }))
@@ -234,12 +238,12 @@ export default function HumanRescue() {
   return (
     <div className="human-rescue-page">
       <header className="human-rescue-banner">
-        {data.banner.image ? <img
-          src={imageUrl(data.banner.image)}
-          alt={data.banner.alt}
+        <img
+          src={imageUrl(data.banner.image || '/images/banner-share.jpg')}
+          alt={data.banner.image ? data.banner.alt : 'Kind Pet Soul'}
           width={1920}
           height={427}
-        /> : <div className="human-rescue-banner-placeholder" aria-hidden="true" />}
+        />
         <div className="human-rescue-wrap human-rescue-banner-content">
           <span className="human-rescue-banner-location">
             <MapPin size={15} aria-hidden="true" />
@@ -512,7 +516,7 @@ export default function HumanRescue() {
               {data.faq.heading}
             </h2>
           </div>
-          <div>
+          <div className="public-faq-grid">
             {faqs.map(([question, answer], i) => <details key={i}>
               <summary>
                 {question}

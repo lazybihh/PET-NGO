@@ -1,6 +1,6 @@
 import 'dotenv/config';
 import express from 'express';
-import { donationWebhook } from './utils/donationGateway.js';
+import { donationWebhook, startReconciliationScheduler } from './utils/donationGateway.js';
 import cors from 'cors';
 import multer from 'multer';
 import { connectDB } from './config/db.js';
@@ -89,7 +89,7 @@ app.use((error, req, res, next) => {
     return res.status(400).json({ message: 'Invalid content. Check required fields, text lengths, URLs and contact details.' });
   }
   if (error.code === 11000) return res.status(409).json({ message: 'This record already exists or has changed. Reload and try again.' });
-  if ([400, 404, 409, 413].includes(error.status)) return res.status(error.status).json({ message: error.status === 413 ? 'Request too large.' : error.message });
+  if ([400, 404, 409, 413, 503].includes(error.status)) return res.status(error.status).json({ message: error.status === 413 ? 'Request too large.' : error.message });
   console.error(error);
   res.status(500).json({ message: 'The server could not complete the request.' });
 });
@@ -121,7 +121,10 @@ try {
   await initializeDonationPage();
   await Donation.init();
   await PaymentEvent.init();
-  app.listen(Number(process.env.PORT || 5000), () => console.log(`Kind Pet Soul API listening on port ${process.env.PORT || 5000}`));
+  app.listen(Number(process.env.PORT || 5000), () => {
+    console.log(`Kind Pet Soul API listening on port ${process.env.PORT || 5000}`);
+    startReconciliationScheduler();
+  });
 } catch (error) {
   console.error('Startup failed:', error.message);
   process.exit(1);

@@ -24,7 +24,7 @@ async function freePort() {
 test('Adoption: example seed isolation, authenticated CRUD, application lifecycle and persistence', { skip: !uri, timeout: 120000 }, async () => {
   const { default: mongoose } = await import('mongoose');
   const { default: sharp } = await import('sharp');
-  const dbName = `kps_test_${randomUUID().replaceAll('-', '')}`;
+  const dbName = `kps_t_${randomUUID().replaceAll('-', '').slice(0, 24)}`;
   const directory = await mkdtemp(path.join(tmpdir(), 'kps-adoption-test-'));
   const port = await freePort();
   const base = `http://127.0.0.1:${port}`;
@@ -119,6 +119,14 @@ test('Adoption: example seed isolation, authenticated CRUD, application lifecycl
     assert.equal((await request(`/api/animals/${created.data.slug}`)).response.status, 404);
     const other = applications.find(item => item._id !== first._id);
     assert.equal((await request(`/api/admin/adoption/applications/${other._id}`)).data.status, 'closed');
+    // Regression: archiving an animal must work (the immutable sample flag must not block the update).
+    const archiveCandidate = await multipart('/api/admin/animals', 'POST', { ...animal, name: 'Archive regression animal', images: [] });
+    assert.equal(archiveCandidate.response.status, 201);
+    const archivedAnimal = await json(`/api/admin/animals/${archiveCandidate.data.id}`, 'DELETE', { revision: archiveCandidate.data.revision });
+    assert.equal(archivedAnimal.response.status, 200, JSON.stringify(archivedAnimal.data));
+    const archivedRecord = (await request(`/api/admin/animals/${archiveCandidate.data.id}`)).data;
+    assert.equal(archivedRecord.archived, true);
+    assert.equal(archivedRecord.published, false);
     // Restart with demo disabled: example records remain in MongoDB but never in public responses.
     await stop();
     await start(false);

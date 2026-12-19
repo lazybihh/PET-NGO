@@ -94,14 +94,14 @@ router.put('/admin/policies/:key', requireAdmin, pdfUpload.any(), async (req, re
     if (!clean.documents.some(doc => doc.id === documentId)) throw badRequest('The uploaded document is not part of the saved content.');
     uploads.set(documentId, file);
   }
-  for (const doc of clean.documents) {
+  for (const doc of clean.documents || []) {
     if (doc.published && !doc.fileUrl && !uploads.has(doc.id)) throw badRequest('Every published document needs a PDF file.');
   }
   const created = [];
   let committed = false;
   let updateAttempted = false;
   try {
-    for (const doc of clean.documents) {
+    for (const doc of clean.documents || []) {
       const file = uploads.get(doc.id);
       if (file) {
         const url = await storePolicyPdf(file);

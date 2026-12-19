@@ -1074,5 +1074,18 @@
   }
 }
 
-.don-intro-image { display: block; width: 100%; max-height: 360px; object-fit: contain; margin-top: 24px; border-radius: 12px; }
+.don-photo-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(24px, 4vw, 64px);
+}
+.don-intro-image { display: block; width: 100%; border-radius: 12px; }
+@media (max-width: 1180px) {
+  .don-photo-layout .don-other-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 800px) {
+  .don-photo-layout { grid-template-columns: 1fr; }
+  .don-intro-image { max-width: 510px; justify-self: center; }
+}
 .don-cause-image { width: 44px; height: 44px; object-fit: cover; border-radius: 10px; flex: none; }

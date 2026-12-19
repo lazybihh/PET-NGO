@@ -34,7 +34,7 @@ const workLinks = [
   { to: '/animal-rescue', icon: HeartHandshake },
   { to: '/animal-feeding', icon: PawPrint },
   { to: '/human-welfare', icon: Users },
-  { to: '/human-rescue', icon: HandHeart },
+  { to: '/human-rescue', icon: HandHeart, fallbackImage: '/images/home-human-rescue.jpg' },
 ];
 const involvementLinks = [
   { to: '/volunteer', icon: Users },
@@ -431,6 +431,7 @@ function HomeContent({ data }) {
                 title,
                 text,
                 image: file,
+                fallbackImage,
                 to,
                 icon: Icon,
               }) => (
@@ -438,7 +439,7 @@ function HomeContent({ data }) {
                   className="home-work-card"
                   key={to}
                 >
-                  {image(file, title)}
+                  {image(file || fallbackImage, title)}
 
                   <div className="home-work-copy">
                     <Icon size={28} />

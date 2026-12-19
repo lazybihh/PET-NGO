@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api, apiBase, ApiError } from './api';
 
 export const getInvolvedTypes = {
+  'rehome-pet': { key: 'rehome-pet', label: 'Rehome Your Pet', pagePath: '/rehome-pet', editorTitle: 'Rehome Your Pet', listTitle: 'Rehoming Requests', dashboardPath: '/admin/rehoming-requests', requestName: 'rehoming request', requestPlural: 'rehoming requests' },
   volunteer: {
     key: 'volunteer', label: 'Volunteer', pagePath: '/volunteer',
     editorTitle: 'Volunteer', listTitle: 'Volunteer Applications',
@@ -102,3 +103,5 @@ export function useGetInvolved(type) {
   const retry = useCallback(() => setAttempt(value => value + 1), []);
   return { ...state, retry };
 }
+
+export const createRehomeAdoptionDraft = (id, body) => api(`/admin/get-involved/rehome-pet/requests/${encodeURIComponent(id)}/adoption-draft`, { method: "POST", body });

@@ -26,7 +26,7 @@ function saveBlob(blob, filename) {
 
 export default function ManageDonations() {
   const [data, setData] = useState({ items: [], stats: {}, trend: [], purposeBreakdown: [], purposes: [], total: 0, pages: 1 });
-  const [filters, setFilters] = useState({ search: '', status: '', mode: 'active', provider: '', purposeId: '', dateFrom: '', dateTo: '', sort: 'date_desc', page: 1, limit: 20 });
+  const [filters, setFilters] = useState({ search: '', status: '', mode: 'active', provider: '', purposeId: '', dateFrom: '', dateTo: '', sort: 'date_desc', unresolved: '', page: 1, limit: 20 });
   const [selected, setSelected] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -86,6 +86,7 @@ export default function ManageDonations() {
         dateFrom: filters.dateFrom,
         dateTo: filters.dateTo,
         search: filters.search,
+        unresolved: filters.unresolved,
       };
       if (all) return saveBlob(await exportAdminDonations({ mode: filters.mode }), 'donations-' + (data.mode || filters.mode) + '.csv');
       if (selectedOnly) params.selectedIds = selected.join(',');
@@ -180,7 +181,8 @@ export default function ManageDonations() {
             <div><h2>Donation records</h2><p>{data.total || 0} matching records</p></div>
             <div className="adm-dm-toolbar-actions">
               <button type="button" onClick={load} aria-label="Refresh donations" className="adm-dm-refresh" title="Refresh donations"><RefreshCw size={16} /></button>
-              <button className="adm-dm-clear" type="button" onClick={() => setFilters({ search: '', status: '', mode: 'active', provider: '', purposeId: '', dateFrom: '', dateTo: '', sort: 'date_desc', page: 1, limit: 20 })}>Clear filters</button>
+              <button className="adm-dm-clear" type="button" aria-pressed={!!filters.unresolved} onClick={() => setFilters(current => ({ ...current, unresolved: current.unresolved ? '' : '1', status: '', provider: current.unresolved ? '' : 'razorpay', page: 1 }))}>{filters.unresolved ? 'Show all records' : 'Unresolved Razorpay'}</button>
+              <button className="adm-dm-clear" type="button" onClick={() => setFilters({ search: '', status: '', mode: 'active', provider: '', purposeId: '', dateFrom: '', dateTo: '', sort: 'date_desc', unresolved: '', page: 1, limit: 20 })}>Clear filters</button>
             </div>
           </div>
           <div className="adm-dm-search-row">
@@ -221,6 +223,7 @@ export default function ManageDonations() {
         <p>Consent {date(detail.consent?.acceptedAt)} · {detail.consent?.policyRevision}</p>
         <h4>Refund history</h4>
         {detail.refunds?.length ? detail.refunds.map(row => <p className="adm-dm-history" key={row.providerRefundId}><strong>{money(row.amountPaise / 100)} · {row.status}</strong> {row.reason}<small>{row.providerRefundId} · {date(row.createdAt)}</small></p>) : <p>No refunds recorded.</p>}
+        {detail.provider === 'razorpay' && <><h4>Reconciliation</h4><dl><div><dt>Attempts</dt><dd>{detail.reconciliation?.attempts || 0}</dd></div><div><dt>Last checked</dt><dd>{date(detail.reconciliation?.lastAttemptAt)}</dd></div><div><dt>Next automatic check</dt><dd>{date(detail.reconciliation?.nextAttemptAt)}</dd></div></dl>{detail.reconciliation?.lastError && <p>{detail.reconciliation.lastError}</p>}</>}
         <h4>Payment attempts</h4>{detail.attempts?.length ? detail.attempts.map((attempt, index) => <p className="adm-dm-history" key={`${attempt.paymentId}-${index}`}><strong>{attempt.status}</strong> · {attempt.provider}<small>{attempt.paymentId || attempt.orderId || 'No gateway reference'} · {date(attempt.createdAt)}</small></p>) : <p>No payment attempts recorded.</p>}
         <h4>Status history</h4>{detail.history?.map((entry, index) => <p className="adm-dm-history" key={index}><strong>{entry.status}</strong> · {entry.note}<small>{date(entry.at)}</small></p>)}
         {(detail.status === 'successful' || detail.status === 'partially_refunded') && detail.provider === 'demo' && <button className="adm-dm-refund" type="button" onClick={() => { setRefund(detail); setRefundAmount(''); setRefundReason(''); }}><RotateCcw size={16} /> Initiate eligible demo refund</button>}

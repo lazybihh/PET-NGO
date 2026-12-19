@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Phone, ShieldCheck } from 'lucide-react';
 import { useSettings, contactDetails, fillSettingsTokens } from '../services/settingsService';
-import { imageUrl } from '../services/api';
 import { submitInvolvement, useGetInvolved } from '../services/getInvolvedService';
 import './ReportAnimal.css';
 
@@ -312,9 +311,8 @@ export default function ReportAnimal({ human = false }) {
   const intro = content.introduction;
   return <main className="report-page">
     <section className="report-hero">
-      <img width="1920" height="427" src={imageUrl(banner.image)} alt={banner.alt} />
       <div className="report-container report-hero-inner">
-        <h1 className="report-sr">{fill(banner.title)}</h1>
+        <h1 className="report-page-title">{fill(banner.title)}</h1>
         <nav aria-label="Breadcrumb" className="report-crumb"><Link to="/">Home</Link><span>›</span><span>{fill(banner.title)}</span></nav>
       </div>
     </section>

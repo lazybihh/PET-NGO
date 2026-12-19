@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 
-export const requestTypes = ['volunteer', 'report-animal', 'report-human', 'request-help', 'donate-supplies'];
+export const requestTypes = ['volunteer', 'report-animal', 'report-human', 'request-help', 'donate-supplies', 'rehome-pet'];
 
 export const requestStatuses = {
   volunteer: ['new', 'reviewing', 'contacted', 'accepted', 'declined', 'withdrawn'],
@@ -72,6 +72,17 @@ statusLabels['report-human'] = { ...statusLabels['report-animal'] };
 transitions['report-human'] = structuredClone(transitions['report-animal']);
 referencePrefixes['report-human'] = 'HRES';
 exportFileNames['report-human'] = 'human-rescue-reports';
+
+requestStatuses['rehome-pet'] = ['new', 'reviewing', 'contacted', 'assessment_scheduled', 'accepted', 'unable_to_accept', 'withdrawn'];
+statusLabels['rehome-pet'] = { new: 'New', reviewing: 'Reviewing', contacted: 'Contacted', assessment_scheduled: 'Assessment scheduled', accepted: 'Accepted', unable_to_accept: 'Unable to accept', withdrawn: 'Withdrawn' };
+transitions['rehome-pet'] = {
+  new: ['reviewing','withdrawn'], reviewing: ['contacted','unable_to_accept','withdrawn'],
+  contacted: ['assessment_scheduled','unable_to_accept','withdrawn'],
+  assessment_scheduled: ['accepted','unable_to_accept','withdrawn','contacted'],
+  accepted: ['withdrawn'], unable_to_accept: ['reviewing'], withdrawn: ['reviewing'],
+};
+referencePrefixes['rehome-pet'] = 'RP';
+exportFileNames['rehome-pet'] = 'rehoming-requests';
 
 export function canTransition(type, from, to) {
   if (!requestStatuses[type]?.includes(to)) return false;
@@ -159,6 +170,17 @@ const requestSchema = new mongoose.Schema({
   },
   photoOriginalName: { type: String, default: '', maxlength: 200 },
 
+  // Pet rehoming
+  petName: text(100, false),
+  breed: text(120, false),
+  petAge: text(100, false),
+  petGenderId: text(64, false),
+  petGenderLabel: text(100, false),
+  vaccinationId: text(64, false),
+  vaccinationLabel: text(100, false),
+  careRequirements: text(2000, false),
+  ownershipConsent: { type: Boolean, default: false },
+
   // Assistance request
   assistanceTypes: { type: [optionSnapshot], default: undefined },
   recipientId: { type: String, match: /^[a-z0-9-]{1,64}$/ },
@@ -189,7 +211,7 @@ requestSchema.pre('validate', function validateTypeFields(next) {
   if (!requestStatuses[this.type]?.includes(this.status)) return fail('Invalid request status.');
   const photoNames = new Set([...(this.photoFilenames || []), this.photoFilename].filter(Boolean));
   if (photoNames.size > 3) return fail('Select up to three photographs.');
-  if (photoNames.size && !['report-animal', 'report-human'].includes(this.type)) return fail('Photographs are only accepted for rescue reports.');
+  if (photoNames.size && !['report-animal', 'report-human', 'rehome-pet'].includes(this.type)) return fail('Photographs are only accepted for rescue and rehoming requests.');
   if (this.type === 'volunteer') {
     if (!this.interests?.length) return fail('Select at least one volunteering interest.');
     if (!this.availabilityId || !this.availabilityLabel) return fail('Availability is required.');
@@ -203,6 +225,8 @@ requestSchema.pre('validate', function validateTypeFields(next) {
   } else if (this.type === 'report-human') {
     if (!this.reportCategoryId || !this.reportCategoryLabel || !this.description || this.description.length < 10) return fail('Category and situation are required.');
     if (this.animalTypeId || this.animalCount != null) return fail('Animal fields are not accepted for human reports.');
+  } else if (this.type === 'rehome-pet') {
+    if (!this.ownershipConsent || !['petName','petAge','animalTypeId','animalTypeLabel','petGenderId','petGenderLabel','vaccinationId','vaccinationLabel'].every(key => this[key]) || !this.description || this.description.trim().length < 10) return fail('Pet details, reason and ownership consent are required.');
   } else if (this.type === 'request-help') {
     if (!this.assistanceTypes?.length) return fail('Select at least one assistance type.');
     if (!this.recipientId || !this.recipientLabel) return fail('Recipient is required.');

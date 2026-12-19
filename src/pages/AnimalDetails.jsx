@@ -1,421 +1,242 @@
 import { useState, useRef, useEffect } from 'react';
 import { Link, useParams, useLocation } from 'react-router-dom';
-import { PawPrint, ArrowLeft, ArrowUpRight, ChevronLeft, ChevronRight, ChevronDown, House, Heart, Stethoscope, Users } from 'lucide-react';
-import { getAnimal, useAnimals, submitApplication, adoptionImage } from '../services/adoptionService';
+import { PawPrint, ArrowLeft, ArrowUpRight, House, Heart, Stethoscope, Users } from 'lucide-react';
+import { getAnimal, useAnimals, adoptionImage } from '../services/adoptionService';
 import { useSettings, usePageMetadata } from '../services/settingsService';
+import ApplicationModal from './AnimalApplicationModal';
 import './AnimalDetails.css';
-function Gallery({ animal }) {
-  const [index, setIndex] = useState(0);
-  const [failed, setFailed] = useState([]);
-  const touch = useRef(null);
+
+/* A photograph is always shown at its natural proportions: never stretched, never cropped. */
+function Photo({ src, alt, onFail }) {
+  const [failed, setFailed] = useState(false);
+  if (!src || failed) return null;
+  return <img
+    src={adoptionImage(src)}
+    alt={alt}
+    loading="lazy"
+    onError={() => {
+      setFailed(true);
+      onFail?.(src);
+    }}
+  />;
+}
+
+/* ------------------------------------------------------------------ */
+/* Profile sections                                                    */
+/* ------------------------------------------------------------------ */
+function describeAnimal(animal) {
+  const clean = value => String(value || '').trim().toLowerCase();
+  const parts = [animal.age, /^(unknown|not (sure|confirmed|assessed))/i.test(animal.gender || '') ? '' : animal.gender, animal.species].map(clean).filter(Boolean);
+  if (!parts.length) return '';
+  const phrase = parts.join(' ');
+  return `${/^[aeiou]/.test(phrase) ? 'An' : 'A'} ${phrase}`;
+}
+
+function Intro({ animal, back, onApply, ctaRef }) {
+  const [subFailed, setSubFailed] = useState(false);
   const photos = (animal.images || []).slice(0, 5);
-  const active = photos[index];
-  function move(delta) {
-    setIndex(i => (i + delta + photos.length) % photos.length);
-  }
+  const sub = photos[1] && !subFailed ? photos[1] : null;
+  const available = animal.status === 'available';
+  const lede = describeAnimal(animal);
   return (
-    <div
-      className="and-gallery"
-      role="region"
-      aria-label="Animal photographs"
-      onKeyDown={e => {
-        if (photos.length > 1 && ['ArrowLeft', 'ArrowRight'].includes(e.key)) {
-          e.preventDefault();
-          move(e.key === 'ArrowLeft' ? -1 : 1);
-        }
-      }}
-    >
-      <div
-        className="and-main-photo"
-        onTouchStart={e => {
-          touch.current = e.touches[0].clientX;
-        }}
-        onTouchCancel={() => {
-          touch.current = null;
-        }}
-        onTouchEnd={e => {
-          if (touch.current !== null && photos.length > 1) {
-            const delta = e.changedTouches[0].clientX - touch.current;
-            if (Math.abs(delta) > 45)
-              move(delta < 0 ? 1 : -1);
-          }
-          touch.current = null;
-        }}
-      >
-        {!active || failed.includes(active)
-          ? <div className="and-placeholder">
-            <PawPrint size={48} />
-            <span>Photograph unavailable</span>
+    <section className="and-intro">
+      <div className="and-container">
+        <Link className="and-back" to={back}><ArrowLeft size={19} /> Back to animals</Link>
+        <div className="and-intro-grid">
+          <div className="and-intro-text">
+            <h1 className={animal.name.length > 16 ? 'and-name-long' : ''}>
+              <span className="and-meet">Meet</span>
+              <span className="and-name">{animal.name}.</span>
+            </h1>
+            {animal.sample
+              ? <p className="and-demo-tag"><PawPrint size={16} aria-hidden="true" /> Demonstration profile · not available for adoption</p>
+              : <span className={`and-status${animal.status === 'pending' ? ' and-status--pending' : ''}`}>
+                {animal.status === 'pending' ? 'Adoption pending' : 'Available for adoption'}
+              </span>}
+            {lede && <p className="and-lede">{lede}</p>}
+            <p className="and-breed"><span>Breed</span>{animal.breed || 'Not confirmed'}</p>
+            {animal.description && <p className="and-description">{animal.description}</p>}
+            <div className="and-cta">
+              {available
+                ? <button type="button" ref={ctaRef} className="and-cta-btn" onClick={e => onApply(e.currentTarget)}>
+                  Apply to Adopt {animal.name}
+                  <span className="and-cta-arrow"><ArrowUpRight size={18} aria-hidden="true" /></span>
+                </button>
+                : <>
+                  <p>New applications for {animal.name} are currently paused.</p>
+                  <Link className="and-button" to="/adoption">Browse other animals <ArrowUpRight size={20} /></Link>
+                </>}
+            </div>
           </div>
-          : <img
-            src={adoptionImage(active)}
-            alt={`${animal.name}, photograph ${index + 1}`}
-            onError={() => setFailed(old => [...old, active])}
-          />}
-        {photos.length > 1 && <>
-          <button
-            type="button"
-            className="and-prev"
-            aria-label="Previous photograph"
-            onClick={() => move(-1)}
-          >
-            <ChevronLeft />
-          </button>
-          <button
-            type="button"
-            className="and-next"
-            aria-label="Next photograph"
-            onClick={() => move(1)}
-          >
-            <ChevronRight />
-          </button>
-        </>}
+          <div className={`and-collage${sub ? '' : ' and-collage--single'}`}>
+            <figure className="and-fig and-fig-main">
+              <MainPhoto src={photos[0]} alt={`${animal.name}, photograph 1`} />
+            </figure>
+            {sub && <figure className="and-fig and-fig-sub">
+              <Photo src={sub} alt={`${animal.name}, second photograph`} onFail={() => setSubFailed(true)} />
+            </figure>}
+          </div>
+        </div>
       </div>
-      {photos.length > 1 && <div className="and-thumbs">
-        {photos.map((src, i) => <button
-          type="button"
-          key={src}
-          aria-label={`View photograph ${i + 1}`}
-          aria-pressed={index === i}
-          onClick={() => setIndex(i)}
-        >
-          {failed.includes(src)
-            ? <PawPrint />
-            : <img src={adoptionImage(src)} alt="" onError={() => setFailed(old => [...old, src])} />}
-        </button>)}
-      </div>}
-      {photos.length > 0 && <p className="and-counter" aria-live="polite">Photograph {index + 1} of {photos.length}</p>}
-    </div>
+    </section>
   );
 }
-function SelectField({ label, name, options, value, onChange, onSelect, error }) {
-  const [open, setOpen] = useState(false);
-  const trigger = useRef(null);
-  const selected = value || '';
-  const id = `and-${name}`;
+
+/* The main photograph falls back to a calm placeholder when it is missing or fails to load. */
+function MainPhoto({ src, alt }) {
+  const [failed, setFailed] = useState(false);
+  if (!src || failed) return <div className="and-photo-empty" role="img" aria-label="Photograph unavailable">
+    <PawPrint size={44} aria-hidden="true" />
+    <span>Photograph unavailable</span>
+  </div>;
+  return <img src={adoptionImage(src)} alt={alt} onError={() => setFailed(true)} />;
+}
+
+const HEALTH = [['Vaccination', 'vaccination'], ['Sterilisation', 'sterilisation'], ['Deworming', 'deworming'], ['Medical needs', 'medicalNeeds']];
+const HOME = [['Other dogs', 'dogs'], ['Cats', 'cats'], ['Children', 'children'], ['Care requirements', 'care']];
+
+const GUIDE = [
+  [House, 'A safe and suitable home'],
+  [Heart, 'Daily care and companionship'],
+  [Stethoscope, 'Regular veterinary care'],
+  [Users, 'Household agreement']
+];
+
+/* Known facts get their own row; unknown ones collapse into a single line. */
+function FactList({ title, id, rows, unknownLabel }) {
+  /* The API may send placeholder text ("Not assessed") instead of an empty value. */
+  const isUnknown = v => !v || /^(unknown|not (sure|confirmed|assessed|known)|n\/a|-+)\.?$/i.test(String(v).trim());
+  const known = rows.filter(r => !isUnknown(r.value));
+  const unknown = rows.filter(r => isUnknown(r.value));
   return (
-    <div className={`and-select-field${open ? ' and-select-field--open' : ''}`} onBlur={e => {
-      if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
-    }}>
-      <label id={`${id}-label`} htmlFor={`${id}-trigger`}>{label}</label>
-      <input
-        className="and-select-value"
-        type="hidden"
-        name={name}
-        value={value}
-        readOnly
-      />
-      <button
-        ref={trigger}
-        id={`${id}-trigger`}
-        className="and-select-trigger"
-        type="button"
-        data-focus-name={name}
-        aria-label={`${label}: ${selected || 'Select an option'}`}
-        aria-expanded={open}
-        aria-controls={open ? `${id}-options` : undefined}
-        aria-invalid={error ? 'true' : undefined}
-        onClick={() => setOpen(value => !value)}
-        onKeyDown={e => {
-          if (e.key === 'Escape' && open) {
-            e.preventDefault();
-            setOpen(false);
-          }
-          if (e.key === 'ArrowDown' && !open) {
-            e.preventDefault();
-            setOpen(true);
-          }
-        }}
-      >
-        <span>{selected || 'Select an option'}</span>
-        <ChevronDown size={18} aria-hidden="true" />
-      </button>
-      {open && <div id={`${id}-options`} className="and-select-options" role="group" aria-labelledby={`${id}-label`}>
-        {options.map(option => <button
-          key={option}
-          type="button"
-          className="and-select-option"
-          aria-pressed={selected === option}
-          onClick={() => {
-            onChange(option);
-            onSelect();
-            setOpen(false);
-            trigger.current?.focus();
-          }}
-        >{option}</button>)}
-      </div>}
-    </div>
+    <section aria-labelledby={id}>
+      <h3 id={id}>{title}</h3>
+      <dl className="and-list">
+        {known.map(r => <div key={r.label}>
+          <dt>{r.label}</dt>
+          <dd>{r.value}</dd>
+        </div>)}
+        {unknown.length > 0 && <div>
+          <dt>{unknownLabel}</dt>
+          <dd className="and-unknown">{unknown.map(r => r.label).join(', ')}</dd>
+        </div>}
+      </dl>
+    </section>
   );
 }
-function Application({ animal }) {
-  const [housing, setHousing] = useState('');
-  const [experience, setExperience] = useState('');
-  const [permission, setPermission] = useState('');
-  const [householdAgreement, setHouseholdAgreement] = useState('');
-  const [notice, setNotice] = useState('');
-  const [sent, setSent] = useState(false);
-  const [sending, setSending] = useState(false);
-  const lock = useRef(false);
-  const attempt = useRef(null);
-  const [errors, setErrors] = useState({});
-  const [reason, setReason] = useState('');
-  function clearFieldErrors(...names) {
-    setErrors(old => {
-      const next = { ...old };
-      names.forEach(name => delete next[name]);
-      return next;
-    });
-    if (!sent) setNotice('');
-  }
-  function focusField(form, name) {
-    const customField = Array.from(form.querySelectorAll('[data-focus-name]')).find(field => field.dataset.focusName === name);
-    (customField || form.elements.namedItem(name))?.focus();
-  }
-  async function submit(e) {
-    e.preventDefault();
-    if (lock.current || sent) return;
-    const form = e.currentTarget;
-    const next = {};
-    for (const field of Array.from(form.elements)) {
-      if (!field.name || !field.willValidate)
-        continue;
-      if (field.required && ['text', 'textarea'].includes(field.type) && !field.value.trim())
-        next[field.name] = 'Please enter a value.';
-      else if (!field.validity.valid)
-        next[field.name] = field.validity.typeMismatch ? 'Enter a valid email address.' : 'Please complete this field.';
-    }
-    for (const [name, value] of Object.entries({
-      housing,
-      experience,
-      householdAgreement,
-      ...(housing === 'Rented home' ? { permission } : {}),
-    })) {
-      if (!value) next[name] = 'Choose an option.';
-    }
-    const phone = form.elements.phone.value.replace(/\s/g, '').replace(/^\+91/, '');
-    if (!/^[6-9]\d{9}$/.test(phone))
-      next.phone = 'Enter 10 digits starting with 6, 7, 8 or 9.';
-    for (const field of Array.from(form.elements)) {
-      if (field.name) field.setAttribute('aria-invalid', next[field.name] ? 'true' : 'false');
-    }
-    setErrors(next);
-    setNotice('');
-    if (Object.keys(next).length) {
-      focusField(form, Object.keys(next)[0]);
-      return;
-    }
-    if (animal.sample) {
-      setSent(true);
-      form.reset();
-      setHousing('');
-      setExperience('');
-      setPermission('');
-      setHouseholdAgreement('');
-      setReason('');
-      setNotice('Form checked successfully. No application has been sent.');
-      return;
-    }
-    const data = new FormData(form);
-    const fields = [
-      'fullName',
-      'phone',
-      'email',
-      'locality',
-      'housing',
-      'experience',
-      'permission',
-      'existingPets',
-      'householdAgreement',
-      'reason'
-    ];
-    const body = Object.fromEntries(fields.map(key => [key, String(data.get(key) || '').trim()]));
-    body.phone = phone;
-    body.animalId = animal.id;
-    body.adult = data.has('adult');
-    body.consent = data.has('consent');
-    const signature = JSON.stringify(body);
-    if (attempt.current?.signature !== signature) attempt.current = { signature, requestId: crypto.randomUUID() };
-    lock.current = true;
-    setSending(true);
-    try {
-      await submitApplication({ ...body, requestId: attempt.current.requestId });
-      setSent(true);
-      form.reset();
-      setHousing('');
-      setExperience('');
-      setPermission('');
-      setHouseholdAgreement('');
-      setReason('');
-      setNotice('Your application has been received. The team can contact you about the next steps.');
-    } catch (err) {
-      setNotice(err.message);
-    } finally {
-      lock.current = false;
-      setSending(false);
-    }
-  }
+
+function Care({ animal }) {
+  const [failed, setFailed] = useState([]);
+  const photos = (animal.images || []).slice(2, 5).filter(src => !failed.includes(src));
+  const fail = src => setFailed(old => [...old, src]);
+  const health = HEALTH.map(([label, key]) => ({ label, value: animal.health?.[key] }));
+  const home = HOME.map(([label, key]) => ({ label, value: key === 'care' ? animal.careRequirements : animal.compatibility?.[key] }));
   return (
-    <section className="and-section and-application" id="adoption-application">
-      <div className="and-container and-form-layout">
-        <form
-          className="and-form"
-          noValidate
-          onSubmit={submit}
-          onInput={e => {
-            e.target.setAttribute?.('aria-invalid', 'false');
-            setErrors(old => {
-              const next = { ...old };
-              delete next[e.target.name];
-              return next;
-            });
-            if (!sent) setNotice('');
-          }}
-        >
-          <span className="and-eyebrow">Adoption application</span>
-          <h2>Give a forever home.</h2>
-          <p className="and-app-animal"><PawPrint size={22} /> Adoption enquiry for {animal.name}</p>
-          {animal.sample && <p className="and-note">Use fictional details to try this form. No application will be sent.</p>}
-          <p className="and-req">All fields are required except email.</p>
-          {Object.keys(errors).length > 0 && <div className="and-errors" role="alert">
-            <strong>Please check these fields:</strong>
-            {Object.entries(errors).map(([key, message]) => <p key={key}>
-              <button type="button" onClick={e => focusField(e.currentTarget.closest('form'), key)}>{({
-                fullName: 'Full name',
-                phone: 'Mobile number',
-                locality: 'City / locality',
-                housing: 'Living arrangement',
-                experience: 'Pet experience',
-                permission: 'Landlord permission',
-                householdAgreement: 'Household agreement',
-                existingPets: 'Existing pets',
-                adult: 'Adult eligibility',
-                consent: 'Contact consent'
-              })[key] || key}: {message}</button>
-            </p>)}
+    <section className={`and-care${photos.length ? '' : ' and-care--solo'}`}>
+      <div className="and-container">
+        <header className="and-care-head">
+          <span className="and-eyebrow">Care and compatibility</span>
+          <h2>Get to know {animal.name}.</h2>
+        </header>
+        <div className="and-care-grid">
+          {photos.length > 0 && <div className={`and-care-photos and-care-photos--${photos.length}`}>
+            {photos.map((src, i) => <figure className="and-fig" key={src}>
+              <Photo src={src} alt={`${animal.name}, photograph ${i + 3}`} onFail={fail} />
+            </figure>)}
           </div>}
-          <fieldset>
-            <legend>01 — Personal details</legend>
-            <div className="and-fields">
-              <label>Full name<input
-                name="fullName"
-                autoComplete="name"
-                required
-                maxLength={100}
-              /></label>
-              <label>Mobile number<input
-                name="phone"
-                type="tel"
-                autoComplete="tel"
-                required
-                maxLength={18}
-                placeholder="+91 98765 43210"
-              /><small>10 digits starting with 6–9; +91 optional.</small></label>
-              <label>Email (optional)<input
-                name="email"
-                type="email"
-                autoComplete="email"
-                maxLength={254}
-              /></label>
-              <label>City / locality<input
-                name="locality"
-                autoComplete="address-level2"
-                required
-                maxLength={120}
-              /></label>
-            </div>
-          </fieldset>
-          <fieldset>
-            <legend>02 — Home and experience</legend>
-            <div className="and-fields">
-              <SelectField
-                label="Living arrangement"
-                name="housing"
-                options={['Owned home', 'Rented home', 'Family home', 'Other']}
-                value={housing}
-                error={errors.housing}
-                onChange={value => {
-                  setHousing(value);
-                  if (value !== 'Rented home') {
-                    setPermission('');
-                    clearFieldErrors('permission');
-                  }
-                }}
-                onSelect={() => clearFieldErrors('housing')}
-              />
-              <SelectField
-                label="Pet experience"
-                name="experience"
-                options={['First-time adopter', 'Currently have pets', 'Previously had pets']}
-                value={experience}
-                error={errors.experience}
-                onChange={value => {
-                  setExperience(value);
-                  if (value !== 'Currently have pets') clearFieldErrors('existingPets');
-                }}
-                onSelect={() => clearFieldErrors('experience')}
-              />
-              {housing === 'Rented home' && <SelectField
-                label="Landlord permission"
-                name="permission"
-                options={['Confirmed', 'Not yet confirmed']}
-                value={permission}
-                error={errors.permission}
-                onChange={setPermission}
-                onSelect={() => clearFieldErrors('permission')}
-              />}
-              {experience === 'Currently have pets' && <label>Tell us about your existing pets<input name="existingPets" required maxLength={300} /></label>}
-              <SelectField
-                label="Household agreement"
-                name="householdAgreement"
-                options={['Everyone agrees', 'Still discussing', 'Not sure yet']}
-                value={householdAgreement}
-                error={errors.householdAgreement}
-                onChange={setHouseholdAgreement}
-                onSelect={() => clearFieldErrors('householdAgreement')}
-              />
-              <label className="and-wide">Why would you like to adopt?<textarea
-                name="reason"
-                rows={4}
-                required
-                maxLength={1500}
-                value={reason}
-                onChange={e => setReason(e.target.value)}
-              /><small>{reason.length} / 1500 characters</small></label>
-            </div>
-          </fieldset>
-          <label className="and-check"><input type="checkbox" name="adult" required />I am 18 or older. Younger adopters should involve a parent or guardian.</label>
-          <label className="and-check"><input type="checkbox" name="consent" required />I agree to be contacted about this application.</label>
-          <p>Read our <Link to="/privacy-policy">privacy policy</Link> before submitting.</p>
-          <button className="and-button" type="submit" disabled={sending || sent}>
-            {sending ? 'Sending…' : sent ? (animal.sample ? 'Form checked' : 'Application received') : animal.sample ? 'Review application' : 'Submit application'}
-            <ArrowUpRight size={20} />
-          </button>
-          {notice && <p role={sent ? "status" : "alert"} className="and-notice">
-            {notice}
-          </p>}
-        </form>
-        <aside className="and-sidebar">
-          <span className="and-eyebrow">Before you apply</span>
-          <h2>Love is a lifetime commitment.</h2>
-          <p>Think about the care and stability you can offer before welcoming an animal home.</p>
-          {[
-            [House, 'A safe and suitable home'],
-            [Heart, 'Daily care and companionship'],
-            [Stethoscope, 'Regular veterinary care'],
-            [Users, 'Household agreement']
-          ].map(([Icon, label]) => <div className="and-side-item" key={label}>
-            <Icon size={24} />
-            <span>
+          <div className="and-care-info">
+            <FactList title="Health & care" id="and-health-title" rows={health} unknownLabel="Not yet confirmed" />
+            <FactList title="The right home" id="and-home-title" rows={home} unknownLabel="Not yet assessed" />
+            <p className="and-care-note">Unknown information should be discussed with the team before making an adoption decision.</p>
+          </div>
+        </div>
+        <aside className="and-guide" aria-labelledby="and-guidance-title">
+          <h3 id="and-guidance-title">Before you apply: love is a lifetime commitment.</h3>
+          <ul className="and-guide-list">
+            {GUIDE.map(([Icon, label]) => <li key={label}>
+              <span className="and-guide-icon"><Icon size={20} aria-hidden="true" /></span>
               {label}
-            </span>
-          </div>)}
-          <p>Applications do not guarantee adoption. Confirm adoption requirements with the team.</p>
-          <Link to="/contact">Contact the team <ArrowUpRight size={18} /></Link>
+            </li>)}
+          </ul>
+          <p className="and-guide-foot">
+            Applications do not guarantee adoption. Confirm adoption requirements with the team.{' '}
+            <Link to="/contact">Contact the team <ArrowUpRight size={16} aria-hidden="true" /></Link>
+          </p>
         </aside>
       </div>
     </section>
   );
 }
+
+function RelatedCard({ a, mixed }) {
+  const [failed, setFailed] = useState(false);
+  const src = a.images?.[0];
+  return (
+    <Link className="and-more-card" to={`/adoption/${a.slug}`}>
+      <span className="and-more-photo">
+        {src && !failed
+          ? <img src={adoptionImage(src)} alt="" loading="lazy" onError={() => setFailed(true)} />
+          : <span className="and-more-empty"><PawPrint size={34} aria-hidden="true" /></span>}
+        {a.sample && mixed && <em className="and-more-tag">Demo</em>}
+      </span>
+      <span className="and-more-body">
+        <strong>{a.name}</strong>
+        <span className="and-more-meta">{[a.species, a.age, a.gender].filter(Boolean).join(' · ')}</span>
+        <span className="and-more-link"><span>Meet {a.name}</span> <ArrowUpRight size={16} aria-hidden="true" /></span>
+      </span>
+    </Link>
+  );
+}
+
+function Profile({ animal, visibleAnimals, back, hash }) {
+  const available = animal.status === 'available';
+  const wantsForm = available && hash === '#adoption-application';
+  const [applying, setApplying] = useState(wantsForm);
+  const opener = useRef(null);
+  const heroCta = useRef(null);
+  const [showBar, setShowBar] = useState(false);
+  useEffect(() => {
+    if (wantsForm) setApplying(true);
+  }, [wantsForm]);
+  /* Sticky mobile apply bar: appears once the hero button has scrolled out of view. */
+  useEffect(() => {
+    const el = heroCta.current;
+    if (!el || !('IntersectionObserver' in window)) return undefined;
+    const io = new IntersectionObserver(([entry]) => setShowBar(!entry.isIntersecting && entry.boundingClientRect.top < 0));
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  /* Same species first, so a cat's page leads with other cats. */
+  const others = visibleAnimals
+    .filter(a => a.id !== animal.id)
+    .sort((x, y) => Number(y.species === animal.species) - Number(x.species === animal.species));
+  function openApplication(button) {
+    opener.current = button;
+    setApplying(true);
+  }
+  return <>
+    <Intro animal={animal} back={back} onApply={openApplication} ctaRef={heroCta} />
+    <Care animal={animal} />
+    {others.length > 0 && <section className="and-more" aria-labelledby="and-more-title">
+      <div className="and-container">
+        <span className="and-eyebrow">More companions</span>
+        <h2 id="and-more-title">Meet other little souls.</h2>
+        <div className="and-more-grid">
+          {others.slice(0, 3).map(a => <RelatedCard key={a.id} a={a} mixed={others.some(item => !item.sample) || !animal.sample} />)}
+        </div>
+        <Link className="and-back and-all" to="/adoption">View all animals <ArrowUpRight size={19} /></Link>
+      </div>
+    </section>}
+    {available && <div className={`and-sticky${showBar && !applying ? ' and-sticky--show' : ''}`} aria-hidden={!showBar || applying}>
+      <button type="button" className="and-cta-btn" tabIndex={showBar && !applying ? 0 : -1} onClick={e => openApplication(e.currentTarget)}>
+        Apply to Adopt {animal.name}
+        <span className="and-cta-arrow"><ArrowUpRight size={18} aria-hidden="true" /></span>
+      </button>
+    </div>}
+    {applying && available && <ApplicationModal animal={animal} returnFocus={opener} onClose={() => setApplying(false)} />}
+  </>;
+}
+
 export default function AnimalDetails() {
   const { slug } = useParams();
   const location = useLocation();
@@ -464,19 +285,6 @@ export default function AnimalDetails() {
   const back = '/adoption' + (location.state?.returnSearch ? '?' + location.state.returnSearch : '');
   return (
     <div className="and-page">
-      <section className="and-crumbbar">
-        <div className="and-container">
-          <nav className="and-crumb" aria-label="Breadcrumb">
-            <Link to="/">Home</Link>
-            <span>›</span>
-            <Link to="/adoption">Adopt</Link>
-            <span>›</span>
-            <span>
-              {animal?.name || 'Profile'}
-            </span>
-          </nav>
-        </div>
-      </section>
       {loading
         ? <section className="and-section">
           <div className="and-container">
@@ -494,111 +302,7 @@ export default function AnimalDetails() {
               <Link className="and-button" to="/adoption">Browse animals</Link>
             </div>
           </section>
-          : <div key={animal.id}>
-            <section className="and-section">
-              <div className="and-container">
-                <Link className="and-back" to={back}><ArrowLeft size={19} /> Back to animals</Link>
-                <div className="and-overview">
-                  <Gallery animal={animal} />
-                  <div className="and-profile">
-                    <span className="and-eyebrow">Adoption</span>
-                    <h1>Meet {animal.name}.</h1>
-                    {animal.sample ? (
-                      <p className="and-note">Example adoption profile; this animal is not available for adoption.</p>
-                    ) : (
-                      <span className={`and-status${animal.status === 'pending' ? ' and-status--pending' : ''}`}>
-                        {animal.status === 'pending' ? 'Adoption pending' : 'Available for adoption'}
-                      </span>
-                    )}
-                    <div className="and-facts">
-                      {[
-                        ['Species', animal.species],
-                        ['Age group', animal.age],
-                        ['Gender', animal.gender],
-                        ['Breed', animal.breed || 'Not confirmed']
-                      ].map(([label, value]) => <div key={label}>
-                        <span>
-                          {label}
-                        </span>
-                        <strong>
-                          {value}
-                        </strong>
-                      </div>)}
-                    </div>
-                    <div className="and-cta">
-                      {animal.status === 'available'
-                        ? <a className="and-button" href="#adoption-application">{animal.sample ? 'Explore application' : 'Apply to adopt'} <ArrowUpRight size={20} /></a>
-                        : <>
-                          <p>New applications for {animal.name} are currently paused.</p>
-                          <Link className="and-button" to="/adoption">Browse other animals <ArrowUpRight size={20} /></Link>
-                        </>}
-                    </div>
-                    {animal.description && <p>
-                      {animal.description}
-                    </p>}
-                  </div>
-                </div>
-              </div>
-            </section>
-            <section className="and-section and-info">
-              <div className="and-container">
-                <span className="and-eyebrow">Care and compatibility</span>
-                <h2>Get to know {animal.name}.</h2>
-                <div className="and-info-grid">
-                  <article>
-                    <h3>Health & care</h3>
-                    {[
-                      ['Vaccination', 'vaccination'],
-                      ['Sterilisation', 'sterilisation'],
-                      ['Deworming', 'deworming'],
-                      ['Medical needs', 'medicalNeeds']
-                    ].map(([label, key]) => <div className="and-info-row" key={key}>
-                      <span>
-                        {label}
-                      </span>
-                      <strong className={animal.health?.[key] ? '' : 'and-unknown'}>
-                        {animal.health?.[key] || 'Not confirmed'}
-                      </strong>
-                    </div>)}
-                  </article>
-                  <article>
-                    <h3>The right home</h3>
-                    {[['Other dogs', 'dogs'], ['Cats', 'cats'], ['Children', 'children'], ['Care requirements', 'care']].map(([label, key]) => <div className="and-info-row" key={key}>
-                      <span>
-                        {label}
-                      </span>
-                      <strong
-                        className={(key === 'care' ? animal.careRequirements : animal.compatibility?.[key]) ? '' : 'and-unknown'}
-                      >
-                        {(key === 'care' ? animal.careRequirements : animal.compatibility?.[key]) || 'Not assessed'}
-                      </strong>
-                    </div>)}
-                  </article>
-                </div>
-                <p className="and-note">Unknown information should be discussed with the team before making an adoption decision.</p>
-              </div>
-            </section>
-            {animal.status === 'available' && <Application animal={animal} />}
-            {visibleAnimals.some(a => a.id !== animal.id) && <section className="and-section and-more">
-              <div className="and-container">
-                <span className="and-eyebrow">More companions</span>
-                <h2>Meet other little souls.</h2>
-                {visibleAnimals.some(a => a.id !== animal.id && a.sample) && <p className="and-note">Example profiles are not available for adoption.</p>}
-                <div className="and-more-grid">
-                  {visibleAnimals.filter(a => a.id !== animal.id).slice(0, 3).map(a => <Link key={a.id} className="and-more-card" to={`/adoption/${a.slug}`}>
-                    <img src={adoptionImage(a.images?.[0]) || undefined} alt="" loading="lazy" />
-                    <div>
-                      <strong>
-                        {a.name}
-                      </strong>
-                      <span>{a.species} · {a.age} · {a.gender}{a.sample && visibleAnimals.some(item => item.id !== animal.id && !item.sample) ? ' · Example profile' : ''}</span>
-                    </div>
-                  </Link>)}
-                </div>
-                <Link className="and-back and-all" to="/adoption">View all animals <ArrowUpRight size={19} /></Link>
-              </div>
-            </section>}
-          </div>}
+          : <Profile key={animal.id} animal={animal} visibleAnimals={visibleAnimals} back={back} hash={location.hash} />}
     </div>
   );
 }

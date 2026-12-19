@@ -78,7 +78,7 @@ export const policyDefaults = {
         heading: 'Volunteer, rescue report, assistance and supply forms',
         paragraphs: [
           'When you submit one of these forms, the information is sent to the website backend and stored in a database so the team can review it. Authorized administrators can view submitted records, update their status, add internal notes and contact you using the details provided.',
-          'Animal and human rescue report photographs are stored privately and are accessible only to authenticated administrators. They are not shown on public pages. Example adoption profiles are demonstration content and do not accept applications.',
+          'Animal and human rescue report photographs and pet rehoming request photographs are stored privately and are accessible only to authenticated administrators. Original submission photographs are not shown on public pages. With the owner’s permission and administrator review, selected pet photographs may be copied into a separate unpublished adoption draft for review before publication. Example adoption profiles are demonstration content and do not accept applications.',
         ],
         list: [],
       },
@@ -128,7 +128,7 @@ export const policyDefaults = {
         id: 'retention-deletion',
         heading: 'Retention and deletion',
         paragraphs: [
-          'Enquiries, adoption applications and Get Involved submissions are kept only as long as needed to handle the request and maintain related administrative records. Authorized administrators can archive or delete records in the administration area. Permanently deleting a rescue report also deletes its private photographs. You can ask the team to delete information you submitted. Information may be kept longer where the law requires it or where it is needed to address a concern you raised.',
+          'Enquiries, adoption applications and Get Involved submissions are kept only as long as needed to handle the request and maintain related administrative records. Authorized administrators can archive or delete records in the administration area. Permanently deleting a rescue report or rehoming request also deletes its private photographs. Any separate adoption profile is managed independently. You can ask the team to delete information you submitted. Information may be kept longer where the law requires it or where it is needed to address a concern you raised.',
           'Information about sharing, retention periods and other security practices is limited to what is described in this policy; contact the team for current details.',
         ],
         list: [],

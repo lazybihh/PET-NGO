@@ -11,6 +11,9 @@ import HumanWelfare from "./pages/HumanWelfare";
 import Adoption from "./pages/Adoption";
 import AnimalDetails from "./pages/AnimalDetails";
 import Volunteer from "./pages/Volunteer";
+import RehomePet from "./pages/RehomePet";
+import AdminRehomePet from "./pages/admin/RehomePet";
+import RehomingRequests from "./pages/admin/RehomingRequests";
 import ReportAnimal from "./pages/ReportAnimal";
 import RequestHelp from "./pages/RequestHelp";
 import DonateSupplies from "./pages/DonateSupplies";
@@ -102,6 +105,7 @@ const adminGroups = [
     title: 'Get Involved',
     Icon: Users,
     children: [
+      { title: 'Rehome Your Pet', path: '/admin/rehome-pet', Component: AdminRehomePet },
       { title: 'Volunteer', path: '/admin/volunteer', Component: AdminVolunteer },
       { title: 'Report an Animal', path: '/admin/report-animal', Component: AdminReportAnimal },
       { title: 'Report Human Rescue', path: '/admin/report-human', Component: AdminReportHuman },
@@ -133,6 +137,7 @@ const adminGroups = [
       { title: 'Contact Enquiries', path: '/admin/contact', Component: ContactEnquiries },
       { title: 'Volunteer Applications', path: '/admin/volunteer-applications', Component: VolunteerApplications },
       { title: 'Animal Reports', path: '/admin/animal-reports', Component: AnimalReports },
+      { title: 'Rehoming Requests', path: '/admin/rehoming-requests', Component: RehomingRequests },
       { title: 'Human Rescue Reports', path: '/admin/human-rescue-reports', Component: HumanRescueReports },
       { title: 'Assistance Requests', path: '/admin/assistance-requests', Component: AssistanceRequests },
       { title: 'Supply Contributions', path: '/admin/supply-contributions', Component: SupplyContributions }
@@ -174,6 +179,7 @@ function AppLayout() {
           <Route path="/adoption" element={<Adoption />} />
           <Route path="/adoption/:slug" element={<AnimalDetails />} />
           <Route path="/volunteer" element={<Volunteer />} />
+          <Route path="/rehome-pet" element={<RehomePet />} />
           <Route path="/report-animal" element={<ReportAnimal key="animal" />} />
           <Route path="/report-human" element={<ReportAnimal key="human" human />} />
           <Route path="/report-rescue" element={<ReportAnimal key="animal" />} />

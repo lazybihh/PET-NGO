@@ -1,5 +1,7 @@
 import { Router } from 'express';
 import path from 'node:path';
+import { readFile } from 'node:fs/promises';
+import { Animal, animalContent } from '../models/Adoption.js';
 import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import { rateLimit } from 'express-rate-limit';
@@ -95,6 +97,7 @@ router.put('/admin/get-involved/:type', requireAdmin, upload.fields([{ name: 'ba
   const allowedImages = new Set([...getInvolvedImageUrls(existing), ...getInvolvedImageUrls(getInvolvedDefaults[type])]);
   const clean = validateGetInvolvedContent(type, content, allowedImages);
   const files = req.files || {};
+  if (type === 'rehome-pet' && files.intro?.[0] && !clean.introduction.imageAlt) throw badRequest('Introduction image alt text is required.');
   const created = [];
   let committed = false;
   let updateAttempted = false;
@@ -141,6 +144,7 @@ export const involvementLimiter = rateLimit({
 });
 
 const submissionFields = {
+  'rehome-pet': ['fullName','phone','email','locality','petName','animalTypeId','breed','petAge','petGenderId','vaccinationId','description','careRequirements','consent'],
   volunteer: ['fullName', 'phone', 'email', 'locality', 'interests', 'ageGroupId', 'guardianConsent', 'availabilityId', 'experience', 'consent'],
   'report-animal': ['fullName', 'phone', 'locality', 'animalTypeId', 'otherAnimal', 'reportCategoryId', 'animalCount', 'landmark', 'locationDetails', 'description', 'consent'],
   'report-human': ['fullName', 'phone', 'locality', 'reportCategoryId', 'landmark', 'locationDetails', 'description', 'consent'],
@@ -218,7 +222,7 @@ async function handleSubmission(type, req, res) {
   }
   if (body.website !== undefined && typeof body.website !== 'string') throw badRequest('Invalid submission.');
   const files = req.files || [];
-  if (files.length && !['report-animal', 'report-human'].includes(type)) throw badRequest('Photographs are only accepted for rescue reports.');
+  if (files.length && !['report-animal', 'report-human', 'rehome-pet'].includes(type)) throw badRequest('Photographs are only accepted for rescue and rehoming requests.');
   if (typeof body.website === 'string' && body.website.trim()) {
     return noStore(res).status(201).json({ received: true });
   }
@@ -308,6 +312,22 @@ async function handleSubmission(type, req, res) {
     const description = textField(body, 'description', 'Situation description', 2000, errors);
     if (!errors.description && description.length < 10) errors.description = 'Please write at least 10 characters.';
     details = { reportCategoryId: category?.id || '', reportCategoryLabel: category?.label || '', description, landmark: textField(body, 'landmark', 'Nearest landmark', 200, errors, false), locationDetails: textField(body, 'locationDetails', 'Location or Maps link', 500, errors, false) };
+  } else if (type === 'rehome-pet') {
+    const species = optionField(body,'animalTypeId','species',activeMap(formOptions.animalTypes),errors);
+    const gender = optionField(body,'petGenderId','gender',activeMap(formOptions.petGenders),errors);
+    const vaccination = optionField(body,'vaccinationId','vaccination status',activeMap(formOptions.vaccinations),errors);
+    const description = textField(body,'description','Reason for rehoming',2000,errors);
+    if (description.length < 10) errors.description = 'Please provide at least 10 characters.';
+    details = {
+      petName: textField(body,'petName','Pet name',100,errors),
+      breed: textField(body,'breed','Breed',120,errors,false),
+      petAge: textField(body,'petAge','Approximate age',100,errors),
+      animalTypeId: species?.id || '', animalTypeLabel: species?.label || '',
+      petGenderId: gender?.id || '', petGenderLabel: gender?.label || '',
+      vaccinationId: vaccination?.id || '', vaccinationLabel: vaccination?.label || '',
+      description, careRequirements: textField(body,'careRequirements','Care needs',2000,errors,false),
+      ownershipConsent: readBoolean(body.consent) === true,
+    };
   } else if (type === 'request-help') {
     const assistance = multiOptionField(body, 'assistanceTypes', 'assistance type', activeMap(formOptions.assistanceTypes), errors);
     const recipient = optionField(body, 'recipientId', 'who needs assistance', activeMap(formOptions.recipientOptions), errors);
@@ -450,7 +470,7 @@ router.post('/get-involved/:type/requests', involvementLimiter, submissionPhotoU
 router.get('/admin/get-involved/photos/:filename', requireAdmin, async (req, res) => {
   const { filename } = req.params;
   if (!/^[a-f0-9-]{36}\.webp$/.test(filename)) return res.status(404).end();
-  const exists = await InvolvementRequest.exists({ type: { $in: ['report-animal', 'report-human'] }, $or: [{ photoFilename: filename }, { photoFilenames: filename }] });
+  const exists = await InvolvementRequest.exists({ type: { $in: ['report-animal', 'report-human', 'rehome-pet'] }, $or: [{ photoFilename: filename }, { photoFilenames: filename }] });
   if (!exists) return res.status(404).end();
   res.set({ 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
   res.sendFile(filename, { root: path.join(uploadRoot, 'private-involvement'), dotfiles: 'deny', cacheControl: false }, error => {
@@ -462,6 +482,7 @@ router.get('/admin/get-involved/photos/:filename', requireAdmin, async (req, res
 
 const escapeRegex = value => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const categoryFields = {
+  'rehome-pet': 'animalTypeId',
   volunteer: 'interests.id',
   'report-animal': 'reportCategoryId',
   'report-human': 'reportCategoryId',
@@ -469,6 +490,7 @@ const categoryFields = {
   'donate-supplies': 'items.groupId',
 };
 const searchFields = {
+  'rehome-pet': ['petName','animalTypeLabel','breed','description'],
   volunteer: ['interests.label', 'availabilityLabel', 'ageGroupLabel', 'experience'],
   'report-animal': ['animalTypeLabel', 'otherAnimal', 'reportCategoryLabel', 'landmark', 'description'],
   'report-human': ['reportCategoryLabel', 'landmark', 'description'],
@@ -521,6 +543,8 @@ router.get('/admin/get-involved/:type/requests', requireAdmin, async (req, res) 
   let categoryPipeline;
   if (type === 'volunteer') {
     categoryPipeline = [{ $match: { type, 'interests.id': { $exists: true } } }, { $unwind: '$interests' }, { $group: { _id: '$interests.id', label: { $first: '$interests.label' } } }];
+  } else if (type === 'rehome-pet') {
+    categoryPipeline = [{ $match: { type, animalTypeId: { $exists: true, $ne: '' } } }, { $group: { _id: '$animalTypeId', label: { $first: '$animalTypeLabel' } } }];
   } else if (['report-animal','report-human'].includes(type)) {
     categoryPipeline = [{ $match: { type, reportCategoryId: { $exists: true, $ne: '' } } }, { $group: { _id: '$reportCategoryId', label: { $first: '$reportCategoryLabel' } } }];
   } else if (type === 'request-help') {
@@ -532,7 +556,9 @@ router.get('/admin/get-involved/:type/requests', requireAdmin, async (req, res) 
 
   const [items, total, statusCounts, categoryRows] = await Promise.all([
     InvolvementRequest.find(filter)
-      .select(type === 'report-human'
+      .select(type === 'rehome-pet'
+        ? 'type reference petName animalTypeId animalTypeLabel status archived createdAt updatedAt'
+        : type === 'report-human'
         ? 'type reference reportCategoryId reportCategoryLabel status archived createdAt updatedAt'
         : '-requestId -__v -notes -statusHistory -photoFilename -photoOriginalName -photoFilenames')
       .sort(sort).skip((page - 1) * limit).limit(limit).lean(),
@@ -557,6 +583,7 @@ router.get('/admin/get-involved/:type/requests', requireAdmin, async (req, res) 
 // ---------- CSV exports (registered before dynamic :id routes) ----------
 
 const exportColumns = {
+  'rehome-pet': { headers: ['Reference','Pet name','Species','Status','Archived','Received Date'], row: doc => [csvText(doc.reference),csvText(doc.petName),csvText(doc.animalTypeLabel),csvText(statusLabels['rehome-pet'][doc.status]),csvText(doc.archived ? 'Yes' : 'No'),csvText(doc.createdAt ? new Date(doc.createdAt).toISOString() : '')] },
   volunteer: {
     headers: ['Volunteer Reference', 'Full Name', 'Mobile Number', 'Email Address', 'City / Locality', 'Volunteering Interests', 'Availability', 'Age Group', 'Guardian Consent', 'Skills or Experience', 'Status', 'Archived', 'Received Date', 'Last Updated'],
     row: doc => [
@@ -643,7 +670,9 @@ router.get('/admin/get-involved/:type/requests/export', requireAdmin, async (req
     started = true;
     const cursor = InvolvementRequest.find(filter)
       .sort(sort)
-      .select(type === 'report-human'
+      .select(type === 'rehome-pet'
+        ? 'reference petName animalTypeLabel status archived createdAt'
+        : type === 'report-human'
         ? 'reference reportCategoryLabel status archived createdAt'
         : 'type reference name phone email locality status archived createdAt updatedAt interests availabilityLabel ageGroupLabel guardianConsent experience animalTypeLabel otherAnimal reportCategoryLabel animalCount landmark locationDetails description assistanceTypes recipientId recipientLabel permissionConfirmed beneficiaryLabel urgencyLabel items handoverLabel supplyNotes')
       .lean()
@@ -669,7 +698,8 @@ router.get('/admin/get-involved/:type/requests/:id', requireAdmin, async (req, r
   if (!validId(id)) throw missing('Record not found.');
   const record = await InvolvementRequest.findOne({ _id: id, type }).select('-requestId -__v').lean();
   if (!record) throw missing('Record not found.');
-  noStore(res).json({ ...record, allowedStatuses: allowedNextStatuses(type, record.status) });
+  const linked = type === 'rehome-pet' ? await Animal.exists({ _id: id, slug: `rehome-${id.toLowerCase()}` }) : null;
+  noStore(res).json({ ...record, ...(linked ? { adoptionDraftId: String(linked._id) } : {}), allowedStatuses: allowedNextStatuses(type, record.status) });
 });
 
 router.patch('/admin/get-involved/:type/requests/:id', requireAdmin, async (req, res) => {
@@ -722,6 +752,57 @@ router.delete('/admin/get-involved/:type/requests/:id', requireAdmin, async (req
   }
   await Promise.all([...new Set([...(deleted.photoFilenames || []), deleted.photoFilename].filter(Boolean))].map(deleteSubmissionPhoto));
   noStore(res).json({ deleted: true, reference: deleted.reference });
+});
+
+router.post('/admin/get-involved/rehome-pet/requests/:id/adoption-draft', requireAdmin, async (req, res) => {
+  const { id } = req.params;
+  if (!validId(id)) throw missing('Record not found.');
+  const body = req.body;
+  if (!body || Object.keys(body).some(key => !['revision','species','age','gender','photos','confirmed'].includes(key)) ||
+      !Number.isInteger(body.revision) || body.confirmed !== true ||
+      !['Dog','Cat'].includes(body.species) || !['Young','Adult','Senior'].includes(body.age) ||
+      !['Male','Female'].includes(body.gender) || !Array.isArray(body.photos) || body.photos.length > 3 ||
+      new Set(body.photos).size !== body.photos.length) throw badRequest('Confirm the pet details and approved photographs.');
+  const request = await InvolvementRequest.findOne({ _id: id, type: 'rehome-pet' }).lean();
+  if (!request) throw missing('Record not found.');
+  if (request.status !== 'accepted' || request.archived || !request.ownershipConsent || request.revision !== body.revision) throw conflict('Save an accepted, active request before creating a draft.');
+  const existing = await Animal.findById(id).lean();
+  if (existing) {
+    if (existing.slug !== `rehome-${id.toLowerCase()}`) throw conflict('Unable to link the existing animal record.');
+    return noStore(res).json({ animal: animalContent(existing, true), existing: true });
+  }
+  const approved = new Set([...(request.photoFilenames || []), request.photoFilename].filter(Boolean));
+  if (body.photos.some(name => typeof name !== 'string' || !/^[a-f0-9-]{36}\.webp$/.test(name) || !approved.has(name))) throw badRequest('Select only photographs from this request.');
+  const assessedSpecies = request.animalTypeId === 'dog' ? 'Dog' : request.animalTypeId === 'cat' ? 'Cat' : ['dog','cat'].includes(request.animalTypeLabel.toLowerCase()) ? request.animalTypeLabel.toLowerCase() === 'dog' ? 'Dog' : 'Cat' : null;
+  if (!assessedSpecies || body.species !== assessedSpecies) throw badRequest('Only assessed dog or cat requests can be converted to the existing adoption module.');
+  const images = [];
+  let writeAttempted = false;
+  try {
+    for (const name of body.photos) {
+      const buffer = await readFile(path.join(uploadRoot, 'private-involvement', name));
+      images.push(await storeImage({ buffer }, 'adoption'));
+    }
+    if (!await InvolvementRequest.exists({ _id: id, type: 'rehome-pet', status: 'accepted', archived: false, revision: body.revision })) throw conflict('The request changed. Reload before converting.');
+    // Same immutable ID in a different collection prevents duplicate drafts on concurrent requests.
+    writeAttempted = true;
+    const animal = await Animal.create({ _id: id, slug: `rehome-${id.toLowerCase()}`,
+      name: request.petName, species: body.species, age: body.age, gender: body.gender,
+      breed: request.breed, images, published: false, featured: false, sample: false });
+    return noStore(res).status(201).json({ animal: animalContent(animal, true), existing: false });
+  } catch (error) {
+    // A network failure can be ambiguous: never remove files referenced by a
+    // committed draft. If the outcome cannot be read, leave files for repair.
+    if (writeAttempted) {
+      const saved = await Animal.findById(id).lean();
+      if (saved?.slug === `rehome-${id.toLowerCase()}`) {
+        await Promise.all(images.filter(url => !saved.images.includes(url)).map(url => deleteImage(url, 'adoption')));
+        return noStore(res).json({ animal: animalContent(saved, true), existing: true });
+      }
+    }
+    await Promise.all(images.map(url => deleteImage(url, 'adoption')));
+    if (error.code === 'ENOENT') throw badRequest('An approved photograph is unavailable. Remove it from the selection and retry.');
+    throw error;
+  }
 });
 
 export default router;

@@ -8,9 +8,11 @@ import { imageUrl } from '../services/api';
 import './Footer.css';
 
 const groups = [
-  ['Explore', [['About Us','/about'],['Animal Rescue & Care','/animal-rescue'],['Animal Feeding','/animal-feeding'],['Human Welfare','/human-welfare'],['Human Rescue','/human-rescue'],['Adopt a Pet','/adoption']]],
-  ['Get Involved', [['Volunteer','/volunteer'],['Report a Rescue','/report-rescue'],['Request Assistance','/request-help'],['Donate Supplies','/donate-supplies'],['Donate','/donate']]],
-  ['Discover', [['Activities','/activities'],['Success Stories','/stories'],['Gallery','/gallery'],['Transparency','/transparency'],['Contact Us','/contact']]],
+  ['About', [['About Us','/about'],['Adopt','/adoption'],['Contact Us','/contact']]],
+  ['Animal Welfare', [['Animal Rescue & Recovery','/animal-rescue'],['Feeding & Nutrition','/animal-feeding'],['Report an Animal','/report-animal'],['Rehome Your Pet','/rehome-pet']]],
+  ['Human Welfare', [['Human Rescue','/human-rescue'],['Welfare & Support','/human-welfare'],['Report a Human in Need','/report-human'],['Request Assistance','/request-help']]],
+  ['Get Involved', [['Volunteer','/volunteer'],['Report a Rescue','/report-rescue'],['Donate Supplies','/donate-supplies'],['Donate Now','/donate']]],
+  ['Media & Stories', [['Activities','/activities'],['Gallery','/gallery'],['Successful Stories','/stories']]],
 ];
 
 export default function Footer() {

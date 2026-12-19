@@ -12,9 +12,11 @@ const schema = new mongoose.Schema({
   gatewayOrderId: { type: String, default: '' }, gatewayPaymentId: { type: String, default: '' }, status: { type: String, enum: ['pending', 'processing', 'successful', 'failed', 'cancelled', 'expired', 'partially_refunded', 'refunded'], default: 'pending' },
   attempts: { type: [attemptSchema], default: [] }, refunds: { type: [refundSchema], default: [] }, receipt: { number: { type: String, default: '' }, issuedAt: { type: Date, default: null } },
   consent: { accepted: { type: Boolean, required: true }, acceptedAt: { type: Date, required: true }, policyRevision: { type: String, required: true } }, history: { type: [statusSchema], default: [] }, paidAt: Date,
+  reconcileAttempts: { type: Number, default: 0, min: 0 }, reconcileAfter: { type: Date, default: null }, lastReconciledAt: { type: Date, default: null }, reconcileError: { type: String, default: '', maxlength: 200 },
 }, { timestamps: true });
 schema.index({ status: 1, mode: 1, createdAt: -1 });
 schema.index({ purposeId: 1, createdAt: -1 });
+schema.index({ provider: 1, mode: 1, status: 1, reconcileAfter: 1, createdAt: 1 });
 schema.index({ gatewayOrderId: 1 }, { unique: true, partialFilterExpression: { gatewayOrderId: { $type: 'string', $gt: '' } } });
 schema.index({ gatewayPaymentId: 1 }, { unique: true, partialFilterExpression: { gatewayPaymentId: { $type: 'string', $gt: '' } } });
 const Donation = mongoose.model('Donation', schema);

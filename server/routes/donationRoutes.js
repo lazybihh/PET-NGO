@@ -1,6 +1,6 @@
 import sharp from 'sharp';
 import { fileURLToPath } from 'node:url';
-import { gateway, matchesOrder, recoverOrder, recordPayment, reconcilePayments, paidStates } from '../utils/donationGateway.js';
+import { gateway, matchesOrder, recoverOrder, recordPayment, reconcilePayments, paidStates, callGateway, unresolvedStatuses } from '../utils/donationGateway.js';
 import { Router } from 'express';
 import path from 'node:path';
 import { once } from 'node:events';
@@ -12,7 +12,7 @@ import Policy from '../models/Policies.js';
 import { requireAdmin } from '../middleware/auth.js';
 import { upload, storeImage, deleteImage, badRequest, uploadRoot } from '../middleware/upload.js';
 import { csvText, csvPhone, csvRow } from './contactRoutes.js';
-import { getPaymentConfig, validateDonationInput } from '../utils/payment.js';
+import { gatewayFailureMessage, getPaymentConfig, validateDonationInput } from '../utils/payment.js';
 
 const router = Router();
 router.use(['/donation', '/admin/donation', '/admin/donations'], (req, res, next) => {
@@ -139,14 +139,19 @@ router.post('/donation/order', limit, async (req, res) => {
     const token = req.body.accessToken;
     if (token && previous.accessTokenHash === hash(token)) {
       if (config.provider !== previous.provider || config.mode !== previous.mode) throw Object.assign(new Error('The payment environment changed after this donation was started. Check its status before continuing.'), { status: 409 });
-      if (!previous.gatewayOrderId && previous.provider === 'razorpay') {
-        previous = await recoverOrder(gateway(config), previous);
-        if (!previous) throw conflict('The original order is still unconfirmed. Retry this same request later.');
-      }
-      if (!previous.gatewayOrderId || ['cancelled','expired'].includes(previous.status)) throw conflict('This payment attempt cannot be safely resumed. Check its status and start a fresh donation only when the original attempt is resolved.');
-      if (previous.provider === 'razorpay' && !paidStates.includes(previous.status)) {
-        const { updated } = await reconcilePayments(gateway(config), previous);
-        previous = updated;
+      try {
+        if (!previous.gatewayOrderId && previous.provider === 'razorpay') {
+          previous = await recoverOrder(gateway(config), previous, config.apiTimeoutMs);
+          if (!previous) throw conflict('The original order is still unconfirmed. Retry this same request later.');
+        }
+        if (!previous.gatewayOrderId || ['cancelled','expired'].includes(previous.status)) throw conflict('This payment attempt cannot be safely resumed. Check its status and start a fresh donation only when the original attempt is resolved.');
+        if (previous.provider === 'razorpay' && !paidStates.includes(previous.status)) {
+          const { updated } = await reconcilePayments(gateway(config), previous, config.apiTimeoutMs);
+          previous = updated;
+        }
+      } catch (error) {
+        if (error.status) throw error;
+        throw Object.assign(new Error(gatewayFailureMessage(error, 'resume')), { status: 503 });
       }
       return noStore(res).json({ donation: safeDonation(previous), accessToken: token, provider: previous.provider, mode: previous.mode, orderId: previous.gatewayOrderId, keyId: config.keyId || '', name: previous.donor.name, email: previous.donor.email, phone: previous.donor.phone });
     }
@@ -160,9 +165,9 @@ router.post('/donation/order', limit, async (req, res) => {
   try {
     let orderId = demoOrder;
     if (!orderId) {
-      const order = await gateway(config).orders.create({
+      const order = await callGateway(() => gateway(config).orders.create({
         amount: donation.amountPaise, currency: 'INR', receipt: reference, notes: { donationReference: reference },
-      });
+      }), config.apiTimeoutMs);
       if (!matchesOrder(order, donation)) throw new Error('Order mismatch');
       orderId = order.id;
     }
@@ -175,7 +180,7 @@ router.post('/donation/order', limit, async (req, res) => {
     await Donation.updateOne({ _id: donation._id, status: 'pending' }, {
       $push: { history: { status: 'pending', note: 'Order creation unconfirmed. Recover by receipt.' } },
     });
-    return noStore(res).status(503).json({ message: 'Order creation is unconfirmed. Retry the same request to check it.', reference });
+    return noStore(res).status(503).json({ message: gatewayFailureMessage(error, 'create'), reference });
 
   }
 });
@@ -237,10 +242,19 @@ router.post('/donation/verify', limit, async (req, res) => {
   const a = Buffer.from(expected, 'hex'); const b = Buffer.from(razorpay_signature, 'hex');
   if (a.length !== b.length || !timingSafeEqual(a, b)) throw bad('Payment signature verification failed.');
 
-  const payment = await gateway(config).payments.fetch(razorpay_payment_id);
-  if (payment.id !== razorpay_payment_id || payment.order_id !== donation.gatewayOrderId ||
+  let payment;
+  try { payment = await callGateway(() => gateway(config).payments.fetch(razorpay_payment_id), config.apiTimeoutMs); }
+  catch { throw Object.assign(new Error('Payment verification is temporarily unavailable. Do not pay again. Check this donation status shortly.'), { status: 503 }); }
+  if (!payment || payment.id !== razorpay_payment_id || payment.order_id !== donation.gatewayOrderId ||
       payment.amount !== donation.amountPaise || payment.currency !== donation.currency) throw bad('Payment mismatch.');
-  const updated = await recordPayment(donation, payment);
+  if (['captured','refunded'].includes(payment.status) && payment.captured !== true) throw conflict('The payment is not captured yet. Check the donation status again shortly.');
+  let updated;
+  try { updated = await recordPayment(donation, payment); }
+  catch (error) {
+    if (error.message === 'Conflicting capture') throw conflict('A different payment is already recorded for this donation.');
+    if (error.message === 'Gateway payment mismatch' || error.message === 'Unconfirmed capture') throw bad('Payment mismatch.');
+    throw error;
+  }
   if (paidStates.includes(updated.status) && updated.gatewayPaymentId !== payment.id) throw conflict('Different payment already recorded.');
   noStore(res).json({ donation: safeDonation(updated) });
 });
@@ -334,7 +348,11 @@ router.put('/admin/donation', requireAdmin, upload.any(), async (req, res) => {
 
 function reportingQuery(req) {
   const query = {};
-  const activeMode = process.env.NODE_ENV === 'production' ? 'live' : (['demo', 'test'].includes(paymentConfig().mode) ? paymentConfig().mode : 'demo');
+  let activeMode = process.env.NODE_ENV === 'production' ? 'live' : 'demo';
+  try {
+    const active = paymentConfig();
+    if (['demo', 'test', 'live'].includes(active.mode)) activeMode = active.mode;
+  } catch {}
   if (['demo', 'test', 'live'].includes(req.query.mode)) query.mode = req.query.mode;
   else if (!req.query.mode || req.query.mode === 'active') query.mode = activeMode;
   else throw bad('Choose a single donation mode.');
@@ -346,6 +364,12 @@ function reportingQuery(req) {
   if (req.query.provider) {
     if (!['demo', 'razorpay'].includes(req.query.provider)) throw bad('Invalid payment provider filter.');
     query.provider = req.query.provider;
+  }
+  if (req.query.unresolved === '1' || req.query.unresolved === 'true') {
+    query.provider = 'razorpay';
+    query.gatewayOrderId = { $type: 'string', $gt: '' };
+    if (typeof query.status === 'string' && !unresolvedStatuses.includes(query.status)) query.status = { $in: [] };
+    else if (!query.status) query.status = { $in: unresolvedStatuses };
   }
   if (req.query.purposeId) query.purposeId = String(req.query.purposeId).slice(0, 64);
   if (req.query.search) {
@@ -444,13 +468,13 @@ router.get('/admin/donations', requireAdmin, async (req, res) => {
   noStore(res).json({
     mode: effectiveMode,
     purposes: purposes.map(item => ({ id: item._id, label: item.label })),
-    items: rows.map(d => ({ ...safeDonation(d), _id: d._id, donor: d.donor, purposeId: d.purposeId, gatewayOrderId: d.gatewayOrderId, gatewayPaymentId: d.gatewayPaymentId, history: d.history, attempts: d.attempts, receipt: d.receipt, refunds: d.refunds })),
+    items: rows.map(d => ({ ...safeDonation(d), _id: d._id, donor: d.donor, purposeId: d.purposeId, gatewayOrderId: d.gatewayOrderId, gatewayPaymentId: d.gatewayPaymentId, history: d.history, attempts: d.attempts, receipt: d.receipt, refunds: d.refunds, reconciliation: { attempts: d.reconcileAttempts || 0, lastAttemptAt: d.lastReconciledAt || null, nextAttemptAt: d.reconcileAfter || null, lastError: d.reconcileError || '' } })),
     total, page, pages: Math.ceil(total / limitCount), stats: totals,
     trend: trend.map(item => ({ month: item._id, amount: item.amount, count: item.count })),
     purposeBreakdown: purposeRows.map(item => ({ id: item._id, label: item.label, amount: item.amount, count: item.count })),
   });
 });
-router.get('/admin/donations/:id', requireAdmin, async (req,res) => { const d = await Donation.findById(req.params.id).lean(); if (!d) throw notFound('Donation not found.'); noStore(res).json({ ...safeDonation(d), _id:d._id, donor:d.donor, purposeId:d.purposeId, gatewayOrderId:d.gatewayOrderId, gatewayPaymentId:d.gatewayPaymentId, attempts:d.attempts, history:d.history, refunds:d.refunds, receipt:d.receipt, consent:d.consent }); });
+router.get('/admin/donations/:id', requireAdmin, async (req,res) => { const d = await Donation.findById(req.params.id).lean(); if (!d) throw notFound('Donation not found.'); noStore(res).json({ ...safeDonation(d), _id:d._id, donor:d.donor, purposeId:d.purposeId, gatewayOrderId:d.gatewayOrderId, gatewayPaymentId:d.gatewayPaymentId, attempts:d.attempts, history:d.history, refunds:d.refunds, receipt:d.receipt, consent:d.consent, reconciliation:{ attempts:d.reconcileAttempts || 0, lastAttemptAt:d.lastReconciledAt || null, nextAttemptAt:d.reconcileAfter || null, lastError:d.reconcileError || '' } }); });
 router.post('/admin/donations/:id/reconcile', requireAdmin, async (req, res) => {
   const donation = await Donation.findById(req.params.id);
   if (!donation) throw notFound('Donation not found.');
@@ -458,9 +482,19 @@ router.post('/admin/donations/:id/reconcile', requireAdmin, async (req, res) => 
   const config = paymentConfig();
   if (config.provider !== 'razorpay' || config.mode !== donation.mode) throw Object.assign(new Error('The active Razorpay configuration does not match this donation mode.'), { status: 503 });
   const client = gateway(config);
-  const linked = donation.gatewayOrderId ? donation : await recoverOrder(client, donation);
-  if (!linked) throw conflict('No unique matching gateway order found. Retry reconciliation later.');
-  const { updated, checked, reconciliation } = await reconcilePayments(client, linked);
+  let result;
+  try {
+    const linked = donation.gatewayOrderId ? donation : await recoverOrder(client, donation, config.apiTimeoutMs);
+    if (!linked) throw conflict('No unique matching gateway order found. Retry reconciliation later.');
+    result = await reconcilePayments(client, linked, config.apiTimeoutMs);
+  } catch (error) {
+    if (error.status) throw error;
+    throw Object.assign(new Error('Razorpay could not finish reconciliation. Check the latest donation status and try again later.'), { status: 503 });
+  }
+  const { updated, checked, reconciliation } = result;
+  await Donation.updateOne({ _id: updated._id }, paidStates.includes(updated.status)
+    ? { $set: { lastReconciledAt: new Date(), reconcileError: '', reconcileAttempts: 0 }, $unset: { reconcileAfter: 1 } }
+    : { $set: { lastReconciledAt: new Date(), reconcileError: '', reconcileAfter: null } });
   noStore(res).json({ donation: safeDonation(updated), gatewayPaymentsChecked: checked, reconciliation });
 });
 

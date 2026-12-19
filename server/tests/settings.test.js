@@ -38,7 +38,7 @@ async function freePort() {
 test('Site Settings API: authentication, validation, uploads, persistence and About regression', { skip: !uri, timeout: 90000 }, async () => {
   const { default: mongoose } = await import('mongoose');
   const { default: sharp } = await import('sharp');
-  const dbName = `kps_test_${randomUUID().replaceAll('-', '')}`;
+  const dbName = `kps_t_${randomUUID().replaceAll('-', '').slice(0, 24)}`;
   const directory = await mkdtemp(path.join(tmpdir(), 'kps-settings-test-'));
   const port = await freePort();
   const base = `http://127.0.0.1:${port}`;

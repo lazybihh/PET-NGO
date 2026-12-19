@@ -457,15 +457,17 @@ export default function HumanWelfare() {
           <h2>
             {data.faq.heading}
           </h2>
-          {faqs.map(([q, a], i) => <details key={i}>
-            <summary>
-              {q}
-              <ChevronDown aria-hidden="true" size={21} />
-            </summary>
-            <p>
-              {a}
-            </p>
-          </details>)}
+          <div className="public-faq-grid">
+            {faqs.map(([q, a], i) => <details key={i}>
+              <summary>
+                {q}
+                <ChevronDown aria-hidden="true" size={21} />
+              </summary>
+              <p>
+                {a}
+              </p>
+            </details>)}
+          </div>
         </div>
       </section>
       {preview !== null && <WelfareViewer

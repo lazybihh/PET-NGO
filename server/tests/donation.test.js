@@ -1,27 +1,57 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { getPaymentConfig, validateDonationInput } from '../utils/payment.js';
+import { gatewayFailureMessage, getPaymentConfig, validateDonationInput, getReconciliationSettings } from '../utils/payment.js';
 import { donationPageDefaults } from '../models/DonationPage.js';
 
 const env = overrides => ({ NODE_ENV: 'development', PAYMENT_MODE: 'auto', ...overrides });
 
-test('payment provider selection is deterministic and never silently simulates production payments', () => {
+test('payment provider selection requires only a Razorpay key pair and protects live and test activation', () => {
   assert.equal(getPaymentConfig(env({})).provider, 'demo');
-  assert.equal(getPaymentConfig(env({ RAZORPAY_KEY_ID: 'rzp_test_fixture', RAZORPAY_KEY_SECRET: 'secret', RAZORPAY_WEBHOOK_SECRET: 'hook' })).mode, 'test');
+  assert.equal(getPaymentConfig(env({ RAZORPAY_WEBHOOK_SECRET: 'legacy' })).provider, 'demo');
+  const testConfig = getPaymentConfig(env({ RAZORPAY_KEY_ID: 'rzp_test_fixture', RAZORPAY_KEY_SECRET: 'secret' }));
+  assert.equal(testConfig.mode, 'test');
+  assert.equal(testConfig.provider, 'razorpay');
+  assert.equal(testConfig.enabled, true);
+  assert.equal(testConfig.webhookEnabled, false);
+  assert.equal(testConfig.webhookSecret, '');
   assert.equal(getPaymentConfig(env({ NODE_ENV: 'production' })).enabled, false);
-  assert.equal(getPaymentConfig(env({ NODE_ENV: 'production', RAZORPAY_KEY_ID: 'rzp_live_testfixture', RAZORPAY_KEY_SECRET: 'secret', RAZORPAY_WEBHOOK_SECRET: 'hook' })).mode, 'live');
   assert.equal(getPaymentConfig(env({ PAYMENT_MODE: 'demo' })).provider, 'demo');
   assert.equal(getPaymentConfig(env({ NODE_ENV: 'production', PAYMENT_MODE: 'demo' })).enabled, false);
-  assert.equal(getPaymentConfig(env({ NODE_ENV: 'production', PAYMENT_MODE: 'demo', DEMO_PAYMENTS_ALLOWED: 'true' })).enabled, false);
-  assert.equal(getPaymentConfig(env({ PAYMENT_MODE: 'disabled', RAZORPAY_KEY_ID: 'rzp_test_testfixture', RAZORPAY_KEY_SECRET: 'secret', RAZORPAY_WEBHOOK_SECRET: 'hook' })).enabled, false);
-  assert.throws(() => getPaymentConfig(env({ RAZORPAY_KEY_ID: 'key' })), /incomplete/);
-  assert.throws(() => getPaymentConfig(env({ RAZORPAY_KEY_ID: 'key', RAZORPAY_KEY_SECRET: 'secret' })), /incomplete/);
-  assert.throws(() => getPaymentConfig(env({ PAYMENT_MODE: 'razorpay' })), /requires complete/);
-  assert.throws(() => getPaymentConfig(env({ RAZORPAY_KEY_ID: 'invalid_key', RAZORPAY_KEY_SECRET: 'secret', RAZORPAY_WEBHOOK_SECRET: 'hook' })), /valid Razorpay/);
-  assert.throws(() => getPaymentConfig(env({ NODE_ENV: 'development', RAZORPAY_KEY_ID: 'rzp_live_fixture', RAZORPAY_KEY_SECRET: 'secret', RAZORPAY_WEBHOOK_SECRET: 'hook' })), /cannot use live/);
-  assert.throws(() => getPaymentConfig(env({ NODE_ENV: 'production', RAZORPAY_KEY_ID: 'rzp_test_fixture', RAZORPAY_KEY_SECRET: 'secret', RAZORPAY_WEBHOOK_SECRET: 'hook' })), /cannot use Razorpay test/);
-  assert.equal(getPaymentConfig(env({ NODE_ENV: 'production', PAYMENT_MODE: 'demo', DEMO_PAYMENTS_ALLOWED: 'true', DEMO_ACCESS_KEY: 'demo-secret' })).enabled, false);
+  assert.equal(getPaymentConfig(env({ PAYMENT_MODE: 'disabled', RAZORPAY_KEY_ID: 'rzp_test_fixture', RAZORPAY_KEY_SECRET: 'secret' })).enabled, false);
+  assert.throws(() => getPaymentConfig(env({ RAZORPAY_KEY_ID: 'rzp_test_fixture' })), /incomplete/);
+  assert.throws(() => getPaymentConfig(env({ RAZORPAY_KEY_SECRET: 'secret' })), /incomplete/);
+  assert.throws(() => getPaymentConfig(env({ PAYMENT_MODE: 'razorpay' })), /requires RAZORPAY_KEY_ID/);
+  assert.throws(() => getPaymentConfig(env({ RAZORPAY_KEY_ID: 'invalid_key', RAZORPAY_KEY_SECRET: 'secret' })), /valid Razorpay/);
+  assert.throws(() => getPaymentConfig(env({ RAZORPAY_KEY_ID: 'rzp_live_fixture', RAZORPAY_KEY_SECRET: 'secret' })), /cannot use live/);
+  assert.throws(() => getPaymentConfig(env({ NODE_ENV: 'production', RAZORPAY_KEY_ID: 'rzp_test_fixture', RAZORPAY_KEY_SECRET: 'secret' })), /RAZORPAY_ALLOW_TEST_IN_PRODUCTION/);
+  const prodTest = getPaymentConfig(env({ NODE_ENV: 'production', RAZORPAY_ALLOW_TEST_IN_PRODUCTION: 'true', RAZORPAY_KEY_ID: 'rzp_test_fixture', RAZORPAY_KEY_SECRET: 'secret' }));
+  assert.equal(prodTest.mode, 'test');
+  assert.equal(prodTest.enabled, true);
+  const liveOff = getPaymentConfig(env({ NODE_ENV: 'production', RAZORPAY_KEY_ID: 'rzp_live_fixture', RAZORPAY_KEY_SECRET: 'secret' }));
+  assert.equal(liveOff.enabled, false);
+  assert.equal(liveOff.provider, 'disabled');
+  const liveOn = getPaymentConfig(env({ NODE_ENV: 'production', RAZORPAY_LIVE_ENABLED: 'true', RAZORPAY_KEY_ID: 'rzp_live_fixture', RAZORPAY_KEY_SECRET: 'secret' }));
+  assert.equal(liveOn.enabled, true);
+  assert.equal(liveOn.mode, 'live');
+  assert.equal(liveOn.provider, 'razorpay');
+  assert.equal(getPaymentConfig(env({ RAZORPAY_KEY_ID: 'rzp_test_fixture', RAZORPAY_KEY_SECRET: 'secret', RAZORPAY_WEBHOOKS_ENABLED: 'true', RAZORPAY_WEBHOOK_SECRET: 'hook' })).webhookEnabled, true);
+  assert.equal(getPaymentConfig(env({ RAZORPAY_KEY_ID: 'rzp_test_fixture', RAZORPAY_KEY_SECRET: 'secret', RAZORPAY_WEBHOOK_SECRET: 'hook' })).webhookEnabled, false);
   assert.throws(() => getPaymentConfig(env({ PAYMENT_MODE: 'unknown' })), /PAYMENT_MODE/);
+  const settings = getReconciliationSettings({ RAZORPAY_RECONCILE_INTERVAL_MS: '20000', RAZORPAY_RECONCILE_BATCH_SIZE: '7', RAZORPAY_RECONCILE_LOOKBACK_HOURS: '24', RAZORPAY_API_TIMEOUT_MS: '4000' });
+  assert.equal(settings.intervalMs, 20000);
+  assert.equal(settings.batchSize, 7);
+  assert.equal(settings.lookbackHours, 24);
+  assert.equal(settings.timeoutMs, 4000);
+  assert.equal(getReconciliationSettings({ RAZORPAY_RECONCILE_ENABLED: 'false' }).enabled, false);
+});
+
+test('gateway authentication failures give safe recovery guidance without exposing provider details', () => {
+  const authMessage = gatewayFailureMessage({ statusCode: 401, error: { description: 'Authentication failed' } }, 'resume');
+  assert.match(authMessage, /Razorpay rejected the configured credentials/);
+  assert.match(authMessage, /No payment was confirmed/);
+  assert.doesNotMatch(authMessage, /Authentication failed/);
+  assert.match(gatewayFailureMessage(new Error('timeout'), 'resume'), /Retry this same request later/);
+  assert.match(gatewayFailureMessage({ statusCode: 403 }, 'create'), /Razorpay rejected the configured credentials/);
 });
 
 test('donation validation enforces rupee limits, active purposes, consent and Indian mobile numbers', () => {
@@ -57,7 +87,7 @@ test('donation APIs, receipts, reporting and gateway races', { skip: !process.en
     if (mongoose.connection.name === dbName) await mongoose.connection.dropDatabase();
     await mongoose.disconnect();
   });
-  Object.assign(process.env, { NODE_ENV: 'test', PAYMENT_MODE: 'demo', RAZORPAY_KEY_ID: '', RAZORPAY_KEY_SECRET: '', RAZORPAY_WEBHOOK_SECRET: '' });
+  Object.assign(process.env, { NODE_ENV: 'test', PAYMENT_MODE: 'demo', RAZORPAY_KEY_ID: '', RAZORPAY_KEY_SECRET: '', RAZORPAY_WEBHOOK_SECRET: '', RAZORPAY_WEBHOOKS_ENABLED: '', RAZORPAY_ALLOW_TEST_IN_PRODUCTION: '', RAZORPAY_LIVE_ENABLED: '' });
   await Promise.all([Donation.init(), PaymentEvent.init(), initializeDonationPage()]);
   await Policy.collection.insertMany(['terms','privacy'].map(key => ({ key, published: { title: key }, publishedVersion: 1 })));
   const token = randomBytes(32).toString('hex');
@@ -115,7 +145,7 @@ test('donation APIs, receipts, reporting and gateway races', { skip: !process.en
   assert.match(csv,/'=Sample/);
   await request(refundPath,200,{...refund,amount:19999},admin);
   assert.match(await receipt(),/REFUNDED/);
-  Object.assign(process.env,{ PAYMENT_MODE:'razorpay',RAZORPAY_KEY_ID:'rzp_test_fixture',RAZORPAY_KEY_SECRET:'fixture',RAZORPAY_WEBHOOK_SECRET:'hook' });
+  Object.assign(process.env,{ PAYMENT_MODE:'razorpay',RAZORPAY_KEY_ID:'rzp_test_fixture',RAZORPAY_KEY_SECRET:'fixture',RAZORPAY_WEBHOOK_SECRET:'hook',RAZORPAY_WEBHOOKS_ENABLED:'true' });
   const testRow=await Donation.create({reference:'KPS-TEST',requestId:randomUUID(),donor:d.donor,consent:d.consent,accessTokenHash:'fixture',provider:'razorpay',mode:'test',purposeId:'general',purposeLabel:'Historical',amountPaise:50000});
   const payment={id:'pay_1',order_id:'order_1',currency:'INR',amount:50000,status:'captured',captured:true,method:'upi'};
   const mock={orders:{all:async()=>({items:[{id:'order_1',receipt:testRow.reference,notes:{donationReference:testRow.reference},amount:50000,currency:'INR'}]}),fetchPayments:async()=>({items:[payment]})}};

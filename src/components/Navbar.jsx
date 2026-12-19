@@ -21,52 +21,28 @@ import { imageUrl } from "../services/api";
 import "./Navbar.css";
 
 const items = [
-  {
-    label: "Home",
-    to: "/",
-  },
-  {
-    label: "About Us",
-    to: "/about",
-  },
-  {
-    label: "Our Work",
-    children: [
-      ["Animal Rescue & Care", "/animal-rescue"],
-      ["Animal Feeding", "/animal-feeding"],
-      ["Human Welfare", "/human-welfare"],
-      ["Human Rescue", "/human-rescue"],
-    ],
-  },
-  {
-    label: "Adopt",
-    to: "/adoption",
-  },
-  {
-    label: "Get Involved",
-    children: [
-      ["Volunteer", "/volunteer"],
-      ["Report a Rescue", "/report-rescue"],
-      ["Request Assistance", "/request-help"],
-      ["Donate Supplies", "/donate-supplies"],
-    ],
-  },
-  {
-    label: "Media",
-    children: [
-      ["Activities", "/activities"],
-      ["Success Stories", "/stories"],
-      ["Gallery", "/gallery"],
-    ],
-  },
-  {
-    label: "Donate",
-    to: "/donate",
-  },
-  {
-    label: "Contact Us",
-    to: "/contact",
-  },
+  { label: "Home", to: "/" },
+  { label: "About Us", to: "/about" },
+  { label: "Animal Welfare", children: [
+    ["Animal Rescue & Recovery", "/animal-rescue"],
+    ["Feeding & Nutrition", "/animal-feeding"],
+    ["Report an Animal", "/report-animal"],
+    ["Rehome Your Pet", "/rehome-pet"],
+  ] },
+  { label: "Human Welfare", children: [
+    ["Human Rescue", "/human-rescue"],
+    ["Welfare & Support", "/human-welfare"],
+    ["Report a Human in Need", "/report-human"],
+    ["Request Assistance", "/request-help"],
+  ] },
+  { label: "Adopt", to: "/adoption" },
+  { label: "Enquiries", children: [
+    ["Volunteer", "/volunteer"],
+    ["Report a Rescue", "/report-rescue"],
+    ["Donate Supplies", "/donate-supplies"],
+  ] },
+  { label: "Donate", to: "/donate" },
+  { label: "Contact Us", to: "/contact" },
 ];
 
 export default function Navbar() {

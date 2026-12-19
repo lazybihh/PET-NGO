@@ -105,7 +105,7 @@ export default function Adoption() {
           alt={content.banner.alt}
         />
         <div className="adp-container adp-hero-content">
-          <h1 className="adp-hero-label"><PawPrint size={19} aria-hidden="true" />Adopt</h1>
+          <p className="adp-hero-label"><PawPrint size={19} aria-hidden="true" />Adopt</p>
           <span className="adp-location">
             <MapPin size={15} aria-hidden="true" />
             {contact.location}
@@ -117,35 +117,36 @@ export default function Adoption() {
           </nav>
         </div>
       </header>
-      <section className="adp-section adp-intro">
-        <div className="adp-container">
-          <span className="adp-eyebrow">
-            {content.introduction.eyebrow}
-          </span>
-          <h1>
-            {content.introduction.heading}{' '}
-            <em>
-              {content.introduction.highlightedText}
-            </em>
-          </h1>
-          <p>
-            {content.introduction.description}
-          </p>
-        </div>
-      </section>
       <section className="adp-section adp-listing">
         <div className="adp-container">
+          <div className="adp-intro">
+            <div>
+              <span className="adp-eyebrow">
+                {content.introduction.eyebrow}
+              </span>
+              <h1>
+                {content.introduction.heading}{' '}
+                <em>
+                  {content.introduction.highlightedText}
+                </em>
+              </h1>
+            </div>
+            <div>
+              <p>
+                {content.introduction.description}
+              </p>
+              <div className="adp-rehome">
+                <p>Need help finding a responsible new home for your pet?</p>
+                <Link className="adp-button adp-button--outline" to="/rehome-pet">Rehome Your Pet <ArrowUpRight size={18} aria-hidden="true" /></Link>
+              </div>
+            </div>
+          </div>
           <span className="adp-eyebrow">
             {content.listing.eyebrow}
           </span>
           <h2>
             {content.listing.heading}
           </h2>
-          {visibleAnimals.some(animal => animal.sample) && (
-            <p className="adp-count">{visibleAnimals.every(animal => animal.sample)
-              ? 'Example profiles showing the adoption experience; these animals are not available for adoption.'
-              : 'Example profiles are identified separately and are not available for adoption.'}</p>
-          )}
           <div className="adp-filters">
             <div className="adp-filter-grid">
               <label>Search by name<div className="adp-search">
@@ -183,10 +184,17 @@ export default function Adoption() {
               </label>)}
             </div>}
           </div>
-          <div className="adp-active">
-            {filters.filter(([key]) => params.get(key)).map(([key, label]) => <button key={key} type="button" onClick={() => change(key, '')}>{label}: {params.get(key)} ×</button>)}
+          <div className="adp-resultbar">
+            <p id="adp-results" className="adp-count" aria-live="polite">{results.length} {results.length === 1 ? 'profile' : 'profiles'} found</p>
+            <div className="adp-active">
+              {filters.filter(([key]) => params.get(key)).map(([key, label]) => <button key={key} type="button" onClick={() => change(key, '')}>{label}: {params.get(key)} ×</button>)}
+            </div>
+            {visibleAnimals.some(animal => animal.sample) && (
+              <p className="adp-demo-note"><PawPrint size={15} aria-hidden="true" />{visibleAnimals.every(animal => animal.sample)
+                ? 'Example profiles only: not available for adoption'
+                : 'Example profiles are labelled and not available for adoption'}</p>
+            )}
           </div>
-          <p id="adp-results" className="adp-count" aria-live="polite">{results.length} {results.length === 1 ? 'profile' : 'profiles'} found</p>
           <div className="adp-grid">
             {results.slice((page - 1) * PER_PAGE, page * PER_PAGE).map(a => <article className="adp-card" key={a.id}>
               <Photo animal={a} />
@@ -288,15 +296,17 @@ export default function Adoption() {
           <h2>
             {content.faq.heading}
           </h2>
-          {content.faq.items.map(({ question, answer }, i) => <details key={i}>
-            <summary>
-              {question}
-              <ChevronDown size={21} aria-hidden="true" />
-            </summary>
-            <p>
-              {answer}
-            </p>
-          </details>)}
+          <div className="public-faq-grid">
+            {content.faq.items.map(({ question, answer }, i) => <details key={i}>
+              <summary>
+                {question}
+                <ChevronDown size={21} aria-hidden="true" />
+              </summary>
+              <p>
+                {answer}
+              </p>
+            </details>)}
+          </div>
         </div>
       </section>
     </div>
