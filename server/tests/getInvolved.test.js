@@ -20,7 +20,7 @@ import InvolvementRequest, {
 const uri = process.env.TEST_MONGODB_URI;
 const origin = 'http://localhost:5173';
 
-test('Get Involved defaults validate for all four pages and preserve existing content', () => {
+test('Get Involved defaults validate for all five pages and preserve existing content', () => {
   for (const type of pageKeys) {
     const content = getInvolvedDefaults[type];
     const allowed = new Set(getInvolvedImageUrls(content));
@@ -406,6 +406,44 @@ test('Get Involved APIs: content, submissions, options, photos, workflows, CSV a
     assert.equal((await json('/api/get-involved/donate-supplies/requests', 'POST', { ...baseSupplies, requestId: randomUUID(), items: [{ itemId: 'animal-food', unitId: 'kg', quantity: 0 }] })).response.status, 400);
     assert.equal((await json('/api/get-involved/donate-supplies/requests', 'POST', { ...baseSupplies, requestId: randomUUID(), items: [{ itemId: 'animal-food', unitId: 'unknown', quantity: 1 }] })).response.status, 400);
 
+    // Human rescue has independent content and request records; real MongoDB coverage.
+    await stop(); await start();
+    const humanBody = {
+      fullName: 'Human Test Reporter', phone: '9876543210', locality: 'Test locality',
+      reportCategoryId: 'road-accident', description: 'Synthetic human rescue report for testing.',
+      consent: true, requestId: randomUUID(), website: '',
+    };
+    const humanSubmission = await json('/api/get-involved/report-human/requests', 'POST', humanBody);
+    assert.equal(humanSubmission.response.status, 201, humanSubmission.text);
+    assert.match(humanSubmission.data.reference, /^HRES-/);
+    const animalBeforeHumanEdit = (await request('/api/admin/get-involved/report-animal')).data;
+    const humanEdit = editable((await request('/api/admin/get-involved/report-human')).data);
+    humanEdit.form.reportCategories = humanEdit.form.reportCategories.filter(option => option.id !== 'road-accident');
+    humanEdit.form.reportCategories.unshift({ id: 'community-rescue', label: 'Community rescue', active: true });
+    const humanSaved = await json('/api/admin/get-involved/report-human', 'PUT', humanEdit);
+    assert.equal(humanSaved.response.status, 200, humanSaved.text);
+    assert.deepEqual((await request('/api/admin/get-involved/report-animal')).data, animalBeforeHumanEdit);
+    const humanList = (await request('/api/admin/get-involved/report-human/requests')).data;
+    const humanRow = humanList.items.find(item => item.reference === humanSubmission.data.reference);
+    assert.ok(humanRow);
+    assert.equal(humanRow.reportCategoryLabel, 'Road accident');
+    for (const key of ['name', 'phone', 'locality', 'description', 'locationDetails', 'notes']) assert.equal(Object.hasOwn(humanRow, key), false);
+    assert.equal((await request('/api/admin/get-involved/report-animal/requests/' + humanRow._id)).response.status, 404);
+    assert.equal((await json('/api/admin/get-involved/report-animal/requests/' + humanRow._id, 'DELETE', { revision: 0 })).response.status, 404);
+    const humanDetail = (await request('/api/admin/get-involved/report-human/requests/' + humanRow._id)).data;
+    assert.equal(humanDetail.name, humanBody.fullName);
+    assert.equal((await json('/api/get-involved/report-human/requests', 'POST', humanBody)).data.reference, humanSubmission.data.reference);
+    assert.equal((await json('/api/get-involved/report-human/requests', 'POST', { ...humanBody, requestId: randomUUID() })).response.status, 400);
+    await stop(); await start();
+    const persistedHuman = (await request('/api/get-involved/report-human')).data;
+    assert.equal(persistedHuman.form.reportCategories[0].id, 'community-rescue');
+    const persistedReport = (await request('/api/admin/get-involved/report-human/requests/' + humanRow._id)).data;
+    assert.equal(persistedReport.reportCategoryLabel, 'Road accident');
+    const humanCsv = await request('/api/admin/get-involved/report-human/requests/export?scope=all');
+    assert.ok(humanCsv.text.includes(humanSubmission.data.reference));
+    assert.ok(!humanCsv.text.includes(humanBody.fullName));
+    assert.ok(!humanCsv.text.includes(savedReport.data.reference));
+
     // Historical supply labels survive admin category/item changes.
     const suppliesAdmin = await request('/api/admin/get-involved/donate-supplies');
     const suppliesEdit = editable(suppliesAdmin.data);
@@ -452,6 +490,28 @@ test('Get Involved APIs: content, submissions, options, photos, workflows, CSV a
     assert.deepEqual(await readdir(path.join(directory, 'private-involvement')), [photoDetail.data.photoFilename]);
     // Deleting the record removes its private photograph.
     assert.equal((await json(`/api/admin/get-involved/report-animal/requests/${photoRow._id}`, 'DELETE', { revision: 0 })).response.status, 200);
+    assert.deepEqual(await readdir(path.join(directory, 'private-involvement')), []);
+
+    // Three human rescue photos persist across restart, stay private and are
+    // cleaned up on deletion. The previous test covers legacy single uploads.
+    const humanPhotos = new FormData();
+    Object.entries({ ...humanBody, requestId: randomUUID(), reportCategoryId: 'community-rescue' }).forEach(([key, value]) => humanPhotos.append(key, String(value)));
+    for (let i = 0; i < 3; i++) humanPhotos.append('photo', new Blob([await png()], { type: 'image/png' }), `location-${i}.png`);
+    const humanPhotoSubmit = await request('/api/get-involved/report-human/requests', { method: 'POST', body: humanPhotos });
+    assert.equal(humanPhotoSubmit.response.status, 201, humanPhotoSubmit.text);
+    await stop(); await start();
+    const humanPhotoRow = (await request('/api/admin/get-involved/report-human/requests?q=' + encodeURIComponent(humanPhotoSubmit.data.reference))).data.items[0];
+    assert.equal(Object.hasOwn(humanPhotoRow, 'photoFilenames'), false);
+    const humanPhotoDetail = (await request('/api/admin/get-involved/report-human/requests/' + humanPhotoRow._id)).data;
+    assert.equal(humanPhotoDetail.photoFilenames.length, 3);
+    assert.equal(humanPhotoDetail.photoFilename, humanPhotoDetail.photoFilenames[0]);
+    for (const filename of humanPhotoDetail.photoFilenames) {
+      const url = '/api/admin/get-involved/photos/' + filename;
+      assert.equal((await fetch(base + url)).status, 401);
+      assert.equal((await fetch(base + url, { headers: { cookie } })).status, 200);
+      assert.equal((await fetch(base + '/uploads/private-involvement/' + filename)).status, 404);
+    }
+    assert.equal((await json('/api/admin/get-involved/report-human/requests/' + humanPhotoRow._id, 'DELETE', { revision: 0 })).response.status, 200);
     assert.deepEqual(await readdir(path.join(directory, 'private-involvement')), []);
 
     // ---------- Admin list filters, IST boundaries, workflows, notes, archive and delete ----------

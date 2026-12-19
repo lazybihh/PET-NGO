@@ -1,3 +1,4 @@
+import PageLoading from '../components/PageLoading';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronDown, ArrowUpRight, Image as ImageIcon, ShieldCheck } from 'lucide-react';
@@ -241,6 +242,7 @@ export default function Volunteer() {
   const [imageFailed, setImageFailed] = useState(false);
   const fill = value => fillSettingsTokens(value, settings);
 
+  if (!content && !error) return <PageLoading />;
   if (!content) {
     return <main className="vol-page">
       <section className="vol-section">

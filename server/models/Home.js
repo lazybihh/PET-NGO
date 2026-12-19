@@ -7,25 +7,26 @@ export const defaults = {
     { id: 'banner-3', file: '/images/home/banner-3.jpg', tag: 'Human Welfare' },
   ],
   actions: [
-    { title: 'Report an Animal', text: 'Inform us about an animal in need.' },
+    { title: 'Report a Rescue', text: 'Tell us about an animal or person in need of rescue.' },
     { title: 'Request Help', text: 'Seek support for people in need.' },
     { title: 'Adopt', text: 'Give an animal a loving home.' },
     { title: 'Volunteer', text: 'Join our mission on the ground.' },
   ],
   introduction: {
     eyebrow: 'About Kind Pet Soul', heading: 'Kindness is', highlight: 'our purpose.',
-    description: 'Kind Pet Soul is a community-driven initiative in {location}, dedicated to animal welfare and the well-being of people in need.',
-    description2: 'We believe compassion has no boundaries. Through care, support and community participation, we aim to make a meaningful difference in everyday lives.',
+    description: 'Kind Pet Soul is a community-driven initiative in {location}, dedicated to animal welfare, human welfare and helping lives in need through rescue and care.',
+    description2: 'We believe compassion has no boundaries. From helping animals in need to supporting people affected by accidents and difficult circumstances, we aim to make a meaningful difference through care and community participation.',
     button: 'Discover Our Story', badge: 'Serving', image: '/images/home/about.jpg',
     imageAlt: 'Community and animal care', inset: '/images/home/about-2.jpg', insetAlt: 'Animal care',
   },
   work: {
-    eyebrow: 'Our Work', heading: 'Compassion in action.', description: 'Different causes, united by one purpose.',
+    eyebrow: 'Our Work', heading: 'Compassion in action.', description: 'Animal and human welfare, united by compassion.',
     button: 'Learn more',
     cards: [
       { title: 'Animal Rescue & Care', text: 'Helping animals in need through rescue, care and rehabilitation.', image: '/images/home/animal-rescue.jpg' },
       { title: 'Animal Feeding', text: 'Supporting street animals with food and compassionate care.', image: '/images/home/animal-feeding.jpg' },
       { title: 'Human Welfare', text: 'Supporting individuals and families with food and essential assistance.', image: '/images/home/human-welfare.jpg' },
+      { title: 'Human Rescue', text: 'Supporting people in need of rescue, including those affected by accidents, and helping connect them with appropriate assistance.', image: '' },
     ],
   },
   featured: {
@@ -43,7 +44,7 @@ export const defaults = {
   },
   metadata: {
     title: 'Kind Pet Soul | Animal & Human Welfare',
-    description: 'Discover Kind Pet Soul and its focus on animal welfare, responsible adoption and community care in Rohtak, Haryana.',
+    description: 'Discover Kind Pet Soul and its work in animal rescue, human rescue, responsible adoption and community welfare in Rohtak, Haryana.',
     ogImage: '',
   },
 };
@@ -58,6 +59,7 @@ const selection = extra => nested({ eyebrow: text(200), heading: text(200), butt
 const schema = new mongoose.Schema({
   key: { type: String, unique: true, default: 'home', enum: ['home'] },
   revision: { type: Number, default: 0, min: 0 },
+  welfareSplitApplied: Boolean,
   banners: [nested({ id: text(80), file: text(500), tag: text(200) })],
   actions: [simpleCard],
   introduction: nested({ eyebrow: text(200), heading: text(200), highlight: text(200), description: text(), description2: text(), button: text(200), badge: text(200), image: text(500), imageAlt: text(250), inset: text(500), insetAlt: text(250) }),
@@ -86,7 +88,7 @@ export function validateHome(value) {
   if (value.banners.length < 1 || value.banners.length > 8 ||
       new Set(value.banners.map(b => b.id)).size !== value.banners.length ||
       value.banners.some(b => !/^[a-zA-Z0-9-]{1,80}$/.test(b.id))) return false;
-  if (value.actions.length !== 4 || value.work.cards.length !== 3 || value.involvement.cards.length !== 3) return false;
+  if (value.actions.length !== 4 || value.work.cards.length !== 4 || value.involvement.cards.length !== 3) return false;
   if (!value.metadata.title.trim() || !value.metadata.description.trim()) return false;
   return Object.entries(limits).every(([kind, limit]) => {
     const { ids } = value.featured[kind];
@@ -95,9 +97,44 @@ export function validateHome(value) {
   });
 }
 
+// Preserve customized content and the existing three positional image slots.
+const legacyCopy = {
+  'introduction.description': 'Kind Pet Soul is a community-driven initiative in {location}, dedicated to animal welfare and the well-being of people in need.',
+  'introduction.description2': 'We believe compassion has no boundaries. Through care, support and community participation, we aim to make a meaningful difference in everyday lives.',
+  'work.description': 'Different causes, united by one purpose.',
+  'metadata.description': 'Discover Kind Pet Soul and its focus on animal welfare, responsible adoption and community care in Rohtak, Haryana.',
+};
+
+export function homeWelfarePatch(doc) {
+  if (doc.welfareSplitApplied && doc.work?.cards?.length !== 3) return null;
+  const changes = { welfareSplitApplied: true };
+  for (const [field, old] of Object.entries(legacyCopy)) {
+    const [section, key] = field.split('.');
+    if (doc[section]?.[key] === old) changes[field] = defaults[section][key];
+  }
+  if (doc.work?.cards?.length === 3) {
+    changes['work.cards'] = [...doc.work.cards, structuredClone(defaults.work.cards[3])];
+  }
+  return changes;
+}
+
 export async function initializeHome() {
   await Home.init();
   await Home.updateOne({ key: 'home' }, {
-    $setOnInsert: { ...defaults, key: 'home', revision: 0, createdAt: new Date(), updatedAt: new Date() },
+    $setOnInsert: { ...defaults, key: 'home', welfareSplitApplied: true, revision: 0, createdAt: new Date(), updatedAt: new Date() },
   }, { upsert: true, runValidators: true, timestamps: false });
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const doc = await Home.findOne({ key: 'home' }).lean();
+    const patch = homeWelfarePatch(doc);
+    if (!patch) break;
+    const result = await Home.updateOne(
+      { key: 'home', revision: doc.revision, $or: [{ welfareSplitApplied: { $ne: true } }, { 'work.cards': { $size: 3 } }] },
+      { $set: patch, $inc: { revision: 1 } },
+      { runValidators: true },
+    );
+    if (result.matchedCount) break;
+  }
+  const current = await Home.findOne({ key: 'home' }).lean();
+  if (homeWelfarePatch(current)) throw new Error('Home welfare upgrade conflicted with another update. Restart to retry.');
+  await Home.updateOne({ key: 'home', 'actions.0.title': 'Report an Animal', 'actions.0.text': 'Inform us about an animal in need.' }, { $set: { 'actions.0.title': defaults.actions[0].title, 'actions.0.text': defaults.actions[0].text }, $inc: { revision: 1 } }, { runValidators: true });
 }

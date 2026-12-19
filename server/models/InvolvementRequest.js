@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 
-export const requestTypes = ['volunteer', 'report-animal', 'request-help', 'donate-supplies'];
+export const requestTypes = ['volunteer', 'report-animal', 'report-human', 'request-help', 'donate-supplies'];
 
 export const requestStatuses = {
   volunteer: ['new', 'reviewing', 'contacted', 'accepted', 'declined', 'withdrawn'],
@@ -66,6 +66,12 @@ export const exportFileNames = {
   'request-help': 'assistance-requests',
   'donate-supplies': 'supply-contributions',
 };
+
+requestStatuses['report-human'] = [...requestStatuses['report-animal']];
+statusLabels['report-human'] = { ...statusLabels['report-animal'] };
+transitions['report-human'] = structuredClone(transitions['report-animal']);
+referencePrefixes['report-human'] = 'HRES';
+exportFileNames['report-human'] = 'human-rescue-reports';
 
 export function canTransition(type, from, to) {
   if (!requestStatuses[type]?.includes(to)) return false;
@@ -146,6 +152,11 @@ const requestSchema = new mongoose.Schema({
   locationDetails: text(500, false),
   description: text(2000, false),
   photoFilename: { type: String, default: '', match: /^$|^[a-f0-9-]{36}\.webp$/ },
+  photoFilenames: {
+    type: [{ type: String, match: /^[a-f0-9-]{36}\.webp$/ }],
+    default: undefined,
+    validate: { validator: names => !names || (names.length <= 3 && new Set(names).size === names.length), message: 'Select up to three distinct photographs.' },
+  },
   photoOriginalName: { type: String, default: '', maxlength: 200 },
 
   // Assistance request
@@ -176,6 +187,9 @@ requestSchema.pre('validate', function validateTypeFields(next) {
     if (typeof this[field] !== 'string' || !this[field].trim()) return fail(`A ${field} value is required.`);
   }
   if (!requestStatuses[this.type]?.includes(this.status)) return fail('Invalid request status.');
+  const photoNames = new Set([...(this.photoFilenames || []), this.photoFilename].filter(Boolean));
+  if (photoNames.size > 3) return fail('Select up to three photographs.');
+  if (photoNames.size && !['report-animal', 'report-human'].includes(this.type)) return fail('Photographs are only accepted for rescue reports.');
   if (this.type === 'volunteer') {
     if (!this.interests?.length) return fail('Select at least one volunteering interest.');
     if (!this.availabilityId || !this.availabilityLabel) return fail('Availability is required.');
@@ -186,6 +200,9 @@ requestSchema.pre('validate', function validateTypeFields(next) {
     if (!this.reportCategoryId || !this.reportCategoryLabel) return fail('Report category is required.');
     if (!this.description || this.description.length < 10) return fail('Describe the situation.');
     if (!Number.isInteger(this.animalCount) || this.animalCount < 1 || this.animalCount > 1000) return fail('Invalid number of animals.');
+  } else if (this.type === 'report-human') {
+    if (!this.reportCategoryId || !this.reportCategoryLabel || !this.description || this.description.length < 10) return fail('Category and situation are required.');
+    if (this.animalTypeId || this.animalCount != null) return fail('Animal fields are not accepted for human reports.');
   } else if (this.type === 'request-help') {
     if (!this.assistanceTypes?.length) return fail('Select at least one assistance type.');
     if (!this.recipientId || !this.recipientLabel) return fail('Recipient is required.');

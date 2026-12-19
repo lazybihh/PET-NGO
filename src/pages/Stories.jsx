@@ -1,3 +1,4 @@
+import PageLoading from '../components/PageLoading';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
@@ -169,6 +170,7 @@ export default function Stories() {
   const { data, status } = useMedia('stories');
   const { settings } = useSettings();
   usePageMetadata(data.metadata ? { ...data.metadata, ogImage: data.metadata.ogImage || settings.metadata.ogImage } : settings.metadata);
+  if (status === 'loading') return <PageLoading />;
   if (status !== 'ready') return <section className="sts-page sts-container" role="status">{status === 'loading' ? 'Loading stories…' : 'Unable to load stories. Please refresh to try again.'}</section>;
   return <StoriesContent data={data} />;
 }

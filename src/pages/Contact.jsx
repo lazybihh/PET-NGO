@@ -1,3 +1,4 @@
+import PageLoading from '../components/PageLoading';
 import {
   useSettings, contactDetails, orderedSocialLinks, socialPlatformIcon, socialPlatformName, fillSettingsTokens,
 } from '../services/settingsService';
@@ -8,7 +9,7 @@ import { submitEnquiry, useContact } from '../services/contactService';
 import './Contact.css';
 
 const helpCardContent = {
-  'report-animal': { Icon: PawPrint, to: '/report-animal' },
+  'report-animal': { Icon: HeartHandshake, to: '/report-rescue' },
   'request-help': { Icon: HeartHandshake, to: '/request-help' },
   'volunteer': { Icon: Users, to: '/volunteer' },
   'donate': { Icon: Heart, to: '/donate' },
@@ -169,6 +170,7 @@ export default function Contact() {
   const { content, loading, error, retry } = useContact();
   const fill = value => fillSettingsTokens(value, settings);
 
+  if (!content && !error) return <PageLoading />;
   if (!content) {
     return <div className="ct-page">
       <section className="ct-intro">
@@ -255,6 +257,7 @@ export default function Contact() {
               {fill(part)}
             </Fragment>)}
           </p>
+          <p className="ct-urgent"><strong>Human medical emergency or immediate danger?</strong> Call <a href="tel:112">112</a> first. Do not wait for a response to an online report.</p>
         </aside>
       </div>
     </section>

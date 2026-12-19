@@ -1,3 +1,4 @@
+import PageLoading from '../components/PageLoading';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Camera, ChevronLeft, ChevronRight, Maximize2, X, ImageOff, Search } from 'lucide-react';
@@ -63,6 +64,7 @@ function PhotoViewer({ photos, initial, onClose, trigger }) {
 
 export default function Gallery() {
   const { data, status } = useMedia('gallery');
+  if (status === 'loading') return <PageLoading />;
   if (status !== 'ready') return <section className="gal-page gal-container" role="status">{status === 'loading' ? 'Loading photographs…' : 'Unable to load photographs. Please refresh to try again.'}</section>;
   return <GalleryContent data={data} />;
 }

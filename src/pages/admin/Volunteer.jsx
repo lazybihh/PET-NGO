@@ -55,8 +55,8 @@ function ImageField({ label, source, file, onFile, onRemove, onCancel, note }) {
   </div>;
 }
 
-function Field({ label, value, onChange, multiline = false, maxLength = 180, rows = 3, hint }) {
-  const props = { value: value || '', onChange: event => onChange(event.target.value), maxLength, required: true };
+function Field({ label, value, onChange, multiline = false, maxLength = 180, rows = 3, hint, required = true }) {
+  const props = { value: value || '', onChange: event => onChange(event.target.value), maxLength, required };
   return <label className="adm-vol-field">
     <span>{label}</span>
     {multiline ? <textarea rows={rows} {...props} /> : <input type="text" {...props} />}
@@ -152,8 +152,8 @@ function SidebarEditor({ blocks, onChange }) {
         <button type="button" className="adm-vol-danger" aria-label="Remove block" disabled={blocks.length <= 1} onClick={() => remove(index)}><Trash2 size={17} /></button>
       </div></div>
       <Field label="Block heading" value={block.heading} maxLength={120} onChange={value => update(index, { heading: value })} />
-      <Field label="Supporting text (optional)" value={block.text} multiline maxLength={1000} onChange={value => update(index, { text: value })} />
-      <Field label="Ordered steps (one per line, optional)" value={(block.steps || []).join('\n')} multiline maxLength={3000} onChange={value => update(index, { steps: value.split('\n') })} />
+      <Field label="Supporting text (optional)" value={block.text} multiline maxLength={1000} required={false} onChange={value => update(index, { text: value })} />
+      <Field label="Ordered steps (one per line, optional)" value={(block.steps || []).join('\n')} multiline maxLength={3000} required={false} onChange={value => update(index, { steps: value.split('\n') })} />
     </div>)}
   </>;
 }

@@ -21,7 +21,7 @@ export function badRequest(message) {
 }
 
 export async function storeImage(file, module) {
-  if (!['about', 'settings', 'animal-rescue', 'animal-feeding', 'human-welfare', 'adoption', 'media-activities', 'media-stories', 'media-gallery', 'home', 'get-involved', 'donation'].includes(module)) throw new Error('Invalid image module');
+  if (!['about', 'settings', 'animal-rescue', 'human-rescue', 'animal-feeding', 'human-welfare', 'adoption', 'media-activities', 'media-stories', 'media-gallery', 'home', 'get-involved', 'donation'].includes(module)) throw new Error('Invalid image module');
   let output;
   try {
     const pipeline = sharp(file.buffer, { limitInputPixels: 30_000_000, failOn: 'error' });
@@ -42,7 +42,7 @@ export async function storeImage(file, module) {
 }
 
 export async function deleteImage(url, module) {
-  if (!['about', 'settings', 'animal-rescue', 'animal-feeding', 'human-welfare', 'adoption', 'media-activities', 'media-stories', 'media-gallery', 'home', 'get-involved', 'donation'].includes(module)) throw new Error('Invalid image module');
+  if (!['about', 'settings', 'animal-rescue', 'human-rescue', 'animal-feeding', 'human-welfare', 'adoption', 'media-activities', 'media-stories', 'media-gallery', 'home', 'get-involved', 'donation'].includes(module)) throw new Error('Invalid image module');
   const prefix = `/uploads/${module}/`;
   const name = url?.startsWith(prefix) ? url.slice(prefix.length) : '';
   if (!/^[a-f0-9-]{36}\.webp$/.test(name)) return; // Never delete original static assets or any other module's files.
@@ -59,7 +59,7 @@ export const deleteAboutImage = url => deleteImage(url, 'about');
 // Private submission photographs are stored outside public image folders and served only to administrators.
 export const submissionPhotoUpload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 24, fieldSize: 32 * 1024, parts: 26 },
+  limits: { fileSize: 5 * 1024 * 1024, files: 3, fields: 24, fieldSize: 32 * 1024, parts: 28 },
 });
 
 export const validSubmissionPhotoName = name => /^[a-f0-9-]{36}\.webp$/.test(name || '');
@@ -80,8 +80,8 @@ export async function storeSubmissionPhoto(file) {
   }
   const name = `${randomUUID()}.webp`;
   const folder = path.join(uploadRoot, 'private-involvement');
-  await mkdir(folder, { recursive: true });
-  await writeFile(path.join(folder, name), output, { flag: 'wx' });
+  await mkdir(folder, { recursive: true, mode: 0o700 });
+  await writeFile(path.join(folder, name), output, { flag: 'wx', mode: 0o600 });
   return name;
 }
 

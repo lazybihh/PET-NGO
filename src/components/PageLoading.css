@@ -1,0 +1,15 @@
+.public-page-loading {
+  min-height: 100svh;
+  padding-top: 24svh;
+  text-align: center;
+  color: #315c42;
+}
+
+.public-page-loading span {
+  animation: reveal-page-loading 150ms 400ms both;
+}
+
+@keyframes reveal-page-loading {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}

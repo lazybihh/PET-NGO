@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowUpRight, PawPrint, House, Users, HandCoins, Inbox, Plus, Images, BookOpen, ClipboardList, Globe, PanelTop, HeartHandshake, Settings, RefreshCw } from 'lucide-react';
+import { ArrowUpRight, PawPrint, HeartPulse, House, Users, HandCoins, Inbox, Plus, Images, BookOpen, ClipboardList, Globe, PanelTop, HeartHandshake, Settings, RefreshCw } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { getInvolvementRequests } from '../../services/getInvolvedService';
 import { getApplications } from '../../services/adoptionService';
@@ -15,12 +15,13 @@ const actions = [
   { title: 'Add an animal profile', Icon: Plus, to: '/admin/adoption' },
   { title: 'Create an activity', Icon: Images, to: '/admin/activities' },
   { title: 'Publish a success story', Icon: BookOpen, to: '/admin/stories' },
-  { title: 'Review incoming requests', Icon: ClipboardList, to: '/admin/animal-reports' },
+  { title: 'Review animal reports', Icon: ClipboardList, to: '/admin/animal-reports' },
+  { title: 'Review human rescue reports', Icon: HeartPulse, to: '/admin/human-rescue-reports' },
 ];
 
 const modules = [
   { title: 'Website pages', detail: 'Home, About Us and Contact', Icon: PanelTop, to: '/admin/home', cta: 'Manage pages' },
-  { title: 'Our work', detail: 'Rescue, feeding and welfare', Icon: HeartHandshake, to: '/admin/animal-rescue', cta: 'Manage our work' },
+  { title: 'Our work', detail: 'Animal rescue, feeding, human welfare and human rescue', Icon: HeartHandshake, to: '/admin/animal-rescue', cta: 'Manage our work' },
   { title: 'Media & adoption', detail: 'Activities, stories, gallery and animals', Icon: Images, to: '/admin/adoption', cta: 'Manage adoption & media' },
   { title: 'Site settings', detail: 'Organisation and publishing settings', Icon: Settings, to: '/admin/settings', cta: 'Manage settings' },
 ];
@@ -30,6 +31,7 @@ export default function Dashboard() {
   const [refreshTick, setRefreshTick] = useState(0);
   const [stats, setStats] = useState({
     reports: null,
+    humanReports: null,
     adoptions: null,
     adoptionPending: 0,
     volunteers: null,
@@ -45,15 +47,17 @@ export default function Dashboard() {
 
     Promise.allSettled([
       getInvolvementRequests('report-animal', { page: 1, limit: 4 }, controller.signal),
+      getInvolvementRequests('report-human', { page: 1, limit: 4 }, controller.signal),
       getApplications({ page: 1 }, controller.signal),
       getInvolvementRequests('volunteer', { page: 1, limit: 4 }, controller.signal),
       getAdminDonations({ mode: 'active', page: 1, limit: 5 }, controller.signal),
       getInvolvementRequests('request-help', { page: 1, limit: 4 }, controller.signal),
       getEnquiries({ page: 1, limit: 4 }, controller.signal),
-    ]).then(([reportsRes, adoptionsRes, volunteersRes, donationsRes, helpRes, contactRes]) => {
+    ]).then(([reportsRes, humanReportsRes, adoptionsRes, volunteersRes, donationsRes, helpRes, contactRes]) => {
       if (!active || controller.signal.aborted) return;
 
       const reports = reportsRes.status === 'fulfilled' ? reportsRes.value : null;
+      const humanReports = humanReportsRes.status === 'fulfilled' ? humanReportsRes.value : null;
       const adoptions = adoptionsRes.status === 'fulfilled' ? adoptionsRes.value : null;
       const volunteers = volunteersRes.status === 'fulfilled' ? volunteersRes.value : null;
       const donations = donationsRes.status === 'fulfilled' ? donationsRes.value : null;
@@ -62,6 +66,7 @@ export default function Dashboard() {
 
       setStats({
         reports: reports?.total ?? null,
+        humanReports: humanReports?.total ?? null,
         adoptions: adoptions?.total ?? null,
         adoptionPending: (adoptions?.counts?.new || 0) + (adoptions?.counts?.under_review || 0),
         volunteers: volunteers?.total ?? null,
@@ -70,6 +75,16 @@ export default function Dashboard() {
       });
 
       const merged = [
+        ...(humanReports?.items || []).map(item => ({
+          id: `human-report-${item._id}`,
+          type: 'Human Rescue Report',
+          tone: 'help',
+          title: item.reference || 'Human rescue report',
+          meta: item.reportCategoryLabel || 'Rescue report',
+          status: item.status,
+          createdAt: item.createdAt,
+          to: '/admin/human-rescue-reports',
+        })),
         ...(reports?.items || []).map(item => ({
           id: `report-${item._id}`,
           type: 'Animal Report',
@@ -141,6 +156,13 @@ export default function Dashboard() {
       value: stats.reports !== null ? stats.reports : '—',
       description: 'Incoming welfare reports',
       to: '/admin/animal-reports',
+    },
+    {
+      title: 'Human rescue reports',
+      Icon: HeartPulse,
+      value: stats.humanReports !== null ? stats.humanReports : '—',
+      description: 'Incoming human rescue reports',
+      to: '/admin/human-rescue-reports',
     },
     {
       title: 'Adoption applications',

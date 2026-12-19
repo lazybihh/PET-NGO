@@ -1,3 +1,4 @@
+import PageLoading from '../components/PageLoading';
 import { useMedia } from '../services/mediaService';
 import { useSettings, contactDetails, usePageMetadata } from '../services/settingsService';
 
@@ -24,7 +25,7 @@ import './Home.css';
 import { useHome, selectHomeRecords } from '../services/homeService';
 
 const actionLinks = [
-  { to: '/report-animal', icon: PawPrint },
+  { to: '/report-rescue', icon: HandHeart },
   { to: '/request-help', icon: HandHeart },
   { to: '/adoption', icon: House },
   { to: '/volunteer', icon: Users },
@@ -33,6 +34,7 @@ const workLinks = [
   { to: '/animal-rescue', icon: HeartHandshake },
   { to: '/animal-feeding', icon: PawPrint },
   { to: '/human-welfare', icon: Users },
+  { to: '/human-rescue', icon: HandHeart },
 ];
 const involvementLinks = [
   { to: '/volunteer', icon: Users },
@@ -136,6 +138,7 @@ export default function Home() {
   const { data, error } = useHome();
   const { settings } = useSettings();
   usePageMetadata(data?.metadata || settings.metadata);
+  if (!data && !error) return <PageLoading />;
   if (!data) return <section className="home-container home-section" role={error ? 'alert' : 'status'}>
     {error ? <>Home content is unavailable. <button type="button" onClick={() => window.location.reload()}>Try again</button></> : 'Loading…'}
   </section>;

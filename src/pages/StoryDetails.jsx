@@ -1,3 +1,4 @@
+import PageLoading from '../components/PageLoading';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
@@ -151,6 +152,7 @@ export default function StoryDetails() {
   const { settings } = useSettings();
   const story = visibleStories.find(s => s.slug === slug);
   usePageMetadata(story ? { title: `${story.title} | ${settings.branding.name}`, description: story.summary, ogImage: story.coverImage || settings.metadata.ogImage } : settings.metadata);
+  if (status === 'loading') return <PageLoading />;
   if (status !== 'ready') return <section className="std-page std-empty" role="status">{status === 'loading' ? 'Loading…' : 'Unable to load content. Please refresh to try again.'}</section>;
 
   if (!story) {

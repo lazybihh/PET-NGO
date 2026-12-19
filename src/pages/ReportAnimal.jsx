@@ -1,3 +1,4 @@
+import PageLoading from '../components/PageLoading';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Phone, ShieldCheck } from 'lucide-react';
@@ -8,13 +9,13 @@ import './ReportAnimal.css';
 
 const normalizePhone = value => String(value || '').trim().replace(/[\s()-]/g, '').replace(/^\+91/, '');
 
-function validate(values, form, photoError) {
+function validate(values, form, photoError, human) {
   const errors = {};
-  if (!form.animalTypes.some(item => item.id === values.animalTypeId)) errors.animalTypeId = 'Please choose an animal type.';
-  if (values.animalTypeId === 'other' && !values.otherAnimal.trim()) errors.otherAnimal = 'Please specify the animal.';
-  else if (values.otherAnimal.trim().length > 120) errors.otherAnimal = 'Animal description must be 120 characters or fewer.';
+  if (!human && !form.animalTypes.some(item => item.id === values.animalTypeId)) errors.animalTypeId = 'Please choose an animal type.';
+  if (!human && values.animalTypeId === 'other' && !values.otherAnimal.trim()) errors.otherAnimal = 'Please specify the animal.';
+  else if (!human && values.otherAnimal.trim().length > 120) errors.otherAnimal = 'Animal description must be 120 characters or fewer.';
   if (!form.reportCategories.some(item => item.id === values.reportCategoryId)) errors.reportCategoryId = 'Please choose a report category.';
-  if (values.animalCount.trim() && (!/^\d+$/.test(values.animalCount.trim()) || Number(values.animalCount) < 1 || Number(values.animalCount) > 1000)) errors.animalCount = 'Enter a whole number from 1 to 1000, or leave blank.';
+  if (!human && values.animalCount.trim() && (!/^\d+$/.test(values.animalCount.trim()) || Number(values.animalCount) < 1 || Number(values.animalCount) > 1000)) errors.animalCount = 'Enter a whole number from 1 to 1000, or leave blank.';
   if (!values.locality.trim()) errors.locality = 'Please enter the locality.';
   else if (values.locality.trim().length > 150) errors.locality = 'Locality must be 150 characters or fewer.';
   if (values.landmark.trim().length > 200) errors.landmark = 'Landmark must be 200 characters or fewer.';
@@ -31,12 +32,12 @@ function validate(values, form, photoError) {
   return errors;
 }
 
-function AnimalReportForm({ form, fill }) {
+function AnimalReportForm({ form, fill, human }) {
   const [values, setValues] = useState({
     animalTypeId: '', otherAnimal: '', reportCategoryId: '', animalCount: '1', locality: '',
     landmark: '', locationDetails: '', description: '', fullName: '', phone: '', consent: false,
   });
-  const [photo, setPhoto] = useState(null);
+  const [photos, setPhotos] = useState([]);
   const [photoLoading, setPhotoLoading] = useState(false);
   const [photoError, setPhotoError] = useState('');
   const [honeypot, setHoneypot] = useState('');
@@ -54,10 +55,10 @@ function AnimalReportForm({ form, fill }) {
   useEffect(() => {
     setValues(previous => ({
       ...previous,
-      animalTypeId: form.animalTypes.some(item => item.id === previous.animalTypeId) ? previous.animalTypeId : '',
+      animalTypeId: !human && form.animalTypes.some(item => item.id === previous.animalTypeId) ? previous.animalTypeId : '',
       reportCategoryId: form.reportCategories.some(item => item.id === previous.reportCategoryId) ? previous.reportCategoryId : '',
     }));
-  }, [form]);
+  }, [form, human]);
 
   function markEdited(keys) {
     setErrors(previous => {
@@ -81,58 +82,66 @@ function AnimalReportForm({ form, fill }) {
     };
   }
 
-  function clearPhoto() {
+  function clearPhotos() {
     readVersion.current += 1;
     setPhotoLoading(false);
-    setPhoto(null);
+    setPhotos([]);
     setPhotoError('');
     markEdited(['photo']);
     if (uploadRef.current) uploadRef.current.value = '';
   }
 
-  function handlePhoto(event) {
-    const file = event.target.files?.[0];
-    const version = ++readVersion.current;
-    setPhoto(null);
+  function removePhoto(index) {
+    setPhotos(previous => previous.filter((_, i) => i !== index));
     setPhotoError('');
     markEdited(['photo']);
-    setPhotoLoading(Boolean(file));
-    if (!file) return;
-    const fail = message => {
-      if (version !== readVersion.current) return;
-      setPhotoLoading(false);
-      setPhotoError(message);
-      if (uploadRef.current) uploadRef.current.value = '';
-    };
-    if (!['image/jpeg', 'image/png'].includes(file.type) || file.size > 5 * 1024 * 1024) {
-      fail('Choose a readable JPG or PNG up to 5 MB.');
+  }
+
+  async function handlePhoto(event) {
+    const files = Array.from(event.target.files || []);
+    event.target.value = '';
+    if (!files.length || photoLoading || submitLock.current) return;
+    setPhotoError('');
+    markEdited(['photo']);
+    if (photos.length + files.length > 3) {
+      setPhotoError('You can attach up to three photographs. Remove one before adding more.');
       return;
     }
-    if (typeof FileReader === 'undefined') {
-      setPhotoLoading(false);
-      setPhoto({ file, name: file.name, src: '' });
+    if (files.some(file => !['image/jpeg', 'image/png'].includes(file.type) || !file.size || file.size > 5 * 1024 * 1024)) {
+      setPhotoError('Choose readable JPG or PNG photographs up to 5 MB each.');
       return;
     }
-    const reader = new FileReader();
-    reader.onerror = () => fail('Choose a readable JPG or PNG up to 5 MB.');
-    reader.onload = () => {
-      const img = new Image();
-      img.onerror = () => fail('Choose a readable JPG or PNG up to 5 MB.');
-      img.onload = () => {
-        if (version === readVersion.current) {
-          setPhotoLoading(false);
-          setPhoto({ file, name: file.name, src: reader.result });
-        }
-      };
-      img.src = reader.result;
-    };
-    reader.readAsDataURL(file);
+    const version = ++readVersion.current;
+    setPhotoLoading(true);
+    try {
+      const previews = [];
+      for (const file of files) {
+        const src = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = reject;
+          reader.onload = () => {
+            const image = new Image();
+            image.onerror = reject;
+            image.onload = () => image.naturalWidth * image.naturalHeight <= 30_000_000 ? resolve(reader.result) : reject(new Error('Image too large'));
+            image.src = reader.result;
+          };
+          reader.readAsDataURL(file);
+        });
+        if (version !== readVersion.current) return;
+        previews.push({ file, name: file.name, src });
+      }
+      if (version === readVersion.current) setPhotos(previous => [...previous, ...previews]);
+    } catch {
+      if (version === readVersion.current) setPhotoError('Choose readable JPG or PNG photographs up to 5 MB and 30 megapixels each.');
+    } finally {
+      if (version === readVersion.current) setPhotoLoading(false);
+    }
   }
 
   async function submit(event) {
     event.preventDefault();
     if (submitLock.current || photoLoading) return;
-    const next = validate(values, form, photoError);
+    const next = validate(values, form, photoError, human);
     setErrors(next);
     if (Object.keys(next).length) {
       setStatus('idle');
@@ -146,25 +155,23 @@ function AnimalReportForm({ form, fill }) {
     setErrorMessage('');
     setReference('');
     try {
-      const result = await submitInvolvement('report-animal', {
+      const result = await submitInvolvement(human ? 'report-human' : 'report-animal', {
         requestId: requestId.current,
         fullName: values.fullName.trim(),
         phone: values.phone.trim(),
         locality: values.locality.trim(),
-        animalTypeId: values.animalTypeId,
-        otherAnimal: values.animalTypeId === 'other' ? values.otherAnimal.trim() : '',
+        ...(!human ? { animalTypeId: values.animalTypeId, otherAnimal: values.animalTypeId === 'other' ? values.otherAnimal.trim() : '', animalCount: values.animalCount.trim() } : {}),
         reportCategoryId: values.reportCategoryId,
-        animalCount: values.animalCount.trim(),
         landmark: values.landmark.trim(),
         locationDetails: values.locationDetails.trim(),
         description: values.description.trim(),
         consent: values.consent,
         website: honeypot,
-      }, photo?.file || null);
+      }, photos.map(photo => photo.file));
       setStatus('success');
       setReference(result.reference || '');
       setValues({ animalTypeId: '', otherAnimal: '', reportCategoryId: '', animalCount: '1', locality: '', landmark: '', locationDetails: '', description: '', fullName: '', phone: '', consent: false });
-      setPhoto(null);
+      setPhotos([]);
       setPhotoError('');
       setErrors({});
       setHoneypot('');
@@ -192,8 +199,8 @@ function AnimalReportForm({ form, fill }) {
     <h2>{fill(form.heading)}</h2>
     <p>{fill(form.description)}</p>
     <div className="report-fields">
-      <h3 className="report-wide report-group">01 — Animal details</h3>
-      <label htmlFor="report-animalTypeId">{fill(form.animalTypeLabel)}
+      <h3 className="report-wide report-group">01 — {human ? "Report details" : "Animal details"}</h3>
+      {!human && <><label htmlFor="report-animalTypeId">{fill(form.animalTypeLabel)}
         <select id="report-animalTypeId" name="animalTypeId" required value={values.animalTypeId} onChange={set('animalTypeId')} aria-invalid={errors.animalTypeId ? 'true' : 'false'} aria-describedby={described('animalTypeId')}>
           <option value="">{fill(form.animalTypePlaceholder)}</option>
           {form.animalTypes.map(item => <option key={item.id} value={item.id}>{fill(item.label)}</option>)}
@@ -204,6 +211,7 @@ function AnimalReportForm({ form, fill }) {
         <input id="report-otherAnimal" name="otherAnimal" type="text" maxLength={120} required value={values.otherAnimal} onChange={set('otherAnimal')} aria-invalid={errors.otherAnimal ? 'true' : 'false'} aria-describedby={described('otherAnimal')} />
         {errors.otherAnimal && <small id="report-otherAnimal-error" className="report-error" role="alert">{errors.otherAnimal}</small>}
       </label>}
+      </>}
       <label htmlFor="report-reportCategoryId">{fill(form.reportCategoryLabel)}
         <select id="report-reportCategoryId" name="reportCategoryId" required value={values.reportCategoryId} onChange={set('reportCategoryId')} aria-invalid={errors.reportCategoryId ? 'true' : 'false'} aria-describedby={described('reportCategoryId')}>
           <option value="">{fill(form.reportCategoryPlaceholder)}</option>
@@ -211,10 +219,11 @@ function AnimalReportForm({ form, fill }) {
         </select>
         {errors.reportCategoryId && <small id="report-reportCategoryId-error" className="report-error" role="alert">{errors.reportCategoryId}</small>}
       </label>
-      <label htmlFor="report-animalCount">{fill(form.animalCountLabel)}
+      {!human && <label htmlFor="report-animalCount">{fill(form.animalCountLabel)}
         <input id="report-animalCount" name="animalCount" type="number" min="1" max="1000" step="1" value={values.animalCount} onChange={set('animalCount')} aria-invalid={errors.animalCount ? 'true' : 'false'} aria-describedby={described('animalCount')} />
         {errors.animalCount && <small id="report-animalCount-error" className="report-error" role="alert">{errors.animalCount}</small>}
       </label>
+      }
       <h3 className="report-wide report-group">02 — Location and situation</h3>
       <label htmlFor="report-locality">{fill(form.localityLabel)}
         <input id="report-locality" name="locality" type="text" autoComplete="address-level2" maxLength={150} required value={values.locality} onChange={set('locality')} aria-invalid={errors.locality ? 'true' : 'false'} aria-describedby={described('locality')} />
@@ -233,18 +242,22 @@ function AnimalReportForm({ form, fill }) {
         {errors.description && <small id="report-description-error" className="report-error" role="alert">{errors.description}</small>}
       </label>
       <div className="report-wide report-upload">
-        <label htmlFor="report-photo">{fill(form.photoLabel)}</label>
-        <input id="report-photo" name="photo" ref={uploadRef} type="file" accept="image/jpeg,image/png" onChange={handlePhoto} aria-invalid={Boolean(photoError || errors.photo) ? 'true' : 'false'} aria-describedby={photoError || errors.photo ? 'report-photo-error' : undefined} />
-        {photoLoading && <p role="status">Checking photograph…</p>}
+        <label htmlFor="report-photo">{human ? 'Location photographs (optional)' : fill(form.photoLabel || 'Photographs (optional)')}</label>
+        <p id="report-photo-guide" className="report-help">Up to three JPG or PNG photographs, 5 MB each. Photographs are private and only visible to signed-in administrators. {human ? 'Only share non-identifying views of the location or surroundings that you already have or can share safely. Do not include people, injuries, faces, medical records or identifying information. Never delay emergency help to take a photograph.' : 'Do not put yourself or anyone else at risk to obtain photographs.'}</p>
+        <input id="report-photo" name="photo" ref={uploadRef} type="file" multiple accept="image/jpeg,image/png" onChange={handlePhoto} disabled={photoLoading || status === 'submitting' || photos.length >= 3} aria-invalid={Boolean(photoError || errors.photo) ? 'true' : 'false'} aria-describedby={photoError || errors.photo ? 'report-photo-guide report-photo-error' : 'report-photo-guide'} />
+        <p className="report-help" role="status">{photoLoading ? 'Checking photographs…' : `${photos.length} of 3 photographs selected`}</p>
         {(photoError || errors.photo) && <div>
           <p id="report-photo-error" role="alert" className="report-error">{photoError || errors.photo}</p>
-          <button type="button" onClick={clearPhoto}>Continue without photo</button>
+          <button type="button" disabled={status === 'submitting'} onClick={() => { setPhotoError(''); markEdited(['photo']); }}>Dismiss message</button>
         </div>}
-        {photo && <div className="report-preview">
-          {photo.src && <img src={photo.src} alt="Selected report photograph" />}
-          <span>{photo.name}</span>
-          <button type="button" onClick={clearPhoto}>Remove</button>
+        {photos.length > 0 && <div className="report-photo-grid">
+          {photos.map((photo, index) => <div className="report-preview" key={index}>
+            <img src={photo.src} alt={`Selected photograph ${index + 1}`} />
+            <span>{photo.name}</span>
+            <button type="button" disabled={photoLoading || status === 'submitting'} onClick={() => removePhoto(index)} aria-label={`Remove photograph ${index + 1}`}>Remove</button>
+          </div>)}
         </div>}
+        {photos.length > 0 && <button type="button" disabled={status === 'submitting'} onClick={clearPhotos}>Remove all photographs</button>}
       </div>
       <h3 className="report-wide report-group">03 — Contact details</h3>
       <label htmlFor="report-fullName">{fill(form.fullNameLabel)}
@@ -276,12 +289,13 @@ function AnimalReportForm({ form, fill }) {
   </form>;
 }
 
-export default function ReportAnimal() {
+export default function ReportAnimal({ human = false }) {
   const { settings } = useSettings();
   const contact = contactDetails(settings.contact);
-  const { content, error, retry } = useGetInvolved('report-animal');
+  const { content, error, retry } = useGetInvolved(human ? 'report-human' : 'report-animal');
   const fill = value => fillSettingsTokens(value, settings);
 
+  if (!content && !error) return <PageLoading />;
   if (!content) {
     return <main className="report-page">
       <section className="report-section">
@@ -305,6 +319,11 @@ export default function ReportAnimal() {
       </div>
     </section>
     <section className="report-section">
+      <div className="report-container report-type-selector" aria-label="Rescue type">
+        <Link className="report-button" aria-current={!human ? 'page' : undefined} to="/report-animal">Animal Rescue</Link>
+        <Link className="report-button" aria-current={human ? 'page' : undefined} to="/report-human">Human Rescue</Link>
+      </div>
+      {human && <div className="report-container"><p className="report-notice report-notice--error" role="note"><strong>Immediate danger or medical emergency?</strong> Call <a href="tel:112">112</a> first. Do not wait for an NGO response. Do not share identifying details of affected people or medical records.</p></div>}
       <div className="report-container report-intro">
         <div>
           <span className="report-eyebrow">{fill(intro.label)}</span>
@@ -316,13 +335,13 @@ export default function ReportAnimal() {
           <Phone size={28} aria-hidden="true" />
           <h3>{fill(intro.urgentHeading)}</h3>
           <p>{fill(intro.urgentText)}</p>
-          <a href={contact.phoneLink}>{contact.phone}</a>
+          <a href={human ? "tel:112" : contact.phoneLink}>{human ? "112" : contact.phone}</a>
         </aside>
       </div>
     </section>
     <section className="report-section" id="report-form">
       <div className="report-container report-form-layout">
-        <AnimalReportForm form={content.form} fill={fill} />
+        <AnimalReportForm key={human ? "human" : "animal"} form={content.form} fill={fill} human={human} />
         <aside className="report-sidebar">
           <ShieldCheck size={34} aria-hidden="true" />
           {content.additional.sidebar.map((block, index) => <div key={block.id}>

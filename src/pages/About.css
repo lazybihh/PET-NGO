@@ -887,3 +887,6 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Keep the human welfare section visible below the sticky header when linked from Home. */
+#human-rescue { scroll-margin-top: 110px; }

@@ -279,8 +279,11 @@
 
 .home-work { background: var(--home-ivory); }
 .home-work-grid, .home-involved-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; }
+.home-work-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 
 .home-work-card {
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
   border-radius: 18px;
   background: #fff;
@@ -290,10 +293,13 @@
 .home-work-card:hover { transform: translateY(-6px); box-shadow: var(--home-shadow-lift); }
 .home-work-card:hover .home-image img { transform: scale(1.05); }
 .home-work-card .home-image { aspect-ratio: 16 / 10; border-radius: 0; }
-.home-work-copy { display: flex; align-items: flex-start; gap: 14px; padding: 24px 24px 28px; }
-.home-work-copy > svg { color: var(--home-ochre); flex-shrink: 0; margin-top: 4px; }
+.home-work-copy { display: flex; flex: 1; flex-direction: column; align-items: flex-start; gap: 12px; padding: 22px; }
+.home-work-copy h3 { display: flex; align-items: flex-start; gap: 10px; }
+.home-work-copy h3 svg { color: var(--home-ochre); flex-shrink: 0; margin-top: 2px; }
+.home-work-copy .home-text-link { margin-top: auto; padding-top: 4px; }
 .home-work-copy h3, .home-involved-card h3 { font-size: 24px; }
-.home-work-copy p, .home-involved-card p { margin: 8px 0 12px; font-size: 20px; }
+.home-involved-card p { margin: 8px 0 12px; font-size: 20px; }
+.home-page .home-work-copy p { margin: 0; font-size: 17px; line-height: 1.6; }
 
 /* IMPACT */
 
@@ -486,7 +492,7 @@
 
   .home-involved-grid { grid-template-columns: 1fr; }
   .home-activity-card { grid-template-columns: 1fr; }
-  .home-work-grid { gap: 16px; }
+  .home-work-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
   .home-work-copy { flex-direction: column; gap: 8px; padding: 18px; }
   .home-work-copy h3 { font-size: 22px; }
 
@@ -525,7 +531,7 @@
   .home-about-inset { border-width: 4px; border-radius: 18px; }
   .home-work-grid, .home-activity-grid { grid-template-columns: 1fr; }
   .home-work-grid { gap: 24px; }
-  .home-work-copy { flex-direction: row; padding: 16px 16px 20px; }
+  .home-work-copy { padding: 16px 16px 20px; }
   .home-work-copy h3, .home-activity-card h3, .home-involved-card h3 { font-size: 20px; }
   .home-work-copy p, .home-activity-card p, .home-involved-card p { font-size: 16px; }
 
@@ -564,4 +570,8 @@
 @media (prefers-reduced-motion: reduce) {
   .home-page *, .home-page *::before, .home-page *::after { transition: none !important; animation: none !important; }
   .home-work-card:hover, .home-adoption-card:hover, .home-activity-card:hover, .home-involved-card:hover { transform: none; }
+}
+
+@media (min-width: 601px) and (max-width: 1250px) {
+  .home-work-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

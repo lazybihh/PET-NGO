@@ -8,8 +8,8 @@ import { imageUrl } from '../services/api';
 import './Footer.css';
 
 const groups = [
-  ['Explore', [['About Us','/about'],['Animal Rescue & Care','/animal-rescue'],['Animal Feeding','/animal-feeding'],['Human Welfare','/human-welfare'],['Adopt a Pet','/adoption']]],
-  ['Get Involved', [['Volunteer','/volunteer'],['Report an Animal','/report-animal'],['Request Assistance','/request-help'],['Donate Supplies','/donate-supplies'],['Donate','/donate']]],
+  ['Explore', [['About Us','/about'],['Animal Rescue & Care','/animal-rescue'],['Animal Feeding','/animal-feeding'],['Human Welfare','/human-welfare'],['Human Rescue','/human-rescue'],['Adopt a Pet','/adoption']]],
+  ['Get Involved', [['Volunteer','/volunteer'],['Report a Rescue','/report-rescue'],['Request Assistance','/request-help'],['Donate Supplies','/donate-supplies'],['Donate','/donate']]],
   ['Discover', [['Activities','/activities'],['Success Stories','/stories'],['Gallery','/gallery'],['Transparency','/transparency'],['Contact Us','/contact']]],
 ];
 

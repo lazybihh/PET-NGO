@@ -1,3 +1,4 @@
+import PageLoading from '../components/PageLoading';
 import { useSettings, fillSettingsTokens } from '../services/settingsService';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -24,6 +25,7 @@ export default function Terms() {
   }, [attempt]);
   const retry = useCallback(() => setAttempt(value => value + 1), []);
   const fill = value => fillSettingsTokens(value, settings);
+  if (state.loading && !state.error) return <PageLoading />;
   const { content, publishedAt, loading, error } = state;
   const organisation = settings.branding.name;
   const related = <nav className="terms-related" aria-label="Related information"><Link to="/transparency">Transparency <span aria-hidden="true">↗</span></Link><Link to="/privacy-policy">Privacy policy <span aria-hidden="true">↗</span></Link></nav>;

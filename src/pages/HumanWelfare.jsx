@@ -1,3 +1,4 @@
+import PageLoading from '../components/PageLoading';
 import { getHumanWelfare } from '../services/humanWelfareService';
 import { imageUrl } from '../services/api';
 import { useSettings, contactDetails, usePageMetadata } from '../services/settingsService';
@@ -153,6 +154,7 @@ export default function HumanWelfare() {
   usePageMetadata(data
     ? { ...data.metadata, ogImage: data.metadata.ogImage || settings.metadata.ogImage }
     : settings.metadata);
+  if (!data && !error) return <PageLoading />;
   if (!data) return (
     <section className="welfare-section welfare-wrap" aria-label="Human Welfare">
       <h1>Human Welfare</h1>

@@ -35,6 +35,7 @@ const items = [
       ["Animal Rescue & Care", "/animal-rescue"],
       ["Animal Feeding", "/animal-feeding"],
       ["Human Welfare", "/human-welfare"],
+      ["Human Rescue", "/human-rescue"],
     ],
   },
   {
@@ -45,7 +46,7 @@ const items = [
     label: "Get Involved",
     children: [
       ["Volunteer", "/volunteer"],
-      ["Report an Animal", "/report-animal"],
+      ["Report a Rescue", "/report-rescue"],
       ["Request Assistance", "/request-help"],
       ["Donate Supplies", "/donate-supplies"],
     ],
@@ -303,7 +304,7 @@ export default function Navbar() {
           <div className="nav-actions">
             <Link
               className="nav-rescue"
-              to="/report-animal"
+              to="/report-rescue"
               onClick={closeNavigation}
             >
               <span className="nav-rescue-icon">
@@ -311,8 +312,8 @@ export default function Navbar() {
               </span>
 
               <span className="nav-action-text">
-                <small>HELP AN ANIMAL</small>
-                <strong>Report an Animal</strong>
+                <small>HELP A LIFE</small>
+                <strong>Report a Rescue</strong>
               </span>
 
               <ArrowUpRight
@@ -519,7 +520,7 @@ export default function Navbar() {
 
       <div className="nav-mobile-actions">
         <Link
-          to="/report-animal"
+          to="/report-rescue"
           className="nav-mobile-rescue"
           onClick={closeNavigation}
         >
@@ -528,8 +529,8 @@ export default function Navbar() {
           </span>
 
           <span className="nav-mobile-action-text">
-            <small>HELP AN ANIMAL</small>
-            <strong>Report an Animal</strong>
+            <small>HELP A LIFE</small>
+            <strong>Report a Rescue</strong>
           </span>
 
           <ArrowUpRight

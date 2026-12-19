@@ -21,7 +21,7 @@ async function freePort() {
   return port;
 }
 
-test('Our Work: all three page APIs, protected updates, images, FAQ edits and persistence', { skip: !uri, timeout: 120000 }, async () => {
+test('Our Work: all four page APIs, protected updates, images, FAQ edits and persistence', { skip: !uri, timeout: 120000 }, async () => {
   const { default: mongoose } = await import('mongoose');
   const { default: sharp } = await import('sharp');
   const dbName = `kps_test_${randomUUID().replaceAll('-', '')}`;
@@ -65,7 +65,7 @@ test('Our Work: all three page APIs, protected updates, images, FAQ edits and pe
     return { response, data };
   }
 
-  const slugs = ['animal-rescue', 'animal-feeding', 'human-welfare'];
+  const slugs = ['animal-rescue', 'animal-feeding', 'human-welfare', 'human-rescue'];
   function update(slug, data, images = {}, headers = {}) {
     const form = new FormData();
     form.append('content', JSON.stringify(data));

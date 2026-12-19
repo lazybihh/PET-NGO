@@ -89,10 +89,13 @@ test('Home HTTP routes enforce sessions, origin, validation, revisions and uploa
     edited.banners.reverse();
     edited.banners.push({ id: 'new-banner', file: '', tag: 'New banner' });
     edited.featured.activities = { ...edited.featured.activities, automatic: false, ids: ['activity-3', 'activity-1'] };
-    const savedResponse = await put(edited, { banner3: image, intro: image, ogImage: image });
+    const savedResponse = await put(edited, { banner3: image, intro: image, ogImage: image, work3: image });
     assert.equal(savedResponse.status, 200, await savedResponse.clone().text());
     const saved = await savedResponse.json();
     assert.equal(saved.revision, 1);
+    assert.equal(saved.work.cards[3].title, 'Human Rescue');
+    assert.match(saved.work.cards[3].image, /^\/uploads\/home\//);
+    assert.equal((await fetch(base + saved.work.cards[3].image)).status, 200);
     assert.equal(saved.banners[0].id, 'banner-3');
     assert.match(saved.banners[3].file, /^\/uploads\/home\//);
     assert.equal((await fetch(base + saved.banners[3].file)).status, 200);

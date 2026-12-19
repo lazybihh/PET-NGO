@@ -22,7 +22,7 @@ export const policyDefaults = {
       {
         id: 'our-purpose',
         heading: 'Our purpose',
-        paragraphs: ['Kind Pet Soul focuses on animal rescue and care, animal feeding and human welfare. Our website explains these areas and provides ways to express interest in supporting them.'],
+        paragraphs: ['Kind Pet Soul focuses on animal rescue and care, animal feeding, human welfare and human rescue. Our website explains these areas and provides ways to express interest in supporting them.'],
         list: [],
       },
       {
@@ -61,24 +61,24 @@ export const policyDefaults = {
       {
         id: 'scope',
         heading: 'Scope',
-        paragraphs: ['This policy explains how {organization} handles personal information shared through this website, including contact enquiries, adoption applications, volunteer applications, animal reports, assistance requests, supply contributions and any information you send directly to the team.'],
+        paragraphs: ['This policy explains how {organization} handles personal information shared through this website, including contact enquiries, adoption applications, volunteer applications, animal and human rescue reports, assistance requests, supply contributions and any information you send directly to the team.'],
         list: [],
       },
       {
         id: 'information-collected',
         heading: 'Information we collect',
         paragraphs: [
-          'The Contact form asks for your full name, email address, mobile number, an enquiry topic and your message. Adoption applications ask for your name, contact details, locality, housing and pet experience. Volunteer, animal report, assistance request and supply contribution forms ask for your name, mobile number, optional email, locality and the details needed to review the request. An animal report may include an optional photograph of the animal. The website stores the information you enter in these forms together with administrative records such as a reference, status, internal notes and timestamps.',
+          'The Contact form asks for your full name, email address, mobile number, an enquiry topic and your message. Adoption applications ask for your name, contact details, locality, housing and pet experience. Volunteer, animal rescue report, human rescue report, assistance request and supply contribution forms ask for your name, mobile number, optional email, locality and the details needed to review the request. Rescue reports may include up to three optional photographs. Human rescue photographs should show only the location or surroundings, without identifying people or sensitive information. The website stores the information you enter in these forms together with administrative records such as a reference, status, internal notes and timestamps.',
           'Please avoid submitting identity documents, medical records or other sensitive information through these forms unless the team asks for it through an appropriate secure process.',
         ],
         list: [],
       },
       {
         id: 'local-forms',
-        heading: 'Volunteer, animal report, assistance and supply forms',
+        heading: 'Volunteer, rescue report, assistance and supply forms',
         paragraphs: [
           'When you submit one of these forms, the information is sent to the website backend and stored in a database so the team can review it. Authorized administrators can view submitted records, update their status, add internal notes and contact you using the details provided.',
-          'Animal report photographs are stored privately and are accessible only to authenticated administrators. They are not shown on public pages. Example adoption profiles are demonstration content and do not accept applications.',
+          'Animal and human rescue report photographs are stored privately and are accessible only to authenticated administrators. They are not shown on public pages. Example adoption profiles are demonstration content and do not accept applications.',
         ],
         list: [],
       },
@@ -98,7 +98,7 @@ export const policyDefaults = {
         id: 'administrator-access-exports',
         heading: 'Administrator access and CSV exports',
         paragraphs: [
-          'Only authenticated {organization} administrators can access stored enquiries, adoption applications, volunteer applications, animal reports, assistance requests and supply contributions. Administrative records are accessible to authenticated administrators for assessment and follow-up.',
+          'Only authenticated {organization} administrators can access stored enquiries, adoption applications, volunteer applications, animal and human rescue reports, assistance requests and supply contributions. Administrative records are accessible to authenticated administrators for assessment and follow-up.',
           'Authorized administrators can export contact enquiries and Get Involved request information as CSV files for administrative work. Exports exclude internal notes and private photograph URLs and include archive status. CSV files are generated on request and are not stored on this website. Exported files should be handled and deleted securely by administrators.',
         ],
         list: [],
@@ -128,7 +128,7 @@ export const policyDefaults = {
         id: 'retention-deletion',
         heading: 'Retention and deletion',
         paragraphs: [
-          'Enquiries, adoption applications and Get Involved submissions are kept only as long as needed to handle the request and maintain related administrative records. Authorized administrators can archive or delete records in the administration area. Permanently deleting an animal report also deletes its private photograph. You can ask the team to delete information you submitted. Information may be kept longer where the law requires it or where it is needed to address a concern you raised.',
+          'Enquiries, adoption applications and Get Involved submissions are kept only as long as needed to handle the request and maintain related administrative records. Authorized administrators can archive or delete records in the administration area. Permanently deleting a rescue report also deletes its private photographs. You can ask the team to delete information you submitted. Information may be kept longer where the law requires it or where it is needed to address a concern you raised.',
           'Information about sharing, retention periods and other security practices is limited to what is described in this policy; contact the team for current details.',
         ],
         list: [],

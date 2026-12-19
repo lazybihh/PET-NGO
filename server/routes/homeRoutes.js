@@ -14,7 +14,7 @@ const slots = data => new Map([
   ['ogImage', [data.metadata, 'ogImage']],
 ]);
 const references = data => new Set([...slots(data).values()].map(([item, key]) => item[key]).filter(Boolean));
-const fields = [...Array.from({ length: 8 }, (_, i) => `banner${i}`), 'intro', 'inset', 'work0', 'work1', 'work2', 'ogImage'];
+const fields = [...Array.from({ length: 8 }, (_, i) => `banner${i}`), 'intro', 'inset', 'work0', 'work1', 'work2', 'work3', 'ogImage'];
 
 export async function serveHomeImage(req, res) {
   const { filename } = req.params;

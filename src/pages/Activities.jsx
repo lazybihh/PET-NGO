@@ -1,3 +1,4 @@
+import PageLoading from '../components/PageLoading';
 import { useSettings, usePageMetadata } from '../services/settingsService';
 import { useEffect, useState, useLayoutEffect, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -150,6 +151,7 @@ export default function Activities() {
   const { data, status } = useMedia('activities');
   const { settings } = useSettings();
   usePageMetadata(data.metadata ? { ...data.metadata, ogImage: data.metadata.ogImage || settings.metadata.ogImage } : settings.metadata);
+  if (status === 'loading') return <PageLoading />;
   if (status !== 'ready') return <section className="act-page act-container" role="status">{status === 'loading' ? 'Loading activities…' : 'Unable to load activities. Please refresh to try again.'}</section>;
   return <ActivitiesContent data={data} />;
 }

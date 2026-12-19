@@ -5,6 +5,7 @@ import Footer from "./components/Footer";
 import Home from "./pages/Home";
 import About from "./pages/About";
 import AnimalRescue from "./pages/AnimalRescue";
+import HumanRescue from "./pages/HumanRescue";
 import AnimalFeeding from "./pages/AnimalFeeding";
 import HumanWelfare from "./pages/HumanWelfare";
 import Adoption from "./pages/Adoption";
@@ -37,6 +38,7 @@ import SiteSettings from "./pages/admin/SiteSettings";
 import AdminHumanWelfare from "./pages/admin/HumanWelfare";
 import AdminAnimalFeeding from "./pages/admin/AnimalFeeding";
 import AdminAnimalRescue from "./pages/admin/AnimalRescue";
+import AdminHumanRescue from "./pages/admin/HumanRescue";
 import AdminAdoption from "./pages/admin/Adoption";
 import AdoptionApplications from "./pages/admin/AdoptionApplications";
 import AdminActivities from "./pages/admin/Activities";
@@ -49,17 +51,22 @@ import AdminPrivacyPolicy from "./pages/admin/PrivacyPolicy";
 import AdminTerms from "./pages/admin/Terms";
 import AdminVolunteer from "./pages/admin/Volunteer";
 import AdminReportAnimal from "./pages/admin/ReportAnimal";
+import AdminReportHuman from "./pages/admin/ReportHuman";
 import AdminRequestHelp from "./pages/admin/RequestHelp";
 import AdminDonateSupplies from "./pages/admin/DonateSupplies";
 import AdminDonationPage from "./pages/admin/DonationPage";
 import ManageDonations from "./pages/admin/ManageDonations";
 import VolunteerApplications from "./pages/admin/VolunteerApplications";
 import AnimalReports from "./pages/admin/AnimalReports";
+import HumanRescueReports from "./pages/admin/HumanRescueReports";
 import AssistanceRequests from "./pages/admin/AssistanceRequests";
 import SupplyContributions from "./pages/admin/SupplyContributions";
 import Administrators from "./pages/admin/Administrators";
 import { SettingsProvider, useSettings, usePageMetadata } from "./services/settingsService";
 import "./App.css";
+
+
+
 
 // Register a module here by adding its Component to the corresponding child.
 // A destination without a Component remains inactive and is not registered as a route.
@@ -78,6 +85,7 @@ const adminGroups = [
     Icon: HeartHandshake,
     children: [
       { title: 'Animal Rescue & Care', path: '/admin/animal-rescue', Component: AdminAnimalRescue },
+      { title: 'Human Rescue', path: '/admin/human-rescue', Component: AdminHumanRescue },
       { title: 'Animal Feeding', path: '/admin/animal-feeding', Component: AdminAnimalFeeding },
       { title: 'Human Welfare', path: '/admin/human-welfare', Component: AdminHumanWelfare }
     ]
@@ -96,6 +104,7 @@ const adminGroups = [
     children: [
       { title: 'Volunteer', path: '/admin/volunteer', Component: AdminVolunteer },
       { title: 'Report an Animal', path: '/admin/report-animal', Component: AdminReportAnimal },
+      { title: 'Report Human Rescue', path: '/admin/report-human', Component: AdminReportHuman },
       { title: 'Request Help', path: '/admin/request-help', Component: AdminRequestHelp },
       { title: 'Donate Supplies', path: '/admin/donate-supplies', Component: AdminDonateSupplies }
     ]
@@ -124,6 +133,7 @@ const adminGroups = [
       { title: 'Contact Enquiries', path: '/admin/contact', Component: ContactEnquiries },
       { title: 'Volunteer Applications', path: '/admin/volunteer-applications', Component: VolunteerApplications },
       { title: 'Animal Reports', path: '/admin/animal-reports', Component: AnimalReports },
+      { title: 'Human Rescue Reports', path: '/admin/human-rescue-reports', Component: HumanRescueReports },
       { title: 'Assistance Requests', path: '/admin/assistance-requests', Component: AssistanceRequests },
       { title: 'Supply Contributions', path: '/admin/supply-contributions', Component: SupplyContributions }
     ]
@@ -145,7 +155,7 @@ const adminGroups = [
 function AppLayout() {
   const { pathname } = useLocation();
   const { settings } = useSettings();
-  usePageMetadata(/^\/(adoption|activities|stories)(?:\/|$)/i.test(pathname) || ['', '/about', '/animal-rescue', '/animal-feeding', '/human-welfare'].includes(pathname.replace(/\/$/, '').toLowerCase()) ? null : settings.metadata);
+  usePageMetadata(/^\/(adoption|activities|stories)(?:\/|$)/i.test(pathname) || ['', '/about', '/animal-rescue', '/animal-feeding', '/human-welfare', '/human-rescue'].includes(pathname.replace(/\/$/, '').toLowerCase()) ? null : settings.metadata);
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [pathname]);
@@ -158,12 +168,15 @@ function AppLayout() {
           <Route path="/" element={<Home />} />
           <Route path="/about" element={<About />} />
           <Route path="/animal-rescue" element={<AnimalRescue />} />
+          <Route path="/human-rescue" element={<HumanRescue />} />
           <Route path="/animal-feeding" element={<AnimalFeeding />} />
           <Route path="/human-welfare" element={<HumanWelfare />} />
           <Route path="/adoption" element={<Adoption />} />
           <Route path="/adoption/:slug" element={<AnimalDetails />} />
           <Route path="/volunteer" element={<Volunteer />} />
-          <Route path="/report-animal" element={<ReportAnimal />} />
+          <Route path="/report-animal" element={<ReportAnimal key="animal" />} />
+          <Route path="/report-human" element={<ReportAnimal key="human" human />} />
+          <Route path="/report-rescue" element={<ReportAnimal key="animal" />} />
           <Route path="/request-help" element={<RequestHelp />} />
           <Route path="/donate-supplies" element={<DonateSupplies />} />
           <Route path="/activities" element={<Activities />} />

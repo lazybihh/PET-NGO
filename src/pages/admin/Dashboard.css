@@ -256,9 +256,8 @@
 /* Breakpoints follow the available content area, not the browser width. */
 
 @container adm-workspace (min-width: 1040px) {
-  .adm-dash-overview,.adm-dash-module-grid {
-    grid-template-columns: repeat(4,minmax(0,1fr));
-  }
+  .adm-dash-overview { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .adm-dash-module-grid { grid-template-columns: repeat(4,minmax(0,1fr)); }
 }
 
 @container adm-workspace (min-width: 850px) {
@@ -485,4 +484,8 @@
   font-size: 13px;
   white-space: nowrap;
   flex: none;
+}
+
+@container adm-workspace (min-width: 1400px) {
+  .adm-dash-overview { grid-template-columns: repeat(5,minmax(0,1fr)); }
 }

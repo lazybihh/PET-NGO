@@ -1,3 +1,4 @@
+import PageLoading from '../components/PageLoading';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, ChevronDown, Image as ImageIcon, ShieldCheck } from 'lucide-react';
@@ -230,6 +231,7 @@ export default function DonateSupplies() {
   const [imageFailed, setImageFailed] = useState(false);
   const fill = value => fillSettingsTokens(value, settings);
 
+  if (!content && !error) return <PageLoading />;
   if (!content) {
     return <main className="supplies-page">
       <section className="supplies-section">

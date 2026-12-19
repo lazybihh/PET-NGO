@@ -1,3 +1,4 @@
+import PageLoading from '../components/PageLoading';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
@@ -278,6 +279,7 @@ export default function ActivityDetails() {
   const { settings } = useSettings();
   const item = visibleActivities.find(record => record.slug === slug);
   usePageMetadata(item ? { title: `${item.title} | ${settings.branding.name}`, description: item.summary, ogImage: item.coverImage || settings.metadata.ogImage } : settings.metadata);
+  if (status === 'loading') return <PageLoading />;
   if (status !== 'ready') return <section className="atd-page atd-empty" role="status">{status === 'loading' ? 'Loading…' : 'Unable to load content. Please refresh to try again.'}</section>;
   if (item) return <ActivityArticle key={item.id} item={item} visibleActivities={visibleActivities} />;
   return (

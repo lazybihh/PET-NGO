@@ -1,7 +1,8 @@
+import PageLoading from '../components/PageLoading';
 import { useSettings, contactDetails, usePageMetadata } from '../services/settingsService';
 
 import React, { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import {
   ArrowUpRight,
   ChevronRight,
@@ -89,6 +90,7 @@ function AboutImage({
 
 export default function About() {
   const { settings } = useSettings();
+  const { hash } = useLocation();
   const contact = contactDetails(settings.contact);
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
@@ -119,8 +121,15 @@ export default function About() {
     return () => controller.abort();
   }, [attempt]);
 
+  useEffect(() => {
+    if (data && hash === '#human-rescue') {
+      document.getElementById('human-rescue')?.scrollIntoView({ block: 'start' });
+    }
+  }, [data, hash]);
+
   usePageMetadata(data?.metadata ? { ...settings.metadata, ...data.metadata, ogImage: data.metadata.ogImage || settings.metadata.ogImage } : settings.metadata);
 
+  if (!data && !error) return <PageLoading />;
   if (!data) {
     return (
       <article className="about-page" aria-labelledby="about-title">
@@ -194,7 +203,7 @@ export default function About() {
         </div>
       </header>
 
-      {/* WHO WE ARE */}
+      {/* ANIMAL WELFARE */}
 
       <section
         className="about-section about-intro"
@@ -238,9 +247,10 @@ export default function About() {
         </div>
       </section>
 
-      {/* OUR STORY */}
+      {/* HUMAN WELFARE */}
 
       <section
+        id="human-rescue"
         className="about-section about-story"
         aria-labelledby="about-story-title"
       >
@@ -273,7 +283,7 @@ export default function About() {
             ))}
 
             <Link
-              to="/activities"
+              to="/human-welfare"
               className="about-text-link"
             >
               {story.buttonText}

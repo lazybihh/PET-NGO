@@ -143,6 +143,7 @@ export const involvementLimiter = rateLimit({
 const submissionFields = {
   volunteer: ['fullName', 'phone', 'email', 'locality', 'interests', 'ageGroupId', 'guardianConsent', 'availabilityId', 'experience', 'consent'],
   'report-animal': ['fullName', 'phone', 'locality', 'animalTypeId', 'otherAnimal', 'reportCategoryId', 'animalCount', 'landmark', 'locationDetails', 'description', 'consent'],
+  'report-human': ['fullName', 'phone', 'locality', 'reportCategoryId', 'landmark', 'locationDetails', 'description', 'consent'],
   'request-help': ['fullName', 'phone', 'email', 'locality', 'assistanceTypes', 'recipientId', 'permissionConfirmed', 'beneficiaryId', 'urgencyId', 'description', 'consent'],
   'donate-supplies': ['fullName', 'phone', 'email', 'locality', 'items', 'handoverId', 'supplyNotes', 'consent'],
 };
@@ -216,7 +217,8 @@ async function handleSubmission(type, req, res) {
     throw badRequest('A valid submission reference is required.');
   }
   if (body.website !== undefined && typeof body.website !== 'string') throw badRequest('Invalid submission.');
-  if (req.file && type !== 'report-animal') throw badRequest('Photographs are only accepted for animal reports.');
+  const files = req.files || [];
+  if (files.length && !['report-animal', 'report-human'].includes(type)) throw badRequest('Photographs are only accepted for rescue reports.');
   if (typeof body.website === 'string' && body.website.trim()) {
     return noStore(res).status(201).json({ received: true });
   }
@@ -301,6 +303,11 @@ async function handleSubmission(type, req, res) {
       locationDetails,
       description,
     };
+  } else if (type === 'report-human') {
+    const category = optionField(body, 'reportCategoryId', 'a report category', activeMap(formOptions.reportCategories), errors);
+    const description = textField(body, 'description', 'Situation description', 2000, errors);
+    if (!errors.description && description.length < 10) errors.description = 'Please write at least 10 characters.';
+    details = { reportCategoryId: category?.id || '', reportCategoryLabel: category?.label || '', description, landmark: textField(body, 'landmark', 'Nearest landmark', 200, errors, false), locationDetails: textField(body, 'locationDetails', 'Location or Maps link', 500, errors, false) };
   } else if (type === 'request-help') {
     const assistance = multiOptionField(body, 'assistanceTypes', 'assistance type', activeMap(formOptions.assistanceTypes), errors);
     const recipient = optionField(body, 'recipientId', 'who needs assistance', activeMap(formOptions.recipientOptions), errors);
@@ -375,18 +382,19 @@ async function handleSubmission(type, req, res) {
     return noStore(res).status(400).json({ message: 'Please check the highlighted fields.', errors });
   }
 
-  let photoFilename = '';
-  let photoOriginalName = '';
-  let photoStored = false;
+  const photoFilenames = [];
   let committed = false;
+  const cleanupPhotos = async () => {
+    await Promise.all(photoFilenames.map(deleteSubmissionPhoto));
+    photoFilenames.length = 0;
+  };
   try {
-    if (req.file) {
+    for (const file of files) {
       try {
-        photoFilename = await storeSubmissionPhoto(req.file);
-        photoStored = true;
-        photoOriginalName = String(req.file.originalname || '').slice(0, 200);
+        photoFilenames.push(await storeSubmissionPhoto(file));
       } catch (error) {
         if (error.status === 400) {
+          await cleanupPhotos();
           return noStore(res).status(400).json({ message: error.message, errors: { photo: error.message } });
         }
         throw error;
@@ -407,16 +415,13 @@ async function handleSubmission(type, req, res) {
           statusHistory: [{ status: 'new', changedAt: new Date(), changedBy: 'Website submission' }],
           revision: 0,
           ...details,
-          ...(photoStored ? { photoFilename, photoOriginalName } : {}),
+          ...(photoFilenames.length ? { photoFilenames, photoFilename: photoFilenames[0] } : {}),
         });
       } catch (error) {
         if (error.code === 11000 && error.keyPattern?.requestId) {
           const duplicate = await InvolvementRequest.findOne({ requestId: body.requestId }).select('reference type').lean();
           if (duplicate) {
-            if (photoStored) {
-              await deleteSubmissionPhoto(photoFilename);
-              photoStored = false;
-            }
+            await cleanupPhotos();
             if (duplicate.type !== type) throw conflict('This submission reference is already in use.');
             return noStore(res).status(201).json({ received: true, reference: duplicate.reference });
           }
@@ -429,12 +434,12 @@ async function handleSubmission(type, req, res) {
     committed = true;
     noStore(res).status(201).json({ received: true, reference: saved.reference });
   } catch (error) {
-    if (photoStored && !committed) await deleteSubmissionPhoto(photoFilename);
+    if (!committed) await cleanupPhotos();
     throw error;
   }
 }
 
-router.post('/get-involved/:type/requests', involvementLimiter, submissionPhotoUpload.single('photo'), async (req, res) => {
+router.post('/get-involved/:type/requests', involvementLimiter, submissionPhotoUpload.array('photo', 3), async (req, res) => {
   const { type } = req.params;
   if (!validType(type)) throw missing('Page not found.');
   await handleSubmission(type, req, res);
@@ -445,7 +450,7 @@ router.post('/get-involved/:type/requests', involvementLimiter, submissionPhotoU
 router.get('/admin/get-involved/photos/:filename', requireAdmin, async (req, res) => {
   const { filename } = req.params;
   if (!/^[a-f0-9-]{36}\.webp$/.test(filename)) return res.status(404).end();
-  const exists = await InvolvementRequest.exists({ photoFilename: filename });
+  const exists = await InvolvementRequest.exists({ type: { $in: ['report-animal', 'report-human'] }, $or: [{ photoFilename: filename }, { photoFilenames: filename }] });
   if (!exists) return res.status(404).end();
   res.set({ 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
   res.sendFile(filename, { root: path.join(uploadRoot, 'private-involvement'), dotfiles: 'deny', cacheControl: false }, error => {
@@ -459,12 +464,14 @@ const escapeRegex = value => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'
 const categoryFields = {
   volunteer: 'interests.id',
   'report-animal': 'reportCategoryId',
+  'report-human': 'reportCategoryId',
   'request-help': 'assistanceTypes.id',
   'donate-supplies': 'items.groupId',
 };
 const searchFields = {
   volunteer: ['interests.label', 'availabilityLabel', 'ageGroupLabel', 'experience'],
   'report-animal': ['animalTypeLabel', 'otherAnimal', 'reportCategoryLabel', 'landmark', 'description'],
+  'report-human': ['reportCategoryLabel', 'landmark', 'description'],
   'request-help': ['assistanceTypes.label', 'recipientLabel', 'beneficiaryLabel', 'urgencyLabel', 'description'],
   'donate-supplies': ['items.itemLabel', 'items.groupLabel', 'items.unitLabel', 'handoverLabel', 'supplyNotes'],
 };
@@ -514,7 +521,7 @@ router.get('/admin/get-involved/:type/requests', requireAdmin, async (req, res) 
   let categoryPipeline;
   if (type === 'volunteer') {
     categoryPipeline = [{ $match: { type, 'interests.id': { $exists: true } } }, { $unwind: '$interests' }, { $group: { _id: '$interests.id', label: { $first: '$interests.label' } } }];
-  } else if (type === 'report-animal') {
+  } else if (['report-animal','report-human'].includes(type)) {
     categoryPipeline = [{ $match: { type, reportCategoryId: { $exists: true, $ne: '' } } }, { $group: { _id: '$reportCategoryId', label: { $first: '$reportCategoryLabel' } } }];
   } else if (type === 'request-help') {
     categoryPipeline = [{ $match: { type, 'assistanceTypes.id': { $exists: true } } }, { $unwind: '$assistanceTypes' }, { $group: { _id: '$assistanceTypes.id', label: { $first: '$assistanceTypes.label' } } }];
@@ -525,7 +532,9 @@ router.get('/admin/get-involved/:type/requests', requireAdmin, async (req, res) 
 
   const [items, total, statusCounts, categoryRows] = await Promise.all([
     InvolvementRequest.find(filter)
-      .select('-requestId -__v -notes -statusHistory -photoFilename -photoOriginalName')
+      .select(type === 'report-human'
+        ? 'type reference reportCategoryId reportCategoryLabel status archived createdAt updatedAt'
+        : '-requestId -__v -notes -statusHistory -photoFilename -photoOriginalName -photoFilenames')
       .sort(sort).skip((page - 1) * limit).limit(limit).lean(),
     InvolvementRequest.countDocuments(filter),
     InvolvementRequest.aggregate([{ $match: { type, archived: false } }, { $group: { _id: '$status', count: { $sum: 1 } } }]),
@@ -568,6 +577,7 @@ const exportColumns = {
       csvText(doc.createdAt ? new Date(doc.createdAt).toISOString() : ''), csvText(doc.updatedAt ? new Date(doc.updatedAt).toISOString() : ''),
     ],
   },
+  'report-human': { headers: ['Reference','Category','Status','Archived','Received Date'], row: doc => [csvText(doc.reference),csvText(doc.reportCategoryLabel),csvText(statusLabels['report-human'][doc.status]),csvText(doc.archived ? 'Yes' : 'No'),csvText(doc.createdAt ? new Date(doc.createdAt).toISOString() : '')] },
   'request-help': {
     headers: ['Request Reference', 'Requester Name', 'Mobile Number', 'Email Address', 'City / Locality', 'Assistance Requested', 'Recipient', 'Permission Confirmed', 'Approximate Number of People', 'Urgency', 'Request Description', 'Status', 'Archived', 'Received Date', 'Last Updated'],
     row: doc => [
@@ -633,7 +643,9 @@ router.get('/admin/get-involved/:type/requests/export', requireAdmin, async (req
     started = true;
     const cursor = InvolvementRequest.find(filter)
       .sort(sort)
-      .select('type reference name phone email locality status archived createdAt updatedAt interests availabilityLabel ageGroupLabel guardianConsent experience animalTypeLabel otherAnimal reportCategoryLabel animalCount landmark locationDetails description assistanceTypes recipientId recipientLabel permissionConfirmed beneficiaryLabel urgencyLabel items handoverLabel supplyNotes')
+      .select(type === 'report-human'
+        ? 'reference reportCategoryLabel status archived createdAt'
+        : 'type reference name phone email locality status archived createdAt updatedAt interests availabilityLabel ageGroupLabel guardianConsent experience animalTypeLabel otherAnimal reportCategoryLabel animalCount landmark locationDetails description assistanceTypes recipientId recipientLabel permissionConfirmed beneficiaryLabel urgencyLabel items handoverLabel supplyNotes')
       .lean()
       .cursor({ batchSize: 200 });
     for await (const doc of cursor) {
@@ -703,12 +715,12 @@ router.delete('/admin/get-involved/:type/requests/:id', requireAdmin, async (req
   if (!validType(type)) throw missing('Page not found.');
   if (!validId(id)) throw missing('Record not found.');
   if (!Number.isInteger(req.body?.revision)) throw badRequest('A valid revision is required.');
-  const deleted = await InvolvementRequest.findOneAndDelete({ _id: id, type, revision: req.body.revision }).select('reference photoFilename').lean();
+  const deleted = await InvolvementRequest.findOneAndDelete({ _id: id, type, revision: req.body.revision }).select('reference photoFilename photoFilenames').lean();
   if (!deleted) {
     if (await InvolvementRequest.exists({ _id: id, type })) throw conflict('This record changed. Reload before deleting.');
     throw missing('Record not found.');
   }
-  if (deleted.photoFilename) await deleteSubmissionPhoto(deleted.photoFilename);
+  await Promise.all([...new Set([...(deleted.photoFilenames || []), deleted.photoFilename].filter(Boolean))].map(deleteSubmissionPhoto));
   noStore(res).json({ deleted: true, reference: deleted.reference });
 });
 

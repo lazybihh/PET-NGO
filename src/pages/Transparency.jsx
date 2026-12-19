@@ -1,3 +1,4 @@
+import PageLoading from '../components/PageLoading';
 import { useSettings, fillSettingsTokens } from '../services/settingsService';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -24,6 +25,7 @@ export default function Transparency() {
   const fill = value => fillSettingsTokens(value, settings);
   const { content, loading, error } = state;
 
+  if (!content && !error) return <PageLoading />;
   if (!content) {
     return <div className="transparency-page">
       <header className="transparency-intro">

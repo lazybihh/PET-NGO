@@ -79,7 +79,7 @@ test('About Us API: authentication, persistence, uploads, team publishing and va
     assert.equal((await request('/api/admin/about', { method: 'PUT', body: multipart({}) })).response.status, 401);
     const initial = await request('/api/about');
     assert.equal(initial.response.status, 200);
-    assert.equal(initial.data.introduction.heading, 'Compassion has');
+    assert.equal(initial.data.introduction.heading, 'Compassion for');
     assert.deepEqual(initial.data.team.members.map(member => member.image), [
       '/images/about/team-1.jpg', '/images/about/team-2.jpg', '/images/about/team-3.jpg',
     ]);

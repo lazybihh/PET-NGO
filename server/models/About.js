@@ -1,40 +1,40 @@
 import mongoose from 'mongoose';
 
 // Initial page content lives here, not in a separate seed or metadata file.
-const defaults = {
+export const defaults = {
   banner: { image: '/images/banner-share.jpg', alt: 'Animal welfare banner' },
   introduction: {
-    eyebrow: 'Who we are',
-    heading: 'Compassion has',
-    highlightedText: 'no boundaries.',
+    eyebrow: 'Animal welfare',
+    heading: 'Compassion for',
+    highlightedText: 'every animal.',
     paragraphs: [
-      'Kind Pet Soul is a community-driven initiative in Rohtak, Haryana, dedicated to animal welfare and the well-being of people in need.',
-      'Our focus includes animal rescue and care, feeding street animals, encouraging responsible adoption and supporting people in need. We believe that access to care and a sense of dignity should not depend on whether a life is human or animal.',
-      'Through community participation, we aim to connect people who want to help with opportunities to make a difference. Whether through volunteering, sharing concerns about animals in need or contributing essential supplies, everyday acts of kindness can help build a more caring Rohtak.',
+      'Kind Pet Soul works to support animals in need in Rohtak, Haryana. Our animal welfare efforts focus on rescue and care, street animal feeding and responsible adoption.',
+      'We believe every animal deserves safety, nourishment and kindness. We encourage the community to report animals in need and support their welfare through volunteering and essential supplies.',
+      'Together, we can help create a community where animals are treated with dignity and care.',
     ],
     image: '/images/about/about-intro.jpg',
     imageAlt: 'A caregiver with a dog and cat',
-    caption: 'Care for every life',
+    caption: 'Care for every animal',
   },
   story: {
-    eyebrow: 'Our story',
-    heading: 'Built on',
-    highlightedText: 'kindness.',
+    eyebrow: 'Human welfare',
+    heading: 'Standing with',
+    highlightedText: 'people in need.',
     paragraphs: [
-      'The idea behind Kind Pet Soul is simple: kindness should extend to every life. Street animals need food, safety and care, while people facing difficult circumstances deserve understanding and practical support. These needs are different, but both call for compassion.',
-      'Our purpose is to encourage a culture where helping others becomes part of everyday life, rather than an occasional gesture. By bringing animal welfare and human welfare together, we hope to inspire greater awareness, responsible action and lasting community involvement.',
-      'We welcome people who share this belief and want to contribute in whatever way they can.',
+      'Our compassion extends to people facing difficult circumstances. Kind Pet Soul supports human welfare through practical assistance and community participation.',
+      'Our work also includes helping people in need of rescue, including those affected by accidents, by supporting access to appropriate help.',
+      'We believe every person deserves dignity and care, whether they need immediate assistance or support with everyday essentials.',
     ],
-    image: '/images/about/our-story.jpg',
-    imageAlt: 'Feeding dogs outdoors',
-    buttonText: 'Explore our activities',
+    image: '/images/home/human-welfare.jpg',
+    imageAlt: 'Community welfare and essential assistance',
+    buttonText: 'Explore human welfare',
   },
   purpose: {
     eyebrow: 'Our purpose',
     heading: 'Our mission & vision',
     mission: {
       title: 'Our mission',
-      description: 'To support animals and people in need through compassionate care and meaningful community participation. We aim to encourage responsible adoption, animal feeding and practical assistance while making it easier for people to contribute to welfare efforts.',
+      description: 'To support animals and people in need through rescue, compassionate care and community participation. We encourage responsible adoption, animal feeding and practical human welfare assistance.',
     },
     vision: {
       title: 'Our vision',
@@ -65,7 +65,7 @@ const defaults = {
   },
   metadata: {
     title: 'About Us | Kind Pet Soul',
-    description: 'Learn about Kind Pet Soul, our mission, vision and commitment to animal welfare and community care in Rohtak, Haryana.',
+    description: 'Learn about Kind Pet Soul, our mission and commitment to animal rescue, human rescue and welfare in Rohtak, Haryana.',
     ogImage: '',
   },
 };
@@ -93,6 +93,8 @@ const member = nested({
 const aboutSchema = new mongoose.Schema({
   key: { type: String, enum: ['about'], default: 'about', unique: true, required: true, immutable: true },
   teamDefaultsApplied: Boolean,
+  welfareSplitApplied: Boolean,
+  welfareSplitRepairApplied: Boolean,
   revision: { type: Number, default: 0, min: 0, required: true },
   banner: { type: nested({ image: image(), alt: text(250) }), required: true },
   introduction: { type: nested({ ...sectionText, paragraphs, image: image(), imageAlt: text(250), caption: text(180, false) }), required: true },
@@ -116,9 +118,64 @@ export function aboutContent(document, publicOnly = false) {
   return data;
 }
 
+// Upgrade untouched legacy fields once; do not overwrite administrator edits.
+const legacyWelfare = {
+  introduction: {
+    eyebrow: 'Who we are',
+    heading: 'Compassion has',
+    highlightedText: 'no boundaries.',
+    paragraphs: [
+      'Kind Pet Soul is a community-driven initiative in Rohtak, Haryana, dedicated to animal welfare and the well-being of people in need.',
+      'Our focus includes animal rescue and care, feeding street animals, encouraging responsible adoption and supporting people in need. We believe that access to care and a sense of dignity should not depend on whether a life is human or animal.',
+      'Through community participation, we aim to connect people who want to help with opportunities to make a difference. Whether through volunteering, sharing concerns about animals in need or contributing essential supplies, everyday acts of kindness can help build a more caring Rohtak.',
+    ],
+    image: '/images/about/about-intro.jpg',
+    imageAlt: 'A caregiver with a dog and cat',
+    caption: 'Care for every life',
+  },
+  story: {
+    eyebrow: 'Our story',
+    heading: 'Built on',
+    highlightedText: 'kindness.',
+    paragraphs: [
+      'The idea behind Kind Pet Soul is simple: kindness should extend to every life. Street animals need food, safety and care, while people facing difficult circumstances deserve understanding and practical support. These needs are different, but both call for compassion.',
+      'Our purpose is to encourage a culture where helping others becomes part of everyday life, rather than an occasional gesture. By bringing animal welfare and human welfare together, we hope to inspire greater awareness, responsible action and lasting community involvement.',
+      'We welcome people who share this belief and want to contribute in whatever way they can.',
+    ],
+    image: '/images/about/our-story.jpg',
+    imageAlt: 'Feeding dogs outdoors',
+    buttonText: 'Explore our activities',
+  },
+  purpose: { mission: { description: 'To support animals and people in need through compassionate care and meaningful community participation. We aim to encourage responsible adoption, animal feeding and practical assistance while making it easier for people to contribute to welfare efforts.' } },
+  metadata: { description: 'Learn about Kind Pet Soul, our mission, vision and commitment to animal welfare and community care in Rohtak, Haryana.' },
+};
+
+export function aboutWelfarePatch(doc) {
+  if (doc.welfareSplitRepairApplied) return null;
+  const changes = { welfareSplitApplied: true, welfareSplitRepairApplied: true };
+  function visit(old, next, actual, prefix = '') {
+    for (const [key, value] of Object.entries(old)) {
+      const field = prefix ? prefix + '.' + key : key;
+      if (value && typeof value === 'object' && !Array.isArray(value)) {
+        visit(value, next[key], actual?.[key], field);
+      } else if (JSON.stringify(actual?.[key]) === JSON.stringify(value) &&
+                 JSON.stringify(next[key]) !== JSON.stringify(value)) {
+        changes[field] = next[key];
+      }
+    }
+  }
+  visit(legacyWelfare, defaults, doc);
+  // Never change the description of a custom photo or replace a photo with custom alt text.
+  if (doc.story?.image !== legacyWelfare.story.image || doc.story?.imageAlt !== legacyWelfare.story.imageAlt) {
+    delete changes['story.image'];
+    delete changes['story.imageAlt'];
+  }
+  return changes;
+}
+
 export async function initializeAbout() {
   await About.init();
-  await About.updateOne({ key: 'about' }, { $setOnInsert: { ...defaults, teamDefaultsApplied: true, key: 'about', revision: 0, createdAt: new Date(), updatedAt: new Date() } }, { upsert: true, runValidators: true, setDefaultsOnInsert: true, timestamps: false });
+  await About.updateOne({ key: 'about' }, { $setOnInsert: { ...defaults, teamDefaultsApplied: true, welfareSplitApplied: true, welfareSplitRepairApplied: true, key: 'about', revision: 0, createdAt: new Date(), updatedAt: new Date() } }, { upsert: true, runValidators: true, setDefaultsOnInsert: true, timestamps: false });
   // Migrate legacy pages once, so removing every member stays permanent.
   const legacy = { key: 'about', teamDefaultsApplied: { $ne: true } };
   await About.updateOne(
@@ -127,6 +184,19 @@ export async function initializeAbout() {
     { runValidators: true },
   );
   await About.updateOne(legacy, { $set: { teamDefaultsApplied: true } }, { timestamps: false });
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const doc = await About.findOne({ key: 'about' }).lean();
+    const patch = aboutWelfarePatch(doc);
+    if (!patch) return;
+    const result = await About.updateOne(
+      { key: 'about', revision: doc.revision, welfareSplitRepairApplied: { $ne: true } },
+      { $set: patch, $inc: { revision: 1 } },
+      { runValidators: true },
+    );
+    if (result.matchedCount) return;
+  }
+  throw new Error('About welfare upgrade conflicted with another update. Restart to retry.');
+
 }
 
 export default About;

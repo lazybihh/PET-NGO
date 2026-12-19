@@ -1,3 +1,4 @@
+import PageLoading from '../components/PageLoading';
 import { getAnimalRescue } from '../services/animalRescueService';
 import { imageUrl } from '../services/api';
 import { useSettings, contactDetails, usePageMetadata } from '../services/settingsService';
@@ -148,6 +149,7 @@ export default function AnimalRescue() {
   usePageMetadata(data
     ? { ...data.metadata, ogImage: data.metadata.ogImage || settings.metadata.ogImage }
     : settings.metadata);
+  if (!data && !error) return <PageLoading />;
   if (!data) return (
     <section className="rescue-section rescue-wrap" aria-label="Animal Rescue & Care">
       <h1>Animal Rescue &amp; Care</h1>

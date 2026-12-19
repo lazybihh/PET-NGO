@@ -1,3 +1,4 @@
+import PageLoading from '../components/PageLoading';
 import { useSettings, contactDetails, usePageMetadata } from '../services/settingsService';
 import { useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -81,6 +82,7 @@ export default function Adoption() {
     });
     document.getElementById('adp-results')?.scrollIntoView({ block: 'start' });
   }
+  if (!content && !contentError) return <PageLoading />;
   if (!content) return (
     <div className="adp-page">
       <section className="adp-section">

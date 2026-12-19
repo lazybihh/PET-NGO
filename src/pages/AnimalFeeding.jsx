@@ -1,3 +1,4 @@
+import PageLoading from '../components/PageLoading';
 import { getAnimalFeeding } from '../services/animalFeedingService';
 import { imageUrl } from '../services/api';
 import { useSettings, contactDetails, usePageMetadata } from '../services/settingsService';
@@ -153,6 +154,7 @@ export default function AnimalFeeding() {
   usePageMetadata(data
     ? { ...data.metadata, ogImage: data.metadata.ogImage || settings.metadata.ogImage }
     : settings.metadata);
+  if (!data && !error) return <PageLoading />;
   if (!data) return (
     <section className="feeding-section feeding-wrap" aria-label="Animal Feeding">
       <h1>Animal Feeding</h1>

@@ -177,3 +177,11 @@
 .report-hp { position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden; }
 @media(max-width:900px) { .report-help, .report-error, .report-privacy, .report-upload > label { font-size:17px!important; } }
 @media(max-width:600px) { .report-help, .report-error, .report-privacy, .report-upload > label { font-size:16px!important; } }
+
+.report-type-selector { display:flex; flex-wrap:wrap; gap:12px; margin-bottom:24px; }
+.report-type-selector .report-button:not([aria-current]) { background:transparent; color:#063D28; border:1px solid #063D28; }
+
+.report-photo-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr)); gap:12px; }
+.report-photo-grid .report-preview { display:grid; align-content:start; gap:8px; padding:10px; border:1px solid #bdcbbd; background:#fff; border-radius:8px; }
+.report-photo-grid .report-preview img { width:100%; height:140px; object-fit:contain; background:#f4f5f1; border-radius:5px; }
+.report-photo-grid .report-preview button { justify-self:start; }

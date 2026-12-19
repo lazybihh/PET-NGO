@@ -1,6 +1,6 @@
 import { useAdminNavigationGuard } from './AdminLayout';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Archive, Download, Image as ImageIcon, Phone, RotateCcw, Save, Trash2, X } from 'lucide-react';
+import { Archive, Download, Phone, RotateCcw, Save, Trash2, X } from 'lucide-react';
 import { deleteInvolvementRequest, exportInvolvementRequests, getInvolvementRequest, getInvolvementRequests, involvementPhotoUrl, updateInvolvementRequest } from '../../services/getInvolvedService';
 import './AnimalReports.css';
 
@@ -19,9 +19,28 @@ function DetailDrawer({ initial, statusLabels, onClose, onSaved, onDeleted }) {
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [lightbox, setLightbox] = useState(false);
+  const [lightbox, setLightbox] = useState(null);
   const lock = useRef(false);
   const closeRef = useRef(null);
+  const [failedPhotos, setFailedPhotos] = useState([]);
+  const previewCloseRef = useRef(null);
+  const photoTrigger = useRef(null);
+  const photoNames = [...new Set([...(record.photoFilenames || []), record.photoFilename].filter(Boolean))];
+  const availablePhotos = photoNames.filter(name => !failedPhotos.includes(name));
+  const activePhoto = availablePhotos.includes(lightbox) ? lightbox : null;
+  function closePreview() {
+    setLightbox(null);
+    photoTrigger.current?.focus();
+  }
+  function markPhotoFailed(name) {
+    setFailedPhotos(previous => previous.includes(name) ? previous : [...previous, name]);
+    if (lightbox === name) closePreview();
+  }
+  function stepPhoto(delta) {
+    const index = availablePhotos.indexOf(activePhoto);
+    if (index >= 0 && availablePhotos.length > 1) setLightbox(availablePhotos[(index + delta + availablePhotos.length) % availablePhotos.length]);
+  }
+  useEffect(() => { if (activePhoto) previewCloseRef.current?.focus(); }, [activePhoto]);
   const dirty = status !== record.status || notes !== (record.notes || '');
   useAdminNavigationGuard(dirty, busy);
 
@@ -38,11 +57,11 @@ function DetailDrawer({ initial, statusLabels, onClose, onSaved, onDeleted }) {
     const onKey = event => {
       if (event.key !== 'Escape') return;
       event.preventDefault();
-      if (lightbox) setLightbox(false); else requestClose();
+      if (activePhoto) closePreview(); else requestClose();
     };
     window.addEventListener('keydown', onKey);
     return () => { document.body.style.overflow = previous; window.removeEventListener('keydown', onKey); };
-  }, [dirty, busy, onClose, lightbox]);
+  }, [dirty, busy, onClose, activePhoto]);
 
   function requestClose() {
     if (busy) return;
@@ -87,7 +106,6 @@ function DetailDrawer({ initial, statusLabels, onClose, onSaved, onDeleted }) {
   }
 
   const statusKeys = record.allowedStatuses?.length ? record.allowedStatuses : [record.status];
-  const photoSrc = record.photoFilename ? involvementPhotoUrl(record.photoFilename) : '';
   const locationLink = safeLink(record.locationDetails);
   return <>
     <div className="adm-ar-backdrop" onClick={requestClose} />
@@ -116,7 +134,7 @@ function DetailDrawer({ initial, statusLabels, onClose, onSaved, onDeleted }) {
           <div className="adm-ar-actions"><a className="adm-ar-btn" href={`tel:+91${record.phone}`}><Phone size={17} /> Call reporter</a></div>
         </section>
         <section className="adm-ar-panel">
-          <h3>Animal and situation</h3>
+          <h3>Situation</h3>
           <dl className="adm-ar-facts">
             <div><dt>Animal type</dt><dd>{record.animalTypeLabel || '—'}{record.otherAnimal ? `: ${record.otherAnimal}` : ''}</dd></div>
             <div><dt>Report category</dt><dd>{record.reportCategoryLabel || '—'}</dd></div>
@@ -128,16 +146,16 @@ function DetailDrawer({ initial, statusLabels, onClose, onSaved, onDeleted }) {
           <p className="adm-ar-note">A submitted report does not guarantee an immediate emergency response. Response depends on availability.</p>
         </section>
         <section className="adm-ar-panel">
-          <h3>Submitted photograph</h3>
-          {photoSrc
-            ? <>
-              <img src={photoSrc} className="adm-ar-photo-thumb" alt="Submitted animal report photograph" role="button" tabIndex={0} aria-label="Open full-size submitted photograph" onClick={() => setLightbox(true)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setLightbox(true); } }} />
-              <div className="adm-ar-photo-actions">
-                <button type="button" className="adm-ar-btn" onClick={() => setLightbox(true)}><ImageIcon size={17} /> View full size</button>
-                <span className="adm-ar-hint">Private photograph. Visible only to signed-in administrators.</span>
-              </div>
-            </>
-            : <p className="adm-ar-hint">No photograph was submitted with this report.</p>}
+          <h3>Submitted photographs</h3>
+          <p className="adm-ar-hint">Private photographs. Visible only to signed-in administrators. Handle confidentially.</p>
+          {photoNames.length ? <div className="adm-ar-photo-grid">
+            {photoNames.map((name, index) => failedPhotos.includes(name)
+              ? <p className="adm-ar-photo-missing" key={name}>Photograph {index + 1} unavailable</p>
+              : <button type="button" className="adm-ar-photo-button" key={name} onClick={event => { photoTrigger.current = event.currentTarget; setLightbox(name); }} aria-label={`View photograph ${index + 1}`}>
+                  <img src={involvementPhotoUrl(name)} className="adm-ar-photo-thumb" alt={`Submitted photograph ${index + 1}`} onError={() => markPhotoFailed(name)} />
+                  <span>View photograph {index + 1}</span>
+                </button>)}
+          </div> : <p className="adm-ar-hint">No photographs were submitted with this report.</p>}
         </section>
         <section className="adm-ar-panel">
           <h3>Status history</h3>
@@ -162,7 +180,7 @@ function DetailDrawer({ initial, statusLabels, onClose, onSaved, onDeleted }) {
         </fieldset>
         <section className="adm-ar-panel adm-ar-danger">
           <h3>Archive or delete</h3>
-          <p>Archiving hides the report from the main list. Permanently deleting a report also deletes its private photograph.</p>
+          <p>Archiving hides the report from the main list. Permanently deleting a report also deletes its private photographs.</p>
           <div className="adm-ar-actions">
             {!record.archived
               ? <button type="button" className="adm-ar-btn" disabled={busy} onClick={() => changeArchive(true)}><Archive size={17} /> Archive report</button>
@@ -170,7 +188,7 @@ function DetailDrawer({ initial, statusLabels, onClose, onSaved, onDeleted }) {
             {!confirmDelete
               ? <button type="button" className="adm-ar-btn adm-ar-btn--danger" disabled={busy} onClick={() => setConfirmDelete(true)}><Trash2 size={17} /> Delete report</button>
               : <div className="adm-ar-confirm" role="group" aria-label="Confirm deletion">
-                <p><strong>Delete this report permanently?</strong> This also deletes the submitted photograph and cannot be undone.</p>
+                <p><strong>Delete this report permanently?</strong> This also deletes all submitted photographs and cannot be undone.</p>
                 <div className="adm-ar-actions">
                   <button type="button" className="adm-ar-btn" disabled={busy} onClick={() => setConfirmDelete(false)}>Cancel</button>
                   <button type="button" className="adm-ar-btn adm-ar-btn--danger" disabled={busy} onClick={remove}>{busy ? 'Deleting…' : 'Confirm delete'}</button>
@@ -187,9 +205,23 @@ function DetailDrawer({ initial, statusLabels, onClose, onSaved, onDeleted }) {
         </div>
       </form>
     </aside>
-    {lightbox && photoSrc && <div className="adm-ar-lightbox" role="dialog" aria-modal="true" aria-label="Submitted photograph preview" onClick={event => { if (event.target === event.currentTarget) setLightbox(false); }}>
-      <button type="button" className="adm-ar-lightbox-close" onClick={() => setLightbox(false)}>Close preview</button>
-      <img src={photoSrc} alt="Full-size submitted animal report photograph" />
+    {activePhoto && <div className="adm-ar-lightbox" role="dialog" aria-modal="true" aria-label="Submitted photograph preview" onClick={event => { if (event.target === event.currentTarget) closePreview(); }} onKeyDown={event => {
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') { event.preventDefault(); stepPhoto(event.key === 'ArrowLeft' ? -1 : 1); }
+      if (event.key === 'Tab') {
+        const buttons = [...event.currentTarget.querySelectorAll('button:not([disabled])')];
+        if (buttons.length && event.shiftKey && document.activeElement === buttons[0]) { event.preventDefault(); buttons.at(-1).focus(); }
+        else if (buttons.length && !event.shiftKey && document.activeElement === buttons.at(-1)) { event.preventDefault(); buttons[0].focus(); }
+      }
+    }}>
+      <button ref={previewCloseRef} type="button" className="adm-ar-lightbox-close" onClick={closePreview}>Close preview</button>
+      <div className="adm-ar-lightbox-content">
+        <img src={involvementPhotoUrl(activePhoto)} alt={`Submitted photograph ${photoNames.indexOf(activePhoto) + 1}`} onError={() => markPhotoFailed(activePhoto)} />
+        <div className="adm-ar-lightbox-nav">
+          <button type="button" disabled={availablePhotos.length < 2} onClick={() => stepPhoto(-1)}>Previous</button>
+          <span>{availablePhotos.indexOf(activePhoto) + 1} / {availablePhotos.length}</span>
+          <button type="button" disabled={availablePhotos.length < 2} onClick={() => stepPhoto(1)}>Next</button>
+        </div>
+      </div>
     </div>}
   </>;
 }
@@ -297,7 +329,7 @@ export default function AnimalReports() {
       <div>
         <span className="adm-ar-eyebrow">Enquiries / Get Involved</span>
         <h1>Animal Reports</h1>
-        <p>Review animal reports, view private photographs, manage status and notes, and export records.</p>
+        <p>Review reports, manage status and notes, and export records.</p>
       </div>
       <div className="adm-ar-export">
         <button type="button" className="adm-ar-btn adm-ar-btn--primary" aria-expanded={exportOpen} aria-controls="adm-ar-export-menu" onClick={() => setExportOpen(value => !value)} disabled={Boolean(exporting)}>
@@ -364,7 +396,7 @@ export default function AnimalReports() {
       {!data && loading && <p className="adm-ar-state" role="status">Loading reports…</p>}
       {!data && !loading && error && <p className="adm-ar-state">Unable to load reports. Use Retry above.</p>}
       {data && data.items.length === 0 && <div className="adm-ar-empty">
-        <p>{hasActiveFilters ? 'No reports match these filters.' : 'No animal reports yet.'}</p>
+        <p>{hasActiveFilters ? 'No reports match these filters.' : 'No reports yet.'}</p>
         {hasActiveFilters && <button type="button" className="adm-ar-btn" onClick={resetFilters}>Clear filters</button>}
       </div>}
       {data && data.items.length > 0 && <>
@@ -373,7 +405,7 @@ export default function AnimalReports() {
           <table>
             <thead><tr>
               <th className="adm-ar-check-cell"><input ref={selectAllRef} type="checkbox" checked={allSelected} onChange={toggleAll} aria-label="Select all reports on this page" /></th>
-              <th>Reporter</th><th>Animal and report</th><th>Status</th><th>Received</th><th>Actions</th>
+              <th>Reporter</th><th>Report</th><th>Status</th><th>Received</th><th>Actions</th>
             </tr></thead>
             <tbody>
               {data.items.map(item => <tr key={item._id} className={selected.has(item._id) ? 'adm-ar-row--selected' : undefined}>

@@ -11,7 +11,7 @@ export const contactDefaults = {
   },
   channels: {
     callLabel: 'Call us',
-    callHint: 'Best for urgent animal matters',
+    callHint: 'For welfare enquiries and assistance',
     emailLabel: 'Email us',
     emailHint: 'For enquiries and partnerships',
     locationLabel: 'Our base',
@@ -51,7 +51,7 @@ export const contactDefaults = {
     heading: 'Go straight to the right place.',
     description: '',
     cards: [
-      { key: 'report-animal', title: 'Report an animal in need', description: 'Injured, stray or abandoned animal? Tell us where.' },
+      { key: 'report-animal', title: 'Report a rescue', description: 'Tell us about an animal or person in need of rescue.' },
       { key: 'request-help', title: 'Request help', description: 'Ask for support for a person or family.' },
       { key: 'volunteer', title: 'Become a volunteer', description: 'Give your time to rescue and feeding drives.' },
       { key: 'donate', title: 'Donate', description: 'Fund food, treatment and shelter.' },
@@ -206,6 +206,9 @@ export async function initializeContact() {
     { $setOnInsert: { ...contactDefaults, key: 'contact', revision: 0, createdAt: new Date(), updatedAt: new Date() } },
     { upsert: true, runValidators: true, setDefaultsOnInsert: true, timestamps: false },
   );
+  const card = contactDefaults.help.cards.find(item => item.key === 'report-animal');
+  await Contact.updateOne({ key: 'contact', 'help.cards': { $elemMatch: { key: 'report-animal', title: 'Report an animal in need', description: 'Injured, stray or abandoned animal? Tell us where.' } } }, { $set: { 'help.cards.$.title': card.title, 'help.cards.$.description': card.description }, $inc: { revision: 1 } }, { runValidators: true });
+  await Contact.updateOne({ key: 'contact', 'channels.callHint': 'Best for urgent animal matters' }, { $set: { 'channels.callHint': contactDefaults.channels.callHint }, $inc: { revision: 1 } }, { runValidators: true });
 }
 
 export default Contact;

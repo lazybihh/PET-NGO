@@ -247,7 +247,7 @@ export default function Home() {
         </>}
         {tab === 'Our Work' && <>
           <section className="adm-home-panel"><h2>Our Work</h2><div className="adm-home-grid">{fields(content.work, ['work'])}</div>
-            {content.work.cards.map((card, index) => <div className="adm-home-panel" key={index}><h3>{['Animal Rescue & Care', 'Animal Feeding', 'Human Welfare'][index]}</h3><div className="adm-home-grid">{fields(card, ['work', 'cards', index], ['image'])}{imageField('Card photograph', ['work', 'cards', index, 'image'], `work${index}`, card.image)}</div></div>)}
+            {content.work.cards.map((card, index) => <div className="adm-home-panel" key={index}><h3>{['Animal Rescue & Care', 'Animal Feeding', 'Human Welfare', 'Human Rescue'][index]}</h3><div className="adm-home-grid">{fields(card, ['work', 'cards', index], ['image'])}{imageField('Card photograph', ['work', 'cards', index, 'image'], `work${index}`, card.image)}</div></div>)}
           </section>
           <section className="adm-home-panel"><h2>Get Involved links</h2><div className="adm-home-grid">{fields(content.involvement, ['involvement'])}</div>{content.involvement.cards.map((card, index) => <div className="adm-home-grid" key={index}>{fields(card, ['involvement', 'cards', index])}</div>)}</section>
         </>}

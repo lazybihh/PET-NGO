@@ -14,7 +14,7 @@ const tabs = [
   ['urgent', 'Urgent contact'],
 ];
 const cardRoutes = {
-  'report-animal': '/report-animal',
+  'report-animal': '/report-rescue',
   'request-help': '/request-help',
   volunteer: '/volunteer',
   donate: '/donate',

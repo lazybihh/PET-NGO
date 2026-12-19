@@ -44,8 +44,8 @@ function ImageField({ label, source, file, onFile, onCancel, note }) {
   </div>;
 }
 
-function Field({ label, value, onChange, multiline = false, maxLength = 180, rows = 3, hint }) {
-  const props = { value: value || '', onChange: event => onChange(event.target.value), maxLength, required: true };
+function Field({ label, value, onChange, multiline = false, maxLength = 180, rows = 3, hint, required = true }) {
+  const props = { value: value || '', onChange: event => onChange(event.target.value), maxLength, required };
   return <label className="adm-rep-field"><span>{label}</span>{multiline ? <textarea rows={rows} {...props} /> : <input type="text" {...props} />}{hint && <small className="adm-rep-hint">{hint}</small>}</label>;
 }
 
@@ -109,8 +109,8 @@ function SidebarEditor({ blocks, onChange }) {
         <button type="button" className="adm-rep-danger" aria-label="Remove block" disabled={blocks.length <= 1} onClick={() => remove(index)}><Trash2 size={17} /></button>
       </div></div>
       <Field label="Block heading" value={block.heading} maxLength={120} onChange={value => update(index, { heading: value })} />
-      <Field label="Supporting text (optional)" value={block.text} multiline maxLength={1000} onChange={value => update(index, { text: value })} />
-      <Field label="Ordered steps (one per line, optional)" value={(block.steps || []).join('\n')} multiline maxLength={3000} onChange={value => update(index, { steps: value.split('\n') })} />
+      <Field label="Supporting text (optional)" value={block.text} multiline maxLength={1000} required={false} onChange={value => update(index, { text: value })} />
+      <Field label="Ordered steps (one per line, optional)" value={(block.steps || []).join('\n')} multiline maxLength={3000} required={false} onChange={value => update(index, { steps: value.split('\n') })} />
     </div>)}
   </>;
 }
@@ -251,7 +251,7 @@ export default function AdminReportAnimal() {
                 {field('form', 'reportCategoryPlaceholder', 'Report category placeholder', { maxLength: 100 })}
                 {field('form', 'animalCountLabel', 'Number of animals label', { maxLength: 100 })}
               </div>
-              {field('form', 'photoLabel', 'Photo field label', { multiline: true, maxLength: 300, hint: 'Public photo upload accepts JPG or PNG up to 5 MB. Uploaded photographs are private and only administrators can view them.' })}
+              {field('form', 'photoLabel', 'Photo field label', { multiline: true, maxLength: 300, hint: 'Up to three JPG or PNG files, 5 MB each. Photographs are private and visible only to signed-in administrators.' })}
             </div>
             <OptionGroup title="Animal types" hint="Stable ID “other” shows the Specify animal field. Only active options appear on the public form." items={form.animalTypes} placeholder={form.animalTypePlaceholder} onChange={items => patch('form', 'animalTypes', items)} />
             <OptionGroup title="Report categories" hint="Only active options appear in the public dropdown." items={form.reportCategories} placeholder={form.reportCategoryPlaceholder} onChange={items => patch('form', 'reportCategories', items)} />

@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 
 // Four independent page-content documents. Saved content is never overwritten on restart.
-export const pageKeys = ['volunteer', 'report-animal', 'request-help', 'donate-supplies'];
+export const pageKeys = ['volunteer', 'report-animal', 'report-human', 'request-help', 'donate-supplies'];
 export const supplyGroupIds = ['animal', 'human'];
 const ID_PATTERN = /^[a-z0-9-]{1,64}$/;
 
@@ -94,7 +94,7 @@ export const getInvolvedDefaults = {
       landmarkLabel: 'Nearest landmark (optional)',
       locationDetailsLabel: 'Location or Maps link (optional)',
       descriptionLabel: 'Describe the situation',
-      photoLabel: 'Photo (optional) · JPG or PNG, up to 5 MB. Only take a photo if you can do so safely.',
+      photoLabel: 'Photographs (optional)',
       fullNameLabel: 'Full name',
       phoneLabel: 'Phone number',
       phonePlaceholder: 'e.g. 98XXXXXXXX',
@@ -249,6 +249,16 @@ export const getInvolvedDefaults = {
   },
 };
 
+const animalDefaults = getInvolvedDefaults['report-animal'];
+const humanForm = { ...animalDefaults.form };
+for (const key of ['animalTypeLabel','animalTypePlaceholder','otherAnimalLabel','animalCountLabel','photoLabel','animalTypes']) delete humanForm[key];
+getInvolvedDefaults['report-human'] = {
+  banner: { ...animalDefaults.banner, title: 'Report Human Rescue' },
+  introduction: { ...animalDefaults.introduction, label: 'GET INVOLVED / HUMAN RESCUE', heading: 'Help a person in need.', paragraphs: ['Share essential information so the NGO can review the situation. For immediate danger or medical emergencies, call 112 first.'], buttonText: 'Report human rescue', urgentHeading: 'Immediate emergency?', urgentText: 'Call 112. Do not wait for an NGO response.' },
+  form: { ...humanForm, heading: 'Prepare a human rescue report', description: 'Share only essential information. This is not an emergency dispatch service.', privacyNotice: 'Your details are used to review this report. Do not include names of affected people, medical records or identifying photographs. Read our', successMessage: 'Your report has been received for review. This does not guarantee assistance. For emergencies call 112.', reportCategories: [option('road-accident','Road accident'),option('medical-emergency','Medical emergency'),option('person-in-distress','Person in distress'),option('other-emergency','Other urgent situation')] },
+  additional: { sidebar: [{ id: 'stay-safe', heading: 'Prioritize safety', text: 'Call 112 for immediate danger. Follow professional responders’ guidance. Do not put yourself at risk.', steps: [] }], faqs: { label: '', heading: '', items: [] } },
+};
+
 const getInvolvedSchema = new mongoose.Schema({
   key: { type: String, enum: pageKeys, required: true, unique: true, immutable: true },
   revision: { type: Number, default: 0, min: 0, required: true },
@@ -390,6 +400,7 @@ const formSpecs = {
     reportCategoryLabel: 80, reportCategoryPlaceholder: 100, animalCountLabel: 100,
     landmarkLabel: 100, locationDetailsLabel: 100, descriptionLabel: 100, photoLabel: 300,
   },
+  'report-human': { ...commonFormFields, reportCategoryLabel: 80, reportCategoryPlaceholder: 100, landmarkLabel: 100, locationDetailsLabel: 100, descriptionLabel: 100 },
   'request-help': {
     ...commonFormFields,
     assistanceLabel: 100, assistancePlaceholder: 100, recipientLabel: 100, recipientPlaceholder: 100,
@@ -415,7 +426,7 @@ export function validateGetInvolvedContent(type, input, allowedImages = new Set(
     title: readString(input.banner.title, 'Page title', 100),
   };
 
-  const introKeys = type === 'report-animal'
+  const introKeys = ['report-animal', 'report-human'].includes(type)
     ? ['label', 'heading', 'paragraphs', 'buttonText', 'image', 'imageAlt', 'urgentHeading', 'urgentText']
     : ['label', 'heading', 'paragraphs', 'buttonText', 'image', 'imageAlt'];
   readKeys(input.introduction, introKeys, 'introduction');
@@ -430,7 +441,7 @@ export function validateGetInvolvedContent(type, input, allowedImages = new Set(
     image,
     imageAlt,
   };
-  if (type === 'report-animal') {
+  if (['report-animal', 'report-human'].includes(type)) {
     introduction.urgentHeading = readString(input.introduction.urgentHeading, 'Urgent card heading', 120);
     introduction.urgentText = readString(input.introduction.urgentText, 'Urgent card text', 600);
   }
@@ -438,6 +449,7 @@ export function validateGetInvolvedContent(type, input, allowedImages = new Set(
   const optionFields = {
     volunteer: ['interests', 'availability', 'ageGroups'],
     'report-animal': ['animalTypes', 'reportCategories'],
+    'report-human': ['reportCategories'],
     'request-help': ['assistanceTypes', 'recipientOptions', 'beneficiaryOptions', 'urgencyOptions'],
     'donate-supplies': ['supplyGroups', 'supplies', 'units', 'handoverOptions'],
   };
@@ -453,6 +465,8 @@ export function validateGetInvolvedContent(type, input, allowedImages = new Set(
     form.ageGroups = readOptions(input.form.ageGroups, 'Age groups', { max: 10 });
   } else if (type === 'report-animal') {
     form.animalTypes = readOptions(input.form.animalTypes, 'Animal types');
+    form.reportCategories = readOptions(input.form.reportCategories, 'Report categories');
+  } else if (type === 'report-human') {
     form.reportCategories = readOptions(input.form.reportCategories, 'Report categories');
   } else if (type === 'request-help') {
     form.assistanceTypes = readOptions(input.form.assistanceTypes, 'Assistance types');

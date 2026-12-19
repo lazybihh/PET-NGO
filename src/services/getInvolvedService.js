@@ -12,6 +12,7 @@ export const getInvolvedTypes = {
     editorTitle: 'Report an Animal', listTitle: 'Animal Reports',
     dashboardPath: '/admin/animal-reports', requestName: 'animal report', requestPlural: 'animal reports',
   },
+  'report-human': { key: 'report-human', label: 'Report Human Rescue', pagePath: '/report-human', editorTitle: 'Report Human Rescue', listTitle: 'Human Rescue Reports', dashboardPath: '/admin/human-rescue-reports', requestName: 'human rescue report', requestPlural: 'human rescue reports' },
   'request-help': {
     key: 'request-help', label: 'Request Help', pagePath: '/request-help',
     editorTitle: 'Request Help', listTitle: 'Assistance Requests',
@@ -43,7 +44,8 @@ export function updateGetInvolved(type, content, files = {}) {
 }
 
 export function submitInvolvement(type, body, photo = null) {
-  if (photo) {
+  const photos = Array.isArray(photo) ? photo : photo ? [photo] : [];
+  if (photos.length) {
     const form = new FormData();
     Object.entries(body).forEach(([key, value]) => {
       if (value === undefined || value === null) return;
@@ -51,7 +53,7 @@ export function submitInvolvement(type, body, photo = null) {
       else if (typeof value === 'object') form.append(key, JSON.stringify(value));
       else form.append(key, String(value));
     });
-    form.append('photo', photo);
+    photos.forEach(file => form.append('photo', file));
     return api(`/get-involved/${type}/requests`, { method: 'POST', body: form });
   }
   return api(`/get-involved/${type}/requests`, { method: 'POST', body });

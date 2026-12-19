@@ -1,3 +1,4 @@
+import PageLoading from '../components/PageLoading';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronDown, ArrowUpRight, Image as ImageIcon, ShieldCheck } from 'lucide-react';
@@ -246,6 +247,7 @@ export default function RequestHelp() {
   const [imageFailed, setImageFailed] = useState(false);
   const fill = value => fillSettingsTokens(value, settings);
 
+  if (!content && !error) return <PageLoading />;
   if (!content) {
     return <main className="help-page">
       <section className="help-section">

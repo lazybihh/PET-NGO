@@ -8,8 +8,8 @@ import './About.css';
 
 const tabs = [
   ['banner', 'Banner'],
-  ['introduction', 'Introduction'],
-  ['story', 'Our story'],
+  ['introduction', 'Animal Welfare'],
+  ['story', 'Human Welfare'],
   ['purpose', 'Mission & vision'],
   ['values', 'Core values'],
   ['team', 'Team'],
@@ -241,7 +241,7 @@ export default function About() {
           {content[section].paragraphs.map((paragraph, index) => (
             <Field key={index} label={`Paragraph ${index + 1}`} value={paragraph} multiline maxLength={3000} onChange={value => change(next => { next[section].paragraphs[index] = value; })} />
           ))}
-          {section === 'introduction' ? field(section, 'caption', 'Photograph caption', { required: false }) : field(section, 'buttonText', 'Activities link text', { maxLength: 100 })}
+          {section === 'introduction' ? field(section, 'caption', 'Photograph caption', { required: false }) : field(section, 'buttonText', 'Human welfare link text', { maxLength: 100 })}
         </div>
       </>
     );
@@ -353,7 +353,7 @@ export default function About() {
         <div>
           <span className="adm-about-kicker">WEBSITE / ABOUT US</span>
           <h1>About Us</h1>
-          <p>Manage your organisation’s introduction, purpose and team.</p>
+          <p>Manage animal and human welfare content, purpose and team.</p>
         </div>
         <Link className="adm-about-secondary" to="/about" target="_blank" rel="noopener noreferrer">View page <ArrowUpRight size={18} /></Link>
       </header>

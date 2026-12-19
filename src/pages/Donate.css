@@ -852,14 +852,14 @@
   letter-spacing: -0.01em;
 }
 
-.don-modal-notice {
+.don-modal .don-modal-notice {
   font-size: 13.5px;
   line-height: 1.5;
   color: #4f5e53;
   margin: 12px 0 0;
 }
 
-.don-modal-note {
+.don-modal .don-modal-note {
   display: flex;
   gap: 9px;
   align-items: flex-start;
@@ -875,7 +875,7 @@
   color: #52745b;
 }
 
-.don-demo-label {
+.don-modal .don-demo-label {
   display: inline-flex;
   align-items: center;
   padding: 6px 11px;
@@ -995,7 +995,7 @@
   border-color: transparent;
 }
 
-.don-modal-error {
+.don-modal .don-modal-error {
   padding: 11px 14px;
   border-radius: 8px;
   background: #fff0ed;

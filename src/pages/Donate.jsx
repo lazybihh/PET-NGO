@@ -207,7 +207,7 @@ export default function Donate() {
         </div>
         {page?.supporting?.paymentNotice && <p className="don-modal-notice">{page.supporting.paymentNotice}</p>}
         <p className="don-modal-note"><ShieldCheck size={17}/> Secure checkout. Your card, UPI PIN and banking credentials are never collected by this website.</p>
-        {config?.mode === 'demo' && <p className="don-demo-label">DEMO PAYMENT — NO REAL MONEY WILL BE TRANSFERRED</p>}
+        {config?.mode === 'demo' && <p className="don-demo-label">Demo payment · No money will be transferred.</p>}
         {error && <p className="don-modal-error" role="alert">{error}</p>}
       </Modal>
     )}
@@ -218,14 +218,13 @@ export default function Donate() {
         onClose={() => !busy && setModal('')}
         footer={
           <div className="don-demo-actions">
-            <button type="button" onClick={() => demoOutcome('success')} disabled={busy}><CheckCircle2 size={18}/> Simulate successful payment</button>
-            <button type="button" onClick={() => demoOutcome('failed')} disabled={busy}>Simulate failed payment</button>
-            <button type="button" onClick={() => demoOutcome('pending')} disabled={busy}>Simulate pending payment</button>
+            <button type="button" onClick={() => demoOutcome('success')} disabled={busy}><CheckCircle2 size={18}/> Simulate success</button>
+            <button type="button" onClick={() => demoOutcome('failed')} disabled={busy}>Simulate failure</button>
+            <button type="button" onClick={() => demoOutcome('pending')} disabled={busy}>Simulate pending</button>
             <button type="button" onClick={() => demoOutcome('cancelled')} disabled={busy}>Cancel payment</button>
           </div>
         }
       >
-        <div className="don-demo-label">DEMO PAYMENT</div>
         <div className="don-modal-summary">
           <div><span>Donation amount</span><strong>{money(order?.donation?.amount)}</strong></div>
           <dl>
@@ -233,7 +232,7 @@ export default function Donate() {
             <div><dt>Order reference</dt><dd className="don-mono">{order?.orderId}</dd></div>
           </dl>
         </div>
-        <p className="don-modal-note"><Info size={17}/> This is a simulated transaction. No real money will be transferred. Do not enter any payment credentials.</p>
+        <p className="don-modal-note"><Info size={17}/> Demo only. No money will be transferred. Do not enter payment credentials.</p>
         {error && <p className="don-modal-error" role="alert">{error}</p>}
         {busy && <p className="don-modal-note"><LoaderCircle className="don-spin" size={17}/> Processing simulated result…</p>}
       </Modal>
