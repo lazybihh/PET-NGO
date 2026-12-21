@@ -1,3 +1,4 @@
+import PhotoPicker from '../components/PhotoPicker';
 import MobileParagraph from '../components/MobileParagraph';
 import PageLoading from '../components/PageLoading';
 import { useEffect, useRef, useState } from 'react';
@@ -243,9 +244,9 @@ function AnimalReportForm({ form, fill, human }) {
       </label>
       <div className="report-wide report-upload">
         <label htmlFor="report-photo">{human ? 'Location photographs (optional)' : fill(form.photoLabel || 'Photographs (optional)')}</label>
-        <p id="report-photo-guide" className="report-help">Up to 3 JPG or PNG photos, 5 MB each. Only signed-in administrators can view them. {human ? 'Share only safe, non-identifying views of the location. Exclude people, injuries, faces, medical records and personal details. Never delay emergency help for a photo.' : 'Never put anyone at risk to take a photo.'}</p>
-        <input id="report-photo" name="photo" ref={uploadRef} type="file" multiple accept="image/jpeg,image/png" onChange={handlePhoto} disabled={photoLoading || status === 'submitting' || photos.length >= 3} aria-invalid={Boolean(photoError || errors.photo) ? 'true' : 'false'} aria-describedby={photoError || errors.photo ? 'report-photo-guide report-photo-error' : 'report-photo-guide'} />
-        <p className="report-help" role="status">{photoLoading ? 'Checking photographs…' : `${photos.length} of 3 photographs selected`}</p>
+        <PhotoPicker kind={human ? 'human' : 'animal'} guideId="report-photo-guide" loading={photoLoading} count={photos.length}>
+          <input id="report-photo" name="photo" ref={uploadRef} type="file" multiple accept="image/jpeg,image/png" onChange={handlePhoto} disabled={photoLoading || status === 'submitting' || photos.length >= 3} aria-invalid={Boolean(photoError || errors.photo) ? 'true' : 'false'} aria-describedby={photoError || errors.photo ? 'report-photo-guide report-photo-error' : 'report-photo-guide'} />
+        </PhotoPicker>
         {(photoError || errors.photo) && <div>
           <p id="report-photo-error" role="alert" className="report-error">{photoError || errors.photo}</p>
           <button type="button" disabled={status === 'submitting'} onClick={() => { setPhotoError(''); markEdited(['photo']); }}>Dismiss message</button>
