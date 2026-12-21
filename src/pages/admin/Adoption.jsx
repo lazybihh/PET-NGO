@@ -1,8 +1,8 @@
 import { useAdminNavigationGuard } from './AdminLayout';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ArrowDown, ArrowUp, ArrowUpRight, Image as ImageIcon, Plus, Save, Trash2, Upload } from 'lucide-react';
-import { adoptionImage, archiveAnimal, getAdminAdoption, getAdminAnimals, getAdminAnimal, saveAnimal, updateAdoption } from '../../services/adoptionService';
+import { ArrowDown, ArrowUp, ArrowUpRight, Image as ImageIcon, Plus, Save, Settings2, Trash2, Upload } from 'lucide-react';
+import { adoptionImage, archiveAnimal, getAdminAdoption, getAdminAdoptionOptions, getAdminAnimals, getAdminAnimal, saveAdminAdoptionOptions, saveAnimal, updateAdoption } from '../../services/adoptionService';
 import './Adoption.css';
 
 const statusLabels = {
@@ -29,7 +29,8 @@ const emptyAnimal = () => ({
     medicalNeeds: ''
   },
   compatibility: { dogs: 'Not assessed', cats: 'Not assessed', children: 'Not assessed' },
-  specialCare: null,
+  specialCare: 'not-assessed',
+  customFields: {},
   images: [],
   published: false,
   featured: false
@@ -62,9 +63,11 @@ function Field({ label, value, onChange, options, multiline, required = false, m
       </span>
       {options
         ? <select value={value ?? ''} onChange={e => onChange(e.target.value)} required={required}>
-          {options.map(option => <option key={option} value={option}>
-            {option}
-          </option>)}
+          {options.map(option => {
+            const optionValue = typeof option === 'string' ? option : option.value;
+            const optionLabel = typeof option === 'string' ? option : option.label;
+            return <option key={optionValue} value={optionValue}>{optionLabel}</option>;
+          })}
         </select>
         : multiline
           ? <textarea
@@ -82,6 +85,322 @@ function Field({ label, value, onChange, options, multiline, required = false, m
           />}
     </label>
   );
+}
+
+const optionFieldLabels = {
+  dogs: 'Compatible with dogs',
+  cats: 'Compatible with cats',
+  children: 'Compatible with children',
+  specialCare: 'Special care'
+};
+const meaningOptions = [
+  { value: 'yes', label: 'Yes' },
+  { value: 'no', label: 'No' },
+  { value: 'unknown', label: 'Not assessed' }
+];
+
+function ManageOptions({ optionSets, fieldDefinitions, revision, usage, fieldUsage, selectedDraftOptions, persistedDraftOptions, selectedDraftFields, persistedDraftFields, onSaved, onClose }) {
+  const [sets, setSets] = useState(() => structuredClone(optionSets));
+  const [fields, setFields] = useState(() => structuredClone(fieldDefinitions));
+  const [selectedField, setSelectedField] = useState('dogs');
+  const [newFieldLabel, setNewFieldLabel] = useState('');
+  const [newFieldType, setNewFieldType] = useState('dropdown');
+  const [newOptionLabel, setNewOptionLabel] = useState('');
+  const [newMeaning, setNewMeaning] = useState('yes');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [initial, setInitial] = useState(() => JSON.stringify({ optionSets, fieldDefinitions }));
+  const dialog = useRef(null);
+  const changed = JSON.stringify({ optionSets: sets, fieldDefinitions: fields }) !== initial;
+  const customField = fields.find(item => item.id === selectedField);
+  const isStandardField = Object.hasOwn(optionFieldLabels, selectedField);
+  const entries = isStandardField ? sets[selectedField] : customField?.type === 'dropdown' ? customField.options : [];
+  const fieldSelectorOptions = [
+    ...Object.entries(optionFieldLabels).map(([id, label]) => ({ id, label })),
+    ...fields.map(item => ({ id: item.id, label: item.label, type: item.type })),
+  ];
+
+  function close() {
+    if (!changed || window.confirm('Discard unsaved field and option changes?')) onClose();
+  }
+
+  useEffect(() => {
+    dialog.current?.querySelector('select')?.focus();
+    function dismiss(event) {
+      if (event.key === 'Escape' && !busy && (!changed || window.confirm('Discard unsaved field and option changes?'))) onClose();
+    }
+    window.addEventListener('keydown', dismiss);
+    return () => window.removeEventListener('keydown', dismiss);
+  }, [busy, changed, onClose]);
+
+  function patchOption(id, values) {
+    if (isStandardField) {
+      setSets(old => ({ ...old, [selectedField]: old[selectedField].map(item => item.id === id ? { ...item, ...values } : item) }));
+    } else {
+      setFields(old => old.map(item => item.id === selectedField
+        ? { ...item, options: item.options.map(option => option.id === id ? { ...option, ...values } : option) }
+        : item));
+    }
+    setError('');
+    setNotice('');
+  }
+  function moveOption(index, delta) {
+    const next = [...entries];
+    [next[index], next[index + delta]] = [next[index + delta], next[index]];
+    if (isStandardField) setSets(old => ({ ...old, [selectedField]: next }));
+    else setFields(old => old.map(item => item.id === selectedField ? { ...item, options: next } : item));
+    setError('');
+    setNotice('');
+  }
+  function addOption() {
+    const label = newOptionLabel.trim();
+    if (!label || label.length > 100) {
+      setError('Enter an option label between 1 and 100 characters.');
+      return;
+    }
+    if (entries.some(item => item.label.trim().toLocaleLowerCase('en-IN') === label.toLocaleLowerCase('en-IN'))) {
+      setError('Each option needs a unique label.');
+      return;
+    }
+    if (entries.length >= 30) {
+      setError('Each field can have up to 30 options.');
+      return;
+    }
+    const option = { id: crypto.randomUUID(), label, active: true };
+    if (isStandardField) {
+      setSets(old => ({ ...old, [selectedField]: [...old[selectedField], { ...option, meaning: newMeaning, standard: false }] }));
+    } else {
+      setFields(old => old.map(item => item.id === selectedField ? { ...item, options: [...item.options, option] } : item));
+    }
+    setNewOptionLabel('');
+    setError('');
+    setNotice('');
+  }
+  function removeOption(item) {
+    if (item.standard || usage?.[selectedField]?.[item.id] || selectedDraftOptions[selectedField] === item.id) return;
+    if (!window.confirm(`Permanently delete "${item.label}"? This cannot be undone.`)) return;
+    if (isStandardField) setSets(old => ({ ...old, [selectedField]: old[selectedField].filter(option => option.id !== item.id) }));
+    else setFields(old => old.map(item => item.id === selectedField ? { ...item, options: item.options.filter(option => option.id !== item.id) } : item));
+    setError('');
+    setNotice('');
+  }
+  function patchField(id, values) {
+    setFields(old => old.map(item => item.id === id ? { ...item, ...values } : item));
+    setError('');
+    setNotice('');
+  }
+  function moveField(index, delta) {
+    const next = [...fields];
+    [next[index], next[index + delta]] = [next[index + delta], next[index]];
+    setFields(next);
+  }
+  function addField() {
+    const label = newFieldLabel.trim();
+    if (!label || label.length > 100) {
+      setError('Enter a field label between 1 and 100 characters.');
+      return;
+    }
+    const normalized = label.toLocaleLowerCase('en-IN');
+    if (fields.some(item => item.label.toLocaleLowerCase('en-IN') === normalized)
+      || Object.values(optionFieldLabels).some(item => item.toLocaleLowerCase('en-IN') === normalized)
+      || ['Vaccination', 'Sterilisation', 'Deworming', 'Medical needs', 'Care requirements'].some(item => item.toLocaleLowerCase('en-IN') === normalized)) {
+      setError('Field labels must be unique and cannot replace predefined fields.');
+      return;
+    }
+    if (fields.length >= 20) {
+      setError('You can add up to 20 custom fields.');
+      return;
+    }
+    const field = { id: crypto.randomUUID(), label, type: newFieldType, active: true, options: [] };
+    setFields(old => [...old, field]);
+    setSelectedField(field.type === 'dropdown' ? field.id : selectedField);
+    setNewFieldLabel('');
+    setError('');
+    setNotice('');
+  }
+  function removeField(field) {
+    if (fieldUsage?.[field.id] || selectedDraftFields[field.id]) return;
+    if (!window.confirm(`Permanently delete the "${field.label}" field? This cannot be undone.`)) return;
+    setFields(old => old.filter(item => item.id !== field.id));
+    if (selectedField === field.id) setSelectedField('dogs');
+  }
+  async function save() {
+    if (!changed || busy) return;
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const saved = await saveAdminAdoptionOptions({ optionSets: sets, fieldDefinitions: fields, revision });
+      setInitial(JSON.stringify({ optionSets: saved.optionSets, fieldDefinitions: saved.fieldDefinitions }));
+      setSets(structuredClone(saved.optionSets));
+      setFields(structuredClone(saved.fieldDefinitions));
+      setNotice('Fields and options saved. Animal profiles are up to date.');
+      onSaved(saved);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <div
+    className="adm-adoption-modal-backdrop"
+    onMouseDown={event => {
+      if (event.target === event.currentTarget && !busy) close();
+    }}
+  >
+    <section
+      ref={dialog}
+      className="adm-adoption-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="adm-adoption-options-title"
+      onKeyDown={event => {
+        if (event.key === 'Enter' && !(event.target instanceof HTMLButtonElement)) event.preventDefault();
+        if (event.key !== 'Tab') return;
+        const focusable = [...dialog.current.querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled)')];
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last?.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first?.focus();
+        }
+      }}
+    >
+      <header className="adm-adoption-modal-head">
+        <div>
+          <h2 id="adm-adoption-options-title">Manage Fields &amp; Options</h2>
+          <p>Changes apply to animal profiles. Existing saved values stay linked by their stable IDs.</p>
+        </div>
+        <button type="button" onClick={close} disabled={busy} aria-label="Close field and option manager">×</button>
+      </header>
+      {error && <p className="adm-adoption-error" role="alert">{error}</p>}
+      {notice && <p className="adm-adoption-success" role="status">{notice}</p>}
+      <section className="adm-adoption-field-management" aria-label="Custom fields">
+        <h3>Custom fields</h3>
+        {fields.map((field, index) => {
+          const used = fieldUsage?.[field.id] || 0;
+          const draftValue = selectedDraftFields[field.id];
+          const persistedValue = persistedDraftFields[field.id];
+          return <div className="adm-adoption-field-row" key={field.id}>
+            <label className="adm-adoption-field">
+              Field label
+              <input value={field.label} maxLength={100} onChange={event => patchField(field.id, { label: event.target.value })} />
+            </label>
+            <label className="adm-adoption-field">
+              Type
+              <select value={field.type} disabled={used > 0 || Boolean(draftValue)} onChange={event => patchField(field.id, { type: event.target.value, options: [] })}>
+                <option value="dropdown">Dropdown</option>
+                <option value="shortText">Short text</option>
+                <option value="longText">Long text</option>
+              </select>
+            </label>
+            <div className="adm-adoption-option-actions">
+              <button type="button" disabled={index === 0} onClick={() => moveField(index, -1)} aria-label={`Move ${field.label} earlier`}><ArrowUp size={17} /></button>
+              <button type="button" disabled={index === fields.length - 1} onClick={() => moveField(index, 1)} aria-label={`Move ${field.label} later`}><ArrowDown size={17} /></button>
+              <button
+                type="button"
+                aria-pressed={field.active}
+                disabled={field.active && Boolean(draftValue) && !persistedValue}
+                onClick={() => patchField(field.id, { active: !field.active })}
+              >{field.active ? 'Deactivate' : 'Activate'}</button>
+              <button type="button" disabled={used > 0 || Boolean(draftValue)} onClick={() => removeField(field)} aria-label={`Delete ${field.label}`}><Trash2 size={17} /></button>
+            </div>
+            <span className="adm-adoption-option-meta">
+              {used ? `Used by ${used} profile${used === 1 ? '' : 's'}` : 'Custom field'}
+              {!field.active && ' · Inactive'}
+            </span>
+          </div>;
+        })}
+        <div className="adm-adoption-field-add">
+          <label className="adm-adoption-field">
+            New field
+            <input value={newFieldLabel} maxLength={100} placeholder="Enter a field label" onChange={event => setNewFieldLabel(event.target.value)} />
+          </label>
+          <label className="adm-adoption-field">
+            Type
+            <select value={newFieldType} onChange={event => setNewFieldType(event.target.value)}>
+              <option value="dropdown">Dropdown</option>
+              <option value="shortText">Short text</option>
+              <option value="longText">Long text</option>
+            </select>
+          </label>
+          <button type="button" onClick={addField} disabled={fields.length >= 20}><Plus size={18} />Add Field</button>
+        </div>
+      </section>
+      <label className="adm-adoption-field">
+        Dropdown field options
+        <select value={selectedField} onChange={event => setSelectedField(event.target.value)}>
+          {fieldSelectorOptions.map(field => <option key={field.id} value={field.id} disabled={field.type && field.type !== 'dropdown'}>{field.label}</option>)}
+        </select>
+      </label>
+      {(!isStandardField && customField?.type !== 'dropdown') && <p className="adm-adoption-option-note">Only dropdown fields have options to manage.</p>}
+      {entries.length > 0 && <div className="adm-adoption-option-list">
+        {entries.map((item, index) => {
+          const referenced = usage?.[selectedField]?.[item.id] || 0;
+          const draftUsed = selectedDraftOptions[selectedField] === item.id;
+          return <div className="adm-adoption-option-row" key={item.id}>
+            <label className="adm-adoption-field">
+              Option label
+              <input value={item.label} maxLength={100} onChange={event => patchOption(item.id, { label: event.target.value })} />
+            </label>
+            {isStandardField && <label className="adm-adoption-field">
+              Meaning
+              <select value={item.meaning} disabled={item.standard || referenced > 0} onChange={event => patchOption(item.id, { meaning: event.target.value })}>
+                {meaningOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+              </select>
+            </label>}
+            <div className="adm-adoption-option-actions">
+              <button type="button" disabled={index === 0} onClick={() => moveOption(index, -1)} aria-label={`Move ${item.label} earlier`}><ArrowUp size={17} /></button>
+              <button type="button" disabled={index === entries.length - 1} onClick={() => moveOption(index, 1)} aria-label={`Move ${item.label} later`}><ArrowDown size={17} /></button>
+              <button
+                type="button"
+                aria-pressed={item.active}
+                disabled={item.active && draftUsed && persistedDraftOptions[selectedField] !== item.id}
+                onClick={() => patchOption(item.id, { active: !item.active })}
+              >{item.active ? 'Deactivate' : 'Activate'}</button>
+              <button type="button" disabled={item.standard || referenced > 0 || draftUsed} onClick={() => removeOption(item)} aria-label={`Delete ${item.label}`}><Trash2 size={17} /></button>
+            </div>
+            <span className="adm-adoption-option-meta">
+              {item.standard ? 'Standard option' : referenced ? `Used by ${referenced} profile${referenced === 1 ? '' : 's'}` : 'Custom option'}
+              {!item.active && ' · Inactive'}
+            </span>
+          </div>;
+        })}
+      </div>
+      }
+      {(isStandardField || customField?.type === 'dropdown') && <div className="adm-adoption-option-add">
+        <label className="adm-adoption-field">
+          New option
+          <input
+            value={newOptionLabel}
+            maxLength={100}
+            placeholder="Enter an option label"
+            onChange={event => setNewOptionLabel(event.target.value)}
+            onKeyDown={event => { if (event.key === 'Enter') event.preventDefault(); }}
+          />
+        </label>
+        {isStandardField && <label className="adm-adoption-field">
+          Meaning
+          <select value={newMeaning} onChange={event => setNewMeaning(event.target.value)}>
+            {meaningOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+          </select>
+        </label>}
+        <button type="button" onClick={addOption} disabled={entries.length >= 30}><Plus size={18} />Add Option</button>
+      </div>}
+      <footer className="adm-adoption-modal-foot">
+        <span>Standard fields keep all three compatibility meanings active.</span>
+        <div className="adm-adoption-actions">
+          <button type="button" onClick={close} disabled={busy}>Cancel</button>
+          <button type="button" className="adm-adoption-primary" onClick={save} disabled={!changed || busy}><Save size={18} />{busy ? 'Saving…' : 'Save Changes'}</button>
+        </div>
+      </footer>
+    </section>
+  </div>;
 }
 
 function Photograph({ label, url, file, onSelect, onRemove }) {
@@ -176,14 +495,16 @@ function useUnsaved(dirty, busy) {
   }, [dirty]);
 }
 
-function AnimalEditor({ initial, onClose, onSaved }) {
+function AnimalEditor({ initial, optionState, onOptionsSaved, onClose, onSaved }) {
   const [draft, setDraft] = useState(() => ({ ...emptyAnimal(), ...initial }));
   const [photos, setPhotos] = useState(() => (initial.images || []).map(url => ({ key: crypto.randomUUID(), url, file: null })));
   const [tab, setTab] = useState('profile');
+  const [manageOptions, setManageOptions] = useState(false);
   const [dirty, setDirty] = useState(!initial.id);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const lock = useRef(false);
+  const manageButton = useRef(null);
   useUnsaved(dirty, busy);
   function change(key, value) {
     setDraft(old => ({ ...old, [key]: value }));
@@ -200,6 +521,10 @@ function AnimalEditor({ initial, onClose, onSaved }) {
   }
   function close() {
     if (!dirty || window.confirm('Discard unsaved changes?')) onClose();
+  }
+  function closeOptions() {
+    setManageOptions(false);
+    requestAnimationFrame(() => manageButton.current?.focus());
   }
   async function submit(e) {
     e?.preventDefault();
@@ -314,7 +639,10 @@ function AnimalEditor({ initial, onClose, onSaved }) {
           />
         </>}
         {tab === 'care' && <>
-          <h3>Health and compatibility</h3>
+          <div className="adm-adoption-heading adm-adoption-care-heading">
+            <h3>Health and compatibility</h3>
+            <button type="button" ref={manageButton} onClick={() => setManageOptions(true)}><Settings2 size={17} />Manage Fields &amp; Options</button>
+          </div>
           <div className="adm-adoption-grid">
             {Object.keys(emptyAnimal().health).map(key => <Field
               key={key}
@@ -326,15 +654,21 @@ function AnimalEditor({ initial, onClose, onSaved }) {
             {Object.keys(emptyAnimal().compatibility).map(key => <Field
               key={key}
               label={`Compatible with ${key}`}
-              value={draft.compatibility?.[key]}
+              value={draft.compatibility?.[key] || 'not-assessed'}
               onChange={v => change('compatibility', { ...draft.compatibility, [key]: v })}
-              options={['Not assessed', 'Yes', 'No']}
+              options={(optionState.optionSets[key] || []).filter(option => option.active || option.id === draft.compatibility?.[key]).map(option => ({
+                value: option.id,
+                label: `${option.label}${option.active ? '' : ' (inactive)'}`,
+              }))}
             />)}
             <Field
               label="Special care"
-              value={draft.specialCare == null ? 'Not assessed' : draft.specialCare ? 'Yes' : 'No'}
-              options={['Not assessed', 'Yes', 'No']}
-              onChange={v => change('specialCare', v === 'Not assessed' ? null : v === 'Yes')}
+              value={draft.specialCare || 'not-assessed'}
+              options={(optionState.optionSets.specialCare || []).filter(option => option.active || option.id === draft.specialCare).map(option => ({
+                value: option.id,
+                label: `${option.label}${option.active ? '' : ' (inactive)'}`,
+              }))}
+              onChange={v => change('specialCare', v)}
             />
           </div>
           <Field
@@ -344,6 +678,29 @@ function AnimalEditor({ initial, onClose, onSaved }) {
             multiline
             maxLength={3000}
           />
+          {optionState.fieldDefinitions.map(field => {
+            const value = draft.customFields?.[field.id] || '';
+            if (!field.active && !value) return null;
+            const fieldLabel = `${field.label}${field.active ? '' : ' (inactive)'}`;
+            const fieldValueOptions = field.type === 'dropdown'
+              ? [
+                { value: '', label: 'Not provided' },
+                ...field.options.filter(option => option.active || option.id === value).map(option => ({
+                  value: option.id,
+                  label: `${option.label}${option.active ? '' : ' (inactive)'}`,
+                })),
+              ]
+              : undefined;
+            return <Field
+              key={field.id}
+              label={fieldLabel}
+              value={value}
+              options={fieldValueOptions}
+              multiline={field.type === 'longText'}
+              maxLength={field.type === 'shortText' ? 250 : 3000}
+              onChange={next => change('customFields', { ...draft.customFields, [field.id]: next })}
+            />;
+          })}
         </>}
         {tab === 'photos' && <>
           <div className="adm-adoption-heading">
@@ -390,6 +747,29 @@ function AnimalEditor({ initial, onClose, onSaved }) {
         </>}
       </fieldset>
       <SaveBar dirty={dirty} busy={busy} onDiscard={close} />
+      {manageOptions && <ManageOptions
+        optionSets={optionState.optionSets}
+        fieldDefinitions={optionState.fieldDefinitions}
+        revision={optionState.revision}
+        usage={optionState.usage}
+        fieldUsage={optionState.fieldUsage}
+        selectedDraftOptions={{
+          dogs: draft.compatibility?.dogs,
+          cats: draft.compatibility?.cats,
+          children: draft.compatibility?.children,
+          specialCare: draft.specialCare,
+        }}
+        persistedDraftOptions={{
+          dogs: initial.compatibility?.dogs,
+          cats: initial.compatibility?.cats,
+          children: initial.compatibility?.children,
+          specialCare: initial.specialCare,
+        }}
+        selectedDraftFields={draft.customFields || {}}
+        persistedDraftFields={initial.customFields || {}}
+        onSaved={onOptionsSaved}
+        onClose={closeOptions}
+      />}
     </form>
   );
 }
@@ -603,10 +983,25 @@ export default function Adoption() {
   const [page, setPage] = useState(1);
   const [data, setData] = useState(null);
   const [editor, setEditor] = useState(null);
+  const [optionState, setOptionState] = useState(null);
+  const [optionError, setOptionError] = useState('');
+  const [optionRetry, setOptionRetry] = useState(0);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [refresh, setRefresh] = useState(0);
   const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    getAdminAdoptionOptions(controller.signal).then(value => {
+      if (!controller.signal.aborted) {
+        setOptionState(value);
+        setOptionError('');
+      }
+    }).catch(err => {
+      if (!controller.signal.aborted) setOptionError(err.message);
+    });
+    return () => controller.abort();
+  }, [optionRetry]);
   useEffect(() => {
     const controller = new AbortController();
     setError('');
@@ -640,6 +1035,10 @@ export default function Adoption() {
     setTab(next);
   }
   async function edit(id) {
+    if (!optionState) {
+      setOptionError('Health and compatibility options are still loading. Try again shortly.');
+      return;
+    }
     setBusy(true);
     setError('');
     try {
@@ -677,11 +1076,15 @@ export default function Adoption() {
           {tab === 'animals' && !editor && <button
             className="adm-adoption-primary"
             type="button"
-            disabled={busy}
+            disabled={busy || !optionState}
             onClick={() => setEditor(emptyAnimal())}
           ><Plus size={20} />Add animal</button>}
         </div>
       </header>
+      {optionError && <p className="adm-adoption-error" role="alert">
+        {optionError}
+        <button type="button" onClick={() => setOptionRetry(value => value + 1)}>Retry options</button>
+      </p>}
       {!editor && <div className="adm-adoption-tabs">
         <button aria-pressed={tab === 'animals'} onClick={() => changeTab('animals')}>Animal Profiles</button>
         <button aria-pressed={tab === 'content'} onClick={() => changeTab('content')}>Page Content</button>
@@ -689,9 +1092,12 @@ export default function Adoption() {
       {tab === 'content'
         ? <PageEditor onDirty={setPageDirty} />
         : editor
-          ? <AnimalEditor
+          ? optionState
+            ? <AnimalEditor
             key={editor.id || 'new'}
             initial={editor}
+            optionState={optionState}
+            onOptionsSaved={setOptionState}
             onClose={() => setEditor(null)}
             onSaved={() => {
               setEditor(null);
@@ -699,6 +1105,7 @@ export default function Adoption() {
               setRefresh(n => n + 1);
             }}
           />
+            : <div className="adm-adoption-panel" role="status">Loading Health &amp; Care options…</div>
           : <>
             {error && <p className="adm-adoption-error" role="alert">
               {error}
