@@ -17,7 +17,7 @@ export const defaults = {
     description: 'Kind Pet Soul is a community-driven initiative in {location}, dedicated to animal welfare, human welfare and helping lives in need through rescue and care.',
     description2: 'We believe compassion has no boundaries. From helping animals in need to supporting people affected by accidents and difficult circumstances, we aim to make a meaningful difference through care and community participation.',
     button: 'Discover Our Story', badge: 'Serving', image: '/images/home/about.jpg',
-    imageAlt: 'Community and animal care', inset: '/images/home/about-2.jpg', insetAlt: 'Animal care',
+    imageAlt: 'A volunteer giving water to birds', inset: '/images/home/about-2.jpg', insetAlt: 'A volunteer holding two rabbits',
   },
   work: {
     eyebrow: 'Our Work', heading: 'Compassion in action.', description: 'Animal and human welfare, united by compassion.',
@@ -26,13 +26,13 @@ export const defaults = {
       { title: 'Animal Rescue & Care', text: 'Helping animals in need through rescue, care and rehabilitation.', image: '/images/home/animal-rescue.jpg' },
       { title: 'Animal Feeding', text: 'Supporting street animals with food and compassionate care.', image: '/images/home/animal-feeding.jpg' },
       { title: 'Human Welfare', text: 'Supporting individuals and families with food and essential assistance.', image: '/images/home/human-welfare.jpg' },
-      { title: 'Human Rescue', text: 'Supporting people in need of rescue, including those affected by accidents, and helping connect them with appropriate assistance.', image: '' },
+      { title: 'Human Rescue', text: 'Supporting people in need of rescue, including those affected by accidents, and helping connect them with appropriate assistance.', image: '/images/donation-human-support.jpg' },
     ],
   },
   featured: {
     animals: { eyebrow: 'Explore adoption', heading: 'A forever home awaits.', button: 'View All Adoptions', automatic: true, ids: [] },
     activities: { eyebrow: 'Explore our work', heading: 'Community care in action.', exampleHeading: 'Examples of community care.', button: 'All Activities', automatic: true, ids: [] },
-    gallery: { eyebrow: 'Gallery', heading: 'Community care in pictures.', button: 'View Gallery', automatic: true, ids: [] },
+    gallery: { eyebrow: 'Gallery', heading: 'Community care in pictures.', button: 'View Gallery', automatic: false, ids: ['photo-10', 'photo-8', 'photo-17', 'photo-4', 'photo-15'] },
   },
   involvement: {
     eyebrow: 'Get Involved', heading: 'There is more than one way to help.',
