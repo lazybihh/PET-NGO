@@ -783,6 +783,7 @@
   padding: 18px 26px;
   overflow-y: auto;
   flex: 1 1 auto;
+  min-height: 0;
   scrollbar-width: thin;
   scrollbar-color: #cfd4cb transparent;
 }
@@ -792,6 +793,8 @@
   border-top: 1px solid #efece2;
   background: #faf8f2;
   flex: 0 0 auto;
+  max-height: 62%;
+  overflow-y: auto;
 }
 
 .don-modal-summary > div:first-child {
@@ -1003,6 +1006,10 @@
   font-size: 13.5px;
   line-height: 1.5;
   margin: 12px 0 0;
+}
+
+.don-modal-footer > .don-modal-error {
+  margin: 0 0 12px;
 }
 
 .don-processing {
