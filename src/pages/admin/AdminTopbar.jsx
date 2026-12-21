@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { PanelLeft, ArrowUpRight, UserRound, ChevronDown } from 'lucide-react';
+import { PanelLeft, ArrowUpRight, UserRound, ChevronDown, Bell } from 'lucide-react';
+import { useDashboardData } from './DashboardData';
 import './AdminTopbar.css';
 
 export default function AdminTopbar({
@@ -15,6 +16,7 @@ export default function AdminTopbar({
   signingOut
 }) {
   const [open, setOpen] = useState(false);
+  const { dashboardTotal } = useDashboardData();
   const menuRef = useRef(null);
   const profileRef = useRef(null);
   useEffect(() => {
@@ -67,6 +69,7 @@ export default function AdminTopbar({
         </nav>
       </div>
       <div className="adm-top-right">
+        <Link to="/admin#needs-attention" className="adm-top-notifications" aria-label={dashboardTotal ? `${dashboardTotal} items need attention` : 'Notifications'} title="Notifications"><Bell size={21} />{dashboardTotal > 0 && <i aria-hidden="true" />}</Link>
         <Link to="/" className="adm-top-website" title="View website">
           <span>View website</span>
           <ArrowUpRight size={17} aria-hidden="true" />
