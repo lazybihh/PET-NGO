@@ -3,6 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { matchPath, Navigate, Outlet, useLocation, useOutletContext } from 'react-router-dom';
 import AdminSidebar from './AdminSidebar';
 import AdminTopbar from './AdminTopbar';
+import { DashboardDataProvider } from './DashboardData';
 import { getAdminSession, logout } from '../../services/authService';
 import './AdminLayout.css';
 
@@ -84,13 +85,13 @@ export default function AdminLayout({ groups }) {
     );
   }
 
-  return <AdminWorkspace
+  return <DashboardDataProvider key={admin.id} adminId={admin.id}><AdminWorkspace
     groups={groups}
     admin={admin}
     onLogout={signOut}
     signingOut={signingOut}
     authError={error}
-  />;
+  /></DashboardDataProvider>;
 }
 
 function AdminWorkspace({ groups, admin, onLogout, signingOut, authError }) {
