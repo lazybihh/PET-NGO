@@ -1,0 +1,70 @@
+.floating-contact {
+  position: fixed;
+  right: max(20px, env(safe-area-inset-right));
+  bottom: max(20px, env(safe-area-inset-bottom));
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.floating-contact-button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  color: #fff;
+  box-shadow: 0 3px 10px #15211735;
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+.floating-contact-emergency { background: #a64b4b; }
+.floating-contact-whatsapp { background: #168944; }
+.floating-contact-button svg { width: 25px; height: 25px; }
+.floating-contact-button:hover, .floating-contact-button:focus-visible {
+  color: #fff;
+  transform: translateY(-2px);
+  box-shadow: 0 5px 14px #15211745;
+}
+.floating-contact-button:focus-visible { outline: 3px solid #b88a29; outline-offset: 3px; }
+.floating-contact-tooltip {
+  position: absolute;
+  right: calc(100% + 10px);
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 7px 10px;
+  border-radius: 6px;
+  background: #173a2c;
+  color: #fff;
+  font-size: 13px;
+  white-space: nowrap;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms ease;
+}
+.floating-contact-button:hover .floating-contact-tooltip,
+.floating-contact-button:focus-visible .floating-contact-tooltip {
+  visibility: visible;
+  opacity: 1;
+}
+body:has(dialog[open], [aria-modal="true"], .razorpay-container) .floating-contact {
+  display: none;
+}
+@media (max-width: 767px) {
+  .floating-contact {
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(14px, env(safe-area-inset-bottom));
+    gap: 9px;
+  }
+  .floating-contact-button { width: 46px; height: 46px; }
+  .floating-contact-button svg { width: 23px; height: 23px; }
+}
+@media (max-width: 900px) {
+  body:has(.and-sticky--show) .floating-contact {
+    bottom: calc(90px + env(safe-area-inset-bottom));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .floating-contact-button, .floating-contact-tooltip { transition: none; }
+}
