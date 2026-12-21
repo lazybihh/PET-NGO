@@ -1,5 +1,5 @@
 import {
-  useSettings, contactDetails, orderedSocialLinks, socialPlatformIcon, socialPlatformName,
+  useSettings, contactDetails, emergencyPhoneLink, orderedSocialLinks, socialPlatformIcon, socialPlatformName,
 } from '../services/settingsService';
 
 import { createElement, useEffect, useRef, useState } from "react";
@@ -50,6 +50,9 @@ export default function Navbar() {
   const contact = contactDetails(settings.contact);
   const { branding, navbar, socialLinks } = settings;
   const socialItems = orderedSocialLinks(socialLinks);
+  const emergencyContact = settings.emergencyContact;
+  const emergencyHref = emergencyContact?.enabled ? emergencyPhoneLink(emergencyContact.phone) : '';
+  const emergencyLabel = emergencyContact?.buttonLabel || 'Emergency Call';
   const [open, setOpen] = useState("");
   const [mobile, setMobile] = useState(false);
   const [compact, setCompact] = useState(false);
@@ -223,6 +226,16 @@ export default function Navbar() {
                 })}
               </div>
             )}
+
+            {emergencyHref && <a
+              className="nav-emergency-call"
+              href={emergencyHref}
+              aria-label={`${emergencyLabel}. ${emergencyContact.supportingText}`}
+              title={emergencyContact.supportingText}
+            >
+              <Phone size={16} aria-hidden="true" />
+              <span>{emergencyLabel}</span>
+            </a>}
           </div>
         </div>
       </div>
@@ -470,6 +483,14 @@ export default function Navbar() {
               <span className="nav-mobile-contact-label">
                 GET IN TOUCH
               </span>
+
+              {emergencyHref && <div className="nav-mobile-emergency">
+                <a href={emergencyHref}>
+                  <Phone size={17} />
+                  {emergencyLabel}
+                </a>
+                <span>{emergencyContact.supportingText}</span>
+              </div>}
 
               <a href={contact.phoneLink}>
                 <Phone size={17} />
