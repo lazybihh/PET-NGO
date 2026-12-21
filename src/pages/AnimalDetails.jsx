@@ -94,7 +94,7 @@ function MainPhoto({ src, alt }) {
 }
 
 const HEALTH = [['Vaccination', 'vaccination'], ['Sterilisation', 'sterilisation'], ['Deworming', 'deworming'], ['Medical needs', 'medicalNeeds']];
-const HOME = [['Other dogs', 'dogs'], ['Cats', 'cats'], ['Children', 'children'], ['Care requirements', 'care']];
+const HOME = [['Other dogs', 'dogs'], ['Cats', 'cats'], ['Children', 'children'], ['Special care', 'specialCare'], ['Care requirements', 'care']];
 
 const GUIDE = [
   [House, 'A safe and suitable home'],
@@ -106,9 +106,9 @@ const GUIDE = [
 /* Known facts get their own row; unknown ones collapse into a single line. */
 function FactList({ title, id, rows, unknownLabel }) {
   /* The API may send placeholder text ("Not assessed") instead of an empty value. */
-  const isUnknown = v => !v || /^(unknown|not (sure|confirmed|assessed|known)|n\/a|-+)\.?$/i.test(String(v).trim());
-  const known = rows.filter(r => !isUnknown(r.value));
-  const unknown = rows.filter(r => isUnknown(r.value));
+  const isUnknown = row => row.unknown ?? (!row.value || /^(unknown|not (sure|confirmed|assessed|known)|n\/a|-+)\.?$/i.test(String(row.value).trim()));
+  const known = rows.filter(row => !isUnknown(row));
+  const unknown = rows.filter(isUnknown);
   return (
     <section aria-labelledby={id}>
       <h3 id={id}>{title}</h3>
@@ -130,8 +130,17 @@ function Care({ animal }) {
   const [failed, setFailed] = useState([]);
   const photos = (animal.images || []).slice(2, 5).filter(src => !failed.includes(src));
   const fail = src => setFailed(old => [...old, src]);
-  const health = HEALTH.map(([label, key]) => ({ label, value: animal.health?.[key] }));
-  const home = HOME.map(([label, key]) => ({ label, value: key === 'care' ? animal.careRequirements : animal.compatibility?.[key] }));
+  const health = HEALTH.map(([label, key]) => ({ label, value: animal.health?.[key] }))
+    .concat((animal.customFields || []).map(field => ({ label: field.label, value: field.value })));
+  const home = HOME.map(([label, key]) => {
+    if (key === 'care') return { label, value: animal.careRequirements };
+    if (key === 'specialCare') return { label, value: animal.specialCareLabel, unknown: animal.specialCareMeaning === 'unknown' };
+    return {
+      label,
+      value: animal.compatibilityLabels?.[key] || animal.compatibility?.[key],
+      unknown: animal.compatibilityMeanings?.[key] === 'unknown',
+    };
+  });
   return (
     <section className={`and-care${photos.length ? '' : ' and-care--solo'}`}>
       <div className="and-container">
