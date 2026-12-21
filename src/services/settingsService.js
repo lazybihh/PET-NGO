@@ -8,6 +8,8 @@ import { api, imageUrl } from './api';
 const defaults = {
   branding: { name: 'Kind Pet Soul', logo: '/images/branding/logo.webp', logoAlt: 'Kind Pet Soul emblem', tagline: 'Every Life Deserves Love' },
   contact: { phone: '+91 72062 02992', email: 'samsuhag143@gmail.com', city: 'Rohtak', state: 'Haryana', country: 'India', postalCode: '124001' },
+  emergencyContact: { phone: '+917206202992', buttonLabel: 'Emergency Call', supportingText: 'Call our team for urgent animal or community assistance.', enabled: false, floatingEnabled: true },
+  whatsappContact: { phone: '+917206202992', enabled: true, message: '' },
   socialLinks: [{ platform: 'facebook', label: 'Facebook', url: 'https://www.facebook.com/kindpetsoul/', order: 0 }],
   navbar: { missionLabel: 'ONE MISSION. EVERY LIFE.', missionLineOne: 'Compassion for animals.', missionLineTwo: 'Dignity for people.' },
   footer: { description: 'Compassion for animals. Dignity for people. A commitment to kindness in Rohtak and our community.', cta: { eyebrow: 'COMPASSION IN ACTION', heading: 'Kindness begins with you.', description: 'Help create a kinder world for animals and people in need.', buttonText: 'Support Our Mission' } },
@@ -47,13 +49,39 @@ export function socialPlatformName(link) {
     : socialPlatformMap.get(link.platform)?.label || link.label;
 }
 
-export const getSettings = signal => api('/settings', { signal, cache: 'no-cache' });
-export const getAdminSettings = signal => api('/admin/settings', { signal, cache: 'no-store' });
-export function updateSettings(content, files = {}) {
+// Older settings responses may predate the floating contact fields.
+export function withQuickContactDefaults(data) {
+  const emergency = data.emergencyContact || {};
+  const contactPhone = emergencyPhoneLink(data.contact?.phone).replace(/^tel:/, '');
+  const whatsappPhone = whatsappChatLink(contactPhone) ? contactPhone : '';
+  return {
+    ...data,
+    emergencyContact: {
+      ...defaults.emergencyContact,
+      ...emergency,
+      phone: emergency.floatingEnabled === undefined
+        ? emergency.phone || contactPhone
+        : emergency.phone ?? '',
+    },
+    whatsappContact: {
+      ...defaults.whatsappContact,
+      phone: whatsappPhone,
+      ...data.whatsappContact,
+    },
+  };
+}
+
+export const getSettings = signal => api('/settings', { signal, cache: 'no-cache' }).then(withQuickContactDefaults);
+export const getAdminSettings = signal => api('/admin/settings', { signal, cache: 'no-store' }).then(withQuickContactDefaults);
+export async function updateSettings(content, files = {}) {
   const form = new FormData();
   form.append('content', JSON.stringify(content));
   Object.entries(files).forEach(([slot, file]) => form.append(slot, file));
-  return api('/admin/settings', { method: 'PUT', body: form });
+  const saved = await api('/admin/settings', { method: 'PUT', body: form });
+  if (saved.emergencyContact?.floatingEnabled === undefined || !saved.whatsappContact) {
+    throw new Error('The server needs to be restarted to save quick contact settings.');
+  }
+  return withQuickContactDefaults(saved);
 }
 
 const SettingsContext = createContext(null);
@@ -116,6 +144,21 @@ export function contactDetails(contact) {
     phoneLink: `tel:${contact.phone.replace(/[^+\d]/g, '')}`,
     emailLink: `mailto:${contact.email}`,
   };
+}
+
+export function emergencyPhoneLink(value) {
+  if (typeof value !== 'string') return '';
+  const phone = value.trim();
+  const normalized = phone.replace(/[ ()-]/g, '');
+  return /^\+?[0-9][0-9 ()-]*$/.test(phone) && /^\+?\d{7,15}$/.test(normalized)
+    ? `tel:${normalized}`
+    : '';
+}
+
+export function whatsappChatLink(value, message = '') {
+  const phone = emergencyPhoneLink(value).replace(/^tel:\+?/, '');
+  if (!/^[1-9]\d{6,14}$/.test(phone)) return '';
+  return 'https://wa.me/' + phone + (message.trim() ? '?text=' + encodeURIComponent(message.trim()) : '');
 }
 
 // Client-side metadata, with cleanup on navigation. Social crawlers may need SSR later.
