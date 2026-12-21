@@ -1,3 +1,4 @@
+import MobileParagraph from '../components/MobileParagraph';
 import { useState, useRef, useEffect } from 'react';
 import { Link, useParams, useLocation } from 'react-router-dom';
 import { PawPrint, ArrowLeft, ArrowUpRight, House, Heart, Stethoscope, Users } from 'lucide-react';
@@ -53,9 +54,9 @@ function Intro({ animal, back, onApply, ctaRef }) {
               : <span className={`and-status${animal.status === 'pending' ? ' and-status--pending' : ''}`}>
                 {animal.status === 'pending' ? 'Adoption pending' : 'Available for adoption'}
               </span>}
-            {lede && <p className="and-lede">{lede}</p>}
+            {lede && <MobileParagraph className="and-lede">{lede}</MobileParagraph>}
             <p className="and-breed"><span>Breed</span>{animal.breed || 'Not confirmed'}</p>
-            {animal.description && <p className="and-description">{animal.description}</p>}
+            {animal.description && <MobileParagraph className="and-description">{animal.description}</MobileParagraph>}
             <div className="and-cta">
               {available
                 ? <button type="button" ref={ctaRef} className="and-cta-btn" onClick={e => onApply(e.currentTarget)}>
@@ -63,7 +64,7 @@ function Intro({ animal, back, onApply, ctaRef }) {
                   <span className="and-cta-arrow"><ArrowUpRight size={18} aria-hidden="true" /></span>
                 </button>
                 : <>
-                  <p>New applications for {animal.name} are currently paused.</p>
+                  <MobileParagraph>New applications for {animal.name} are currently paused.</MobileParagraph>
                   <Link className="and-button" to="/adoption">Browse other animals <ArrowUpRight size={20} /></Link>
                 </>}
             </div>

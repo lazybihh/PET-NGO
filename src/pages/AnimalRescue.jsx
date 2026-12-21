@@ -1,3 +1,4 @@
+import MobileParagraph from '../components/MobileParagraph';
 import PageLoading from '../components/PageLoading';
 import { getAnimalRescue } from '../services/animalRescueService';
 import { imageUrl } from '../services/api';
@@ -205,7 +206,7 @@ export default function AnimalRescue() {
       icon: Package,
       title: data.involvement.cards[1].title,
       text: data.involvement.cards[1].text,
-      link: '/donate-supplies',
+      link: '/donate-supplies?category=animal',
       action: data.involvement.cards[1].action
     },
     {
@@ -264,9 +265,9 @@ export default function AnimalRescue() {
                 </span>
               </h1>
               <div className="rescue-gold-rule" aria-hidden="true" />
-              <p>
+              <MobileParagraph>
                 {data.introduction.description}
-              </p>
+              </MobileParagraph>
               <Link className="rescue-primary" to="/report-animal">
                 {data.introduction.buttonText}
                 <ArrowUpRight size={20} aria-hidden="true" />
@@ -288,9 +289,9 @@ export default function AnimalRescue() {
               <h2>
                 {data.emergency.heading}
               </h2>
-              <p>
+              <MobileParagraph>
                 {data.emergency.description}
-              </p>
+              </MobileParagraph>
             </div>
             <a href={contact.phoneLink}>
               <span>
@@ -312,9 +313,9 @@ export default function AnimalRescue() {
               {data.approach.heading}
             </h2>
           </div>
-          <p>
+          <MobileParagraph>
             {data.approach.description}
-          </p>
+          </MobileParagraph>
         </div>
         <div className="rescue-programmes">
           {programmes.map((item, i) => <article key={i}>
@@ -329,9 +330,9 @@ export default function AnimalRescue() {
               <h3>
                 {item.title}
               </h3>
-              <p>
+              <MobileParagraph>
                 {item.text}
-              </p>
+              </MobileParagraph>
               <span className="rescue-programme-rule" aria-hidden="true" />
             </div>
           </article>)}
@@ -349,9 +350,9 @@ export default function AnimalRescue() {
                 {data.journey.heading}
               </h2>
             </div>
-            <p className="rescue-journey-intro">
+            <MobileParagraph className="rescue-journey-intro">
               {data.journey.description}
-            </p>
+            </MobileParagraph>
           </div>
           <ol className="rescue-steps">
             {steps.map((step, i) => <li key={i}>
@@ -364,9 +365,9 @@ export default function AnimalRescue() {
               <h3>
                 {step.title}
               </h3>
-              <p>
+              <MobileParagraph>
                 {step.text}
-              </p>
+              </MobileParagraph>
             </li>)}
           </ol>
         </div>
@@ -395,9 +396,9 @@ export default function AnimalRescue() {
               {data.awareness.highlightedText}
             </span>
           </h2>
-          <p>
+          <MobileParagraph>
             {data.awareness.description}
-          </p>
+          </MobileParagraph>
           <ul>
             {data.awareness.observations.map((text, i) => <li key={text}>
               <span className="rescue-awareness-number" aria-hidden="true">0{i + 1}</span>
@@ -409,9 +410,9 @@ export default function AnimalRescue() {
           </ul>
           <div className="rescue-safety">
             <ShieldCheck size={25} aria-hidden="true" />
-            <p>
+            <MobileParagraph>
               {data.awareness.safetyText}
-            </p>
+            </MobileParagraph>
           </div>
           <Link className="rescue-primary rescue-awareness-action" to="/report-animal">
             {data.awareness.buttonText}
@@ -431,9 +432,9 @@ export default function AnimalRescue() {
                 {data.involvement.heading}
               </h2>
             </div>
-            <p>
+            <MobileParagraph>
               {data.involvement.description}
-            </p>
+            </MobileParagraph>
           </div>
           <div className="rescue-ways">
             {ways.map((way, i) => <article className="rescue-way" key={i}>
@@ -443,9 +444,9 @@ export default function AnimalRescue() {
               <h3>
                 {way.title}
               </h3>
-              <p>
+              <MobileParagraph>
                 {way.text}
-              </p>
+              </MobileParagraph>
               <Link className="rescue-way-action" to={way.link}>
                 {way.action}
                 <span className="rescue-way-arrow">
@@ -485,9 +486,9 @@ export default function AnimalRescue() {
                   {story.title}
                 </Link>
               </h3>
-              <p>
+              <MobileParagraph>
                 {story.summary}
-              </p>
+              </MobileParagraph>
               <Link className="rescue-text-link rescue-story-action" to={`/stories/${story.slug}`}>
                 {data.related.cardButtonText}
                 <ArrowUpRight size={18} aria-hidden="true" />
@@ -512,9 +513,9 @@ export default function AnimalRescue() {
                 {question}
                 <ChevronDown size={21} aria-hidden="true" />
               </summary>
-              <p>
+              <MobileParagraph>
                 {answer}
-              </p>
+              </MobileParagraph>
             </details>)}
           </div>
         </div>

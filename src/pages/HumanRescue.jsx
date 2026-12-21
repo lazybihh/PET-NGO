@@ -1,3 +1,4 @@
+import MobileParagraph from '../components/MobileParagraph';
 import PageLoading from '../components/PageLoading';
 import { getHumanRescue } from '../services/humanRescueService';
 import { imageUrl } from '../services/api';
@@ -214,7 +215,7 @@ export default function HumanRescue() {
       icon: Package,
       title: data.involvement.cards[1].title,
       text: data.involvement.cards[1].text,
-      link: '/donate-supplies',
+      link: '/donate-supplies?category=human',
       action: data.involvement.cards[1].action
     },
     {
@@ -273,9 +274,9 @@ export default function HumanRescue() {
                 </span>
               </h1>
               <div className="human-rescue-gold-rule" aria-hidden="true" />
-              <p>
+              <MobileParagraph>
                 {data.introduction.description}
-              </p>
+              </MobileParagraph>
               <Link className="human-rescue-primary" to="/report-human">
                 {data.introduction.buttonText}
                 <ArrowUpRight size={20} aria-hidden="true" />
@@ -322,9 +323,9 @@ export default function HumanRescue() {
               {data.approach.heading}
             </h2>
           </div>
-          <p>
+          <MobileParagraph>
             {data.approach.description}
-          </p>
+          </MobileParagraph>
         </div>
         <div className="human-rescue-programmes">
           {programmes.map((item, i) => <article key={i}>
@@ -339,9 +340,9 @@ export default function HumanRescue() {
               <h3>
                 {item.title}
               </h3>
-              <p>
+              <MobileParagraph>
                 {item.text}
-              </p>
+              </MobileParagraph>
               <span className="human-rescue-programme-rule" aria-hidden="true" />
             </div>
           </article>)}
@@ -359,9 +360,9 @@ export default function HumanRescue() {
                 {data.journey.heading}
               </h2>
             </div>
-            <p className="human-rescue-journey-intro">
+            <MobileParagraph className="human-rescue-journey-intro">
               {data.journey.description}
-            </p>
+            </MobileParagraph>
           </div>
           <ol className="human-rescue-steps">
             {steps.map((step, i) => <li key={i}>
@@ -374,9 +375,9 @@ export default function HumanRescue() {
               <h3>
                 {step.title}
               </h3>
-              <p>
+              <MobileParagraph>
                 {step.text}
-              </p>
+              </MobileParagraph>
             </li>)}
           </ol>
         </div>
@@ -405,9 +406,9 @@ export default function HumanRescue() {
               {data.awareness.highlightedText}
             </span>
           </h2>
-          <p>
+          <MobileParagraph>
             {data.awareness.description}
-          </p>
+          </MobileParagraph>
           <ul>
             {data.awareness.observations.map((text, i) => <li key={text}>
               <span className="human-rescue-awareness-number" aria-hidden="true">0{i + 1}</span>
@@ -419,9 +420,9 @@ export default function HumanRescue() {
           </ul>
           <div className="human-rescue-safety">
             <ShieldCheck size={25} aria-hidden="true" />
-            <p>
+            <MobileParagraph>
               {data.awareness.safetyText}
-            </p>
+            </MobileParagraph>
           </div>
           <Link className="human-rescue-primary human-rescue-awareness-action" to="/report-human">
             {data.awareness.buttonText}
@@ -441,9 +442,9 @@ export default function HumanRescue() {
                 {data.involvement.heading}
               </h2>
             </div>
-            <p>
+            <MobileParagraph>
               {data.involvement.description}
-            </p>
+            </MobileParagraph>
           </div>
           <div className="human-rescue-ways">
             {ways.map((way, i) => <article className="human-rescue-way" key={i}>
@@ -453,9 +454,9 @@ export default function HumanRescue() {
               <h3>
                 {way.title}
               </h3>
-              <p>
+              <MobileParagraph>
                 {way.text}
-              </p>
+              </MobileParagraph>
               <Link className="human-rescue-way-action" to={way.link}>
                 {way.action}
                 <span className="human-rescue-way-arrow">
@@ -495,9 +496,9 @@ export default function HumanRescue() {
                   {story.title}
                 </Link>
               </h3>
-              <p>
+              <MobileParagraph>
                 {story.summary}
-              </p>
+              </MobileParagraph>
               <Link className="human-rescue-text-link human-rescue-story-action" to={`/activities/${story.slug}`}>
                 {data.related.cardButtonText}
                 <ArrowUpRight size={18} aria-hidden="true" />
@@ -522,9 +523,9 @@ export default function HumanRescue() {
                 {question}
                 <ChevronDown size={21} aria-hidden="true" />
               </summary>
-              <p>
+              <MobileParagraph>
                 {answer}
-              </p>
+              </MobileParagraph>
             </details>)}
           </div>
         </div>

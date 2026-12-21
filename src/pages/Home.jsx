@@ -1,3 +1,4 @@
+import MobileParagraph from '../components/MobileParagraph';
 import PageLoading from '../components/PageLoading';
 import { useMedia } from '../services/mediaService';
 import { useSettings, contactDetails, usePageMetadata } from '../services/settingsService';
@@ -348,7 +349,7 @@ function HomeContent({ data }) {
 
                 <div>
                   <h3>{title}</h3>
-                  <p>{text}</p>
+                  <MobileParagraph>{text}</MobileParagraph>
                 </div>
 
                 <ArrowUpRight
@@ -395,13 +396,13 @@ function HomeContent({ data }) {
               {introduction.heading} <em>{introduction.highlight}</em>
             </h2>
 
-            <p>
+            <MobileParagraph>
               {introduction.description.replaceAll('{location}', contact.location)}
-            </p>
+            </MobileParagraph>
 
-            <p>
+            <MobileParagraph>
               {introduction.description2}
-            </p>
+            </MobileParagraph>
 
             {link('/about', introduction.button)}
           </div>
@@ -420,9 +421,9 @@ function HomeContent({ data }) {
 
             <h2>{data.work.heading}</h2>
 
-            <p>
+            <MobileParagraph>
               {data.work.description}
-            </p>
+            </MobileParagraph>
           </header>
 
           <div className="home-work-grid">
@@ -435,9 +436,10 @@ function HomeContent({ data }) {
                 to,
                 icon: Icon,
               }) => (
-                <article
+                <Link
                   className="home-work-card"
                   key={to}
+                  to={to}
                 >
                   {image(file || fallbackImage, title)}
 
@@ -448,16 +450,13 @@ function HomeContent({ data }) {
                       <h3>{title}</h3>
                       <p>{text}</p>
 
-                      <Link
-                        className="home-text-link"
-                        to={to}
-                      >
+                      <span className="home-text-link">
                         {data.work.button}
                         <ArrowUpRight size={16} />
-                      </Link>
+                      </span>
                     </div>
                   </div>
-                </article>
+                </Link>
               )
             )}
           </div>
@@ -537,9 +536,10 @@ function HomeContent({ data }) {
           {adoptionList.some(animal => animal.sample) && <p className="home-adoption-disclosure">{adoptionList.every(animal => animal.sample) ? 'Example adoption profiles; not currently available animals.' : 'Example profiles are not available for adoption.'}</p>}
           <div className="home-adoption-grid">
             {adoptionList.map((p) => (
-              <article
+              <Link
                 className="home-adoption-card"
                 key={p.id}
+                to={p.to}
               >
                 {image(p.file, p.name)}
 
@@ -555,15 +555,12 @@ function HomeContent({ data }) {
 
                   <p className="home-adoption-summary">{p.trait}</p>
 
-                  <Link
-                    className="home-text-link"
-                    to={p.to}
-                  >
+                  <span className="home-text-link">
                     Meet {p.name}
                     <ArrowUpRight size={20} />
-                  </Link>
+                  </span>
                 </div>
-              </article>
+              </Link>
             ))}
           </div>
 
@@ -592,9 +589,10 @@ function HomeContent({ data }) {
 
           <div className="home-activity-grid">
             {activityList.map((a) => (
-              <article
+              <Link
                 className="home-activity-card"
                 key={a.id}
+                to={`/activities/${a.slug}`}
               >
                 {image(a.file, a.category)}
 
@@ -605,15 +603,12 @@ function HomeContent({ data }) {
 
                   <h3>{a.title}</h3>{a.sample && activityList.some(item => !item.sample) && <p>Example activity</p>}
 
-                  <Link
-                    className="home-text-link"
-                    to={`/activities/${a.slug}`}
-                  >
+                  <span className="home-text-link">
                     Explore activity
                     <ArrowUpRight size={16} />
-                  </Link>
+                  </span>
                 </div>
-              </article>
+              </Link>
             ))}
           </div>
 
@@ -642,9 +637,9 @@ function HomeContent({ data }) {
 
           <div className="home-gallery-grid">
             {galleryList.map((g) => (
-              <React.Fragment key={g.id}>
+              <Link key={g.id} to="/gallery" className="home-gallery-link" aria-label={`View gallery: ${g.label}`}>
                 {image(g.file, g.label)}
-              </React.Fragment>
+              </Link>
             ))}
           </div>
 
@@ -677,7 +672,7 @@ function HomeContent({ data }) {
 
                   <div>
                     <h3>{title}</h3>
-                    <p>{text}</p>
+                    <MobileParagraph>{text}</MobileParagraph>
                   </div>
 
                   <ArrowUpRight size={19} />

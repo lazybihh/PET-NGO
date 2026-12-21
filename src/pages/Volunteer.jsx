@@ -1,3 +1,4 @@
+import MobileParagraph from '../components/MobileParagraph';
 import PageLoading from '../components/PageLoading';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -146,7 +147,7 @@ function VolunteerForm({ form, fill }) {
   return <form className="vol-form" noValidate onSubmit={submit}>
     <span className="vol-eyebrow">{fill(form.label)}</span>
     <h2>{fill(form.heading)}</h2>
-    <p>{fill(form.description)}</p>
+    <MobileParagraph>{fill(form.description)}</MobileParagraph>
     <fieldset className="vol-choice">
       <legend>{fill(form.interestsLabel)}</legend>
       <details className="vol-dropdown" id="vol-choices" onKeyDown={event => {
@@ -272,7 +273,7 @@ export default function Volunteer() {
         <div>
           <span className="vol-eyebrow">{fill(intro.label)}</span>
           <h2>{fill(intro.heading)}</h2>
-          {intro.paragraphs.map((paragraph, index) => <p key={index}>{fill(paragraph)}</p>)}
+          {intro.paragraphs.map((paragraph, index) => <MobileParagraph key={index}>{fill(paragraph)}</MobileParagraph>)}
           <a className="vol-button" href="#vol-form">{fill(intro.buttonText)} <ArrowUpRight size={18} /></a>
         </div>
         <div className="vol-photo">
@@ -289,7 +290,7 @@ export default function Volunteer() {
           {content.additional.sidebar.map((block, index) => <div key={block.id}>
             {index > 0 && <hr />}
             <h3>{fill(block.heading)}</h3>
-            {block.text && <p>{fill(block.text)}</p>}
+            {block.text && <MobileParagraph>{fill(block.text)}</MobileParagraph>}
             {block.steps.length > 0 && <ol>{block.steps.map((step, i) => <li key={i}>{fill(step)}</li>)}</ol>}
           </div>)}
         </aside>
@@ -302,7 +303,7 @@ export default function Volunteer() {
         <div className="public-faq-grid">
           {testimonials.items.map(item => <details key={item.id}>
             <summary>{fill(item.question)}<ChevronDown size={21} aria-hidden="true" /></summary>
-            <p>{fill(item.answer)}</p>
+            <MobileParagraph>{fill(item.answer)}</MobileParagraph>
           </details>)}
         </div>
       </div>

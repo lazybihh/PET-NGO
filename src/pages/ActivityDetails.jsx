@@ -1,3 +1,4 @@
+import MobileParagraph from '../components/MobileParagraph';
 import PageLoading from '../components/PageLoading';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
@@ -179,7 +180,7 @@ function Overview({ item }) {
         {formatMediaDate(item.publishedAt) && <><dt>Published</dt><dd>{formatMediaDate(item.publishedAt)}</dd></>}
       </dl>
       <h3><HeartHandshake size={23} aria-hidden="true" /> How you can help</h3>
-      {item.involvement && <p>{item.involvement}</p>}
+      {item.involvement && <MobileParagraph>{item.involvement}</MobileParagraph>}
       <Link className="atd-button" to="/volunteer">Volunteer with us <ArrowUpRight size={19} /></Link>
       <Link className="atd-outline" to="/donate">Support our work <ArrowUpRight size={19} /></Link>
       <button type="button" className="atd-share" onClick={share}><Share2 size={18} /> Share activity</button>
@@ -226,7 +227,7 @@ function ActivityArticle({ item, visibleActivities }) {
               <section key={index} className="atd-block">
                 <span className="atd-number" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
                 <h2>{block.heading}</h2>
-                {block.paragraphs.map((text, paragraphIndex) => <p key={paragraphIndex}>{text}</p>)}
+                {block.paragraphs.map((text, paragraphIndex) => <MobileParagraph key={paragraphIndex}>{text}</MobileParagraph>)}
               </section>
             ))}
             {photos.length > 1 && (

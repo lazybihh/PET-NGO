@@ -1,3 +1,4 @@
+import MobileParagraph from '../components/MobileParagraph';
 import PageLoading from '../components/PageLoading';
 import { useSettings, fillSettingsTokens } from '../services/settingsService';
 import { useCallback, useEffect, useState } from 'react';
@@ -49,7 +50,7 @@ export default function Transparency() {
           <nav className="transparency-breadcrumb" aria-label="Breadcrumb"><Link to="/">Home</Link><span aria-hidden="true">›</span><span aria-current="page">Transparency</span></nav>
           <span className="transparency-eyebrow">{fill(content.label)}</span>
           <h1>{fill(content.title)}</h1>
-          <p>{fill(content.introduction)}</p>
+          <MobileParagraph>{fill(content.introduction)}</MobileParagraph>
           <span className="transparency-rule" aria-hidden="true" />
         </div>
       </header>
@@ -57,7 +58,7 @@ export default function Transparency() {
         {content.commitments.map((item, index) => <article key={item.key}>
           <span className="transparency-eyebrow">{String(index + 1).padStart(2, '0')}</span>
           <h2>{fill(item.title)}</h2>
-          <p>{fill(item.description)}</p>
+          <MobileParagraph>{fill(item.description)}</MobileParagraph>
         </article>)}
       </section>
       <div className="transparency-wrap transparency-layout">
@@ -65,7 +66,7 @@ export default function Transparency() {
           {content.sections.map((section, index) => <section key={section.id} id={`transparency-section-${index + 1}`} className="transparency-section">
             <span className="transparency-eyebrow">{String(index + 1).padStart(2, '0')}</span>
             <h2>{fill(section.heading)}</h2>
-            {section.paragraphs.map((paragraph, i) => <p key={i}>{fill(paragraph)}</p>)}
+            {section.paragraphs.map((paragraph, i) => <MobileParagraph key={i}>{fill(paragraph)}</MobileParagraph>)}
             {section.list?.length > 0 && <ul className="transparency-list">
               {section.list.map((item, i) => <li key={i}>{fill(item)}</li>)}
             </ul>}
@@ -77,7 +78,7 @@ export default function Transparency() {
               {documents.map(doc => <li key={doc.id} className="transparency-doc">
                 <div className="transparency-doc-text">
                   <h3>{fill(doc.title)}</h3>
-                  {doc.description && <p>{fill(doc.description)}</p>}
+                  {doc.description && <MobileParagraph>{fill(doc.description)}</MobileParagraph>}
                   <span className="transparency-doc-meta">{[documentCategoryLabels[doc.category], doc.year].filter(Boolean).join(' · ')}</span>
                 </div>
                 <a className="transparency-doc-link" href={policyDocumentUrl(doc.fileUrl)} target="_blank" rel="noreferrer" download>
@@ -88,7 +89,7 @@ export default function Transparency() {
           </section>}
           <div className="transparency-contact">
             <h2>{fill(content.cta.heading)}</h2>
-            <p>{fill(content.cta.description)}</p>
+            <MobileParagraph>{fill(content.cta.description)}</MobileParagraph>
             <Link className="transparency-button" to="/contact">{fill(content.cta.buttonText)} <span aria-hidden="true">↗</span></Link>
           </div>
           <nav className="transparency-related" aria-label="Related information"><Link to="/privacy-policy">Privacy policy <span aria-hidden="true">↗</span></Link><Link to="/terms">Terms & conditions <span aria-hidden="true">↗</span></Link></nav>

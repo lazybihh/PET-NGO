@@ -1,3 +1,4 @@
+import MobileParagraph from '../components/MobileParagraph';
 import PageLoading from '../components/PageLoading';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -196,7 +197,7 @@ function AnimalReportForm({ form, fill, human }) {
   return <form className="report-form" noValidate onSubmit={submit}>
     <span className="report-eyebrow">{fill(form.label)}</span>
     <h2>{fill(form.heading)}</h2>
-    <p>{fill(form.description)}</p>
+    <MobileParagraph>{fill(form.description)}</MobileParagraph>
     <div className="report-fields">
       <h3 className="report-wide report-group">01 — {human ? "Report details" : "Animal details"}</h3>
       {!human && <><label htmlFor="report-animalTypeId">{fill(form.animalTypeLabel)}
@@ -242,7 +243,7 @@ function AnimalReportForm({ form, fill, human }) {
       </label>
       <div className="report-wide report-upload">
         <label htmlFor="report-photo">{human ? 'Location photographs (optional)' : fill(form.photoLabel || 'Photographs (optional)')}</label>
-        <p id="report-photo-guide" className="report-help">Up to three JPG or PNG photographs, 5 MB each. Photographs are private and only visible to signed-in administrators. {human ? 'Only share non-identifying views of the location or surroundings that you already have or can share safely. Do not include people, injuries, faces, medical records or identifying information. Never delay emergency help to take a photograph.' : 'Do not put yourself or anyone else at risk to obtain photographs.'}</p>
+        <p id="report-photo-guide" className="report-help">Up to 3 JPG or PNG photos, 5 MB each. Only signed-in administrators can view them. {human ? 'Share only safe, non-identifying views of the location. Exclude people, injuries, faces, medical records and personal details. Never delay emergency help for a photo.' : 'Never put anyone at risk to take a photo.'}</p>
         <input id="report-photo" name="photo" ref={uploadRef} type="file" multiple accept="image/jpeg,image/png" onChange={handlePhoto} disabled={photoLoading || status === 'submitting' || photos.length >= 3} aria-invalid={Boolean(photoError || errors.photo) ? 'true' : 'false'} aria-describedby={photoError || errors.photo ? 'report-photo-guide report-photo-error' : 'report-photo-guide'} />
         <p className="report-help" role="status">{photoLoading ? 'Checking photographs…' : `${photos.length} of 3 photographs selected`}</p>
         {(photoError || errors.photo) && <div>
@@ -311,12 +312,9 @@ export default function ReportAnimal({ human = false }) {
   const intro = content.introduction;
   return <main className="report-page">
     <section className="report-hero">
-      <div className="report-container report-hero-inner">
-        <h1 className="report-page-title">{fill(banner.title)}</h1>
-        <nav aria-label="Breadcrumb" className="report-crumb"><Link to="/">Home</Link><span>›</span><span>{fill(banner.title)}</span></nav>
+      <div className="report-container">
+        <nav aria-label="Breadcrumb" className="report-crumb"><Link to="/">Home</Link><span aria-hidden="true">/</span><span aria-current="page">{fill(banner.title)}</span></nav>
       </div>
-    </section>
-    <section className="report-section">
       <div className="report-container report-type-selector" aria-label="Rescue type">
         <Link className="report-button" aria-current={!human ? 'page' : undefined} to="/report-animal">Animal Rescue</Link>
         <Link className="report-button" aria-current={human ? 'page' : undefined} to="/report-human">Human Rescue</Link>
@@ -325,8 +323,8 @@ export default function ReportAnimal({ human = false }) {
       <div className="report-container report-intro">
         <div>
           <span className="report-eyebrow">{fill(intro.label)}</span>
-          <h2>{fill(intro.heading)}</h2>
-          {intro.paragraphs.map((paragraph, index) => <p key={index}>{fill(paragraph)}</p>)}
+          <h1 className="report-page-title">{fill(intro.heading)}</h1>
+          {intro.paragraphs.map((paragraph, index) => <MobileParagraph key={index}>{fill(paragraph)}</MobileParagraph>)}
           <a className="report-button" href="#report-form">{fill(intro.buttonText)} <ArrowUpRight size={18} /></a>
         </div>
         <aside className="report-urgent">
@@ -345,7 +343,7 @@ export default function ReportAnimal({ human = false }) {
           {content.additional.sidebar.map((block, index) => <div key={block.id}>
             {index > 0 && <hr />}
             <h3>{fill(block.heading)}</h3>
-            {block.text && <p>{fill(block.text)}</p>}
+            {block.text && <MobileParagraph>{fill(block.text)}</MobileParagraph>}
             {block.steps.length > 0 && <ol>{block.steps.map((step, i) => <li key={i}>{fill(step)}</li>)}</ol>}
           </div>)}
         </aside>

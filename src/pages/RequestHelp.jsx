@@ -1,3 +1,4 @@
+import MobileParagraph from '../components/MobileParagraph';
 import PageLoading from '../components/PageLoading';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -142,7 +143,7 @@ function RequestHelpForm({ form, fill }) {
   return <form className="help-form" noValidate onSubmit={submit}>
     <span className="help-eyebrow">{fill(form.label)}</span>
     <h2>{fill(form.heading)}</h2>
-    <p>{fill(form.description)}</p>
+    <MobileParagraph>{fill(form.description)}</MobileParagraph>
     <fieldset className="help-choice">
       <legend>{fill(form.assistanceLabel)}</legend>
       <details className="help-dropdown" id="help-choices" onKeyDown={event => {
@@ -276,7 +277,7 @@ export default function RequestHelp() {
         <div>
           <span className="help-eyebrow">{fill(intro.label)}</span>
           <h2>{fill(intro.heading)}</h2>
-          {intro.paragraphs.map((paragraph, index) => <p key={index}>{fill(paragraph)}</p>)}
+          {intro.paragraphs.map((paragraph, index) => <MobileParagraph key={index}>{fill(paragraph)}</MobileParagraph>)}
           <a className="help-button" href="#help-form">{fill(intro.buttonText)} <ArrowUpRight size={18} /></a>
         </div>
         <div className="help-photo">
@@ -293,7 +294,7 @@ export default function RequestHelp() {
           {content.additional.sidebar.map((block, index) => <div key={block.id}>
             {index > 0 && <hr />}
             <h3>{fill(block.heading)}</h3>
-            {block.text && <p>{fill(block.text)}</p>}
+            {block.text && <MobileParagraph>{fill(block.text)}</MobileParagraph>}
             {block.steps.length > 0 && <ol>{block.steps.map((step, i) => <li key={i}>{fill(step)}</li>)}</ol>}
           </div>)}
         </aside>

@@ -1,3 +1,4 @@
+import MobileParagraph from '../components/MobileParagraph';
 import PageLoading from '../components/PageLoading';
 import {
   useSettings, contactDetails, orderedSocialLinks, socialPlatformIcon, socialPlatformName, fillSettingsTokens,
@@ -126,7 +127,7 @@ function ContactForm({ form, fill }) {
   return <form className="ct-form" noValidate onSubmit={submit}>
     <span className="ct-eyebrow">{fill(form.label)}</span>
     <h2>{fill(form.heading)}</h2>
-    <p className="ct-lead">{fill(form.description)}</p>
+    <MobileParagraph className="ct-lead">{fill(form.description)}</MobileParagraph>
     <div className="ct-fields">
       <Field id="ct-name" label={fill(form.nameLabel)} error={errors.name} hint={fill(form.nameHelp)}>
         <input id="ct-name" name="name" autoComplete="name" maxLength={100} required value={values.name} onChange={set('name')} {...aria('name')}/>
@@ -216,7 +217,7 @@ export default function Contact() {
         <nav className="ct-crumb" aria-label="Breadcrumb"><Link to="/">Home</Link><span>›</span><span>Contact</span></nav>
         <span className="ct-eyebrow">{fill(content.introduction.label)}</span>
         <h1>{fill(content.introduction.heading)}{content.introduction.highlightedText && <> <em>{fill(content.introduction.highlightedText)}</em></>}</h1>
-        <p>{fill(content.introduction.description)}</p>
+        <MobileParagraph>{fill(content.introduction.description)}</MobileParagraph>
       </div>
     </section>
 
@@ -239,7 +240,7 @@ export default function Contact() {
         <aside className="ct-aside" aria-label="Other ways we can help">
           <span className="ct-eyebrow">{fill(content.help.label)}</span>
           <h2>{fill(content.help.heading)}</h2>
-          {content.help.description && <p className="ct-aside-desc">{fill(content.help.description)}</p>}
+          {content.help.description && <MobileParagraph className="ct-aside-desc">{fill(content.help.description)}</MobileParagraph>}
           {content.help.cards.map(card => {
             const link = helpCardContent[card.key];
             if (!link) return null;

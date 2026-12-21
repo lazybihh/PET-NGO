@@ -1,3 +1,4 @@
+import MobileParagraph from '../components/MobileParagraph';
 import PageLoading from '../components/PageLoading';
 import { getHumanWelfare } from '../services/humanWelfareService';
 import { imageUrl } from '../services/api';
@@ -255,16 +256,22 @@ export default function HumanWelfare() {
               {data.introduction.heading}
             </h1>
             <div className="welfare-gold-rule" />
-            <p>
+            <MobileParagraph>
               {data.introduction.description}
-            </p>
-            <p>
+            </MobileParagraph>
+            <MobileParagraph>
               {data.introduction.description2}
-            </p>
-            <a className="welfare-primary" href="#welfare-support-areas">
-              {data.introduction.buttonText}
-              <ArrowDown aria-hidden="true" size={20} />
-            </a>
+            </MobileParagraph>
+            <div className="welfare-buttons">
+              <a className="welfare-primary" href="#welfare-support-areas">
+                {data.introduction.buttonText}
+                <ArrowDown aria-hidden="true" size={20} />
+              </a>
+              <Link className="welfare-primary welfare-outline" to="/donate-supplies?category=human">
+                {data.giving.buttonText}
+                <ArrowUpRight aria-hidden="true" size={18} />
+              </Link>
+            </div>
           </div>
           <figure className="welfare-hero-figure">
             {photo(0, true)}
@@ -286,9 +293,9 @@ export default function HumanWelfare() {
                 {data.assistance.heading}
               </h2>
             </div>
-            <p>
+            <MobileParagraph>
               {data.assistance.description}
-            </p>
+            </MobileParagraph>
           </div>
           <div className="welfare-pair">
             {areas.map(([i, Icon, title, text], index) => <article key={i}>
@@ -303,9 +310,9 @@ export default function HumanWelfare() {
                 <h3>
                   {title}
                 </h3>
-                <p>
+                <MobileParagraph>
                   {text}
-                </p>
+                </MobileParagraph>
                 <span className="welfare-care-rule" />
               </div>
             </article>)}
@@ -323,9 +330,9 @@ export default function HumanWelfare() {
               <h2>
                 {data.dignity.heading}
               </h2>
-              <p>
+              <MobileParagraph>
                 {data.dignity.description}
-              </p>
+              </MobileParagraph>
             </div>
           </div>
           <div className="welfare-values">
@@ -334,9 +341,9 @@ export default function HumanWelfare() {
               <h3>
                 {title}
               </h3>
-              <p>
+              <MobileParagraph>
                 {text}
-              </p>
+              </MobileParagraph>
             </article>)}
           </div>
         </div>
@@ -350,9 +357,9 @@ export default function HumanWelfare() {
             <h2>
               {data.request.heading}
             </h2>
-            <p>
+            <MobileParagraph>
               {data.request.description}
-            </p>
+            </MobileParagraph>
             <Link className="welfare-primary" to="/request-help">
               {data.request.buttonText}
               <ArrowUpRight aria-hidden="true" size={20} />
@@ -367,9 +374,9 @@ export default function HumanWelfare() {
               <h3>
                 {title}
               </h3>
-              <p>
+              <MobileParagraph>
                 {text}
-              </p>
+              </MobileParagraph>
             </article>)}
           </div>
         </div>
@@ -386,9 +393,9 @@ export default function HumanWelfare() {
             <h2>
               {data.giving.heading}
             </h2>
-            <p>
+            <MobileParagraph>
               {data.giving.description}
-            </p>
+            </MobileParagraph>
             <ul className="welfare-supplies">
               {supplies.map(([Icon, title]) => <li key={title}>
                 <span className="welfare-round">
@@ -398,10 +405,6 @@ export default function HumanWelfare() {
               </li>)}
             </ul>
             <div className="welfare-buttons">
-              <Link className="welfare-primary" to="/donate-supplies">
-                {data.giving.buttonText}
-                <ArrowUpRight aria-hidden="true" size={18} />
-              </Link>
               <Link className="welfare-primary welfare-outline" to="/volunteer">
                 {data.giving.buttonText2}
                 <ArrowUpRight aria-hidden="true" size={18} />
@@ -438,9 +441,9 @@ export default function HumanWelfare() {
                   {item.title}
                 </Link>
               </h3>
-              <p>
+              <MobileParagraph>
                 {item.summary}
-              </p>
+              </MobileParagraph>
               <Link className="welfare-primary welfare-activity-button" to={`/activities/${item.slug}`}>
                 {data.related.cardButtonText}
                 <ArrowUpRight aria-hidden="true" size={18} />
@@ -463,9 +466,9 @@ export default function HumanWelfare() {
                 {q}
                 <ChevronDown aria-hidden="true" size={21} />
               </summary>
-              <p>
+              <MobileParagraph>
                 {a}
-              </p>
+              </MobileParagraph>
             </details>)}
           </div>
         </div>

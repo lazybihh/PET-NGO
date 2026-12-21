@@ -1,3 +1,4 @@
+import MobileParagraph from '../components/MobileParagraph';
 import PageLoading from '../components/PageLoading';
 import { useSettings, usePageMetadata } from '../services/settingsService';
 import { useEffect, useState, useLayoutEffect, useRef } from 'react';
@@ -135,7 +136,7 @@ function ActivityCard({ item, photo, mixed }) {
       <div className="act-card-body">
         <span className="act-eyebrow">{item.category}{item.sample && mixed && ' · Example'}</span>
         <h3><Link to={url}>{item.title}</Link></h3>
-        <p>{item.summary}</p>
+        <MobileParagraph>{item.summary}</MobileParagraph>
         <Metadata item={item} />
         <Link className="act-read" to={url}>Read activity <ArrowUpRight size={19} /></Link>
       </div>
@@ -249,7 +250,7 @@ function ActivitiesContent({ data }) {
             <div>
               <span className="act-eyebrow">Featured initiative · {featured.category}{featured.sample && visibleActivities.some(other => !other.sample) && ' · Example'}</span>
               <h2><Link to={'/activities/' + featured.slug}>{featured.title}</Link></h2>
-              <p>{featured.summary}</p>
+              <MobileParagraph>{featured.summary}</MobileParagraph>
               <Metadata item={featured} />
               <Link className="act-button" to={'/activities/' + featured.slug}>
                 Read activity <ArrowUpRight size={19} />

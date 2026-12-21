@@ -1,3 +1,4 @@
+import MobileParagraph from '../components/MobileParagraph';
 import PageLoading from '../components/PageLoading';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -110,7 +111,7 @@ function GalleryContent({ data }) {
         <nav className="gal-crumb" aria-label="Breadcrumb"><Link to="/">Home</Link><ChevronRight size={16} aria-hidden="true"/><span aria-current="page">Gallery</span></nav>
         <header className="gal-intro">
           <div><span className="gal-eyebrow"><Camera size={18} aria-hidden="true"/> Through the lens</span><h1 id="gal-title">{data.heading}</h1></div>
-          <p>{data.intro}</p>
+          <MobileParagraph>{data.intro}</MobileParagraph>
         </header>
         <section className="gal-collection" aria-labelledby="gal-collection-title">
           <div className="gal-heading"><h2 id="gal-collection-title">Photo collection</h2><div className="gal-search"><Search size={21} aria-hidden="true"/><input type="search" aria-label="Search photographs" placeholder="Search photographs…" value={query} onChange={e => search(e.target.value)}/>{query && <button type="button" aria-label="Clear search" onClick={() => search('')}><X size={18}/></button>}</div></div>

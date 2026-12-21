@@ -1,3 +1,4 @@
+import MobileParagraph from '../components/MobileParagraph';
 import PageLoading from '../components/PageLoading';
 import { useSettings, contactDetails, usePageMetadata } from '../services/settingsService';
 import { useState, useEffect } from 'react';
@@ -132,9 +133,9 @@ export default function Adoption() {
               </h1>
             </div>
             <div>
-              <p>
+              <MobileParagraph>
                 {content.introduction.description}
-              </p>
+              </MobileParagraph>
               <div className="adp-rehome">
                 <p>Need help finding a responsible new home for your pet?</p>
                 <Link className="adp-button adp-button--outline" to="/rehome-pet">Rehome Your Pet <ArrowUpRight size={18} aria-hidden="true" /></Link>
@@ -233,11 +234,11 @@ export default function Adoption() {
             <h3>
               {visibleAnimals.length ? 'No matching animals' : 'No animals are currently listed'}
             </h3>
-            <p>
+            <MobileParagraph>
               {visibleAnimals.length
                 ? 'Try changing your filters.'
                 : 'Contact us to discuss current adoption opportunities.'}
-            </p>
+            </MobileParagraph>
             {visibleAnimals.length
               ? <button className="adp-button" onClick={() => setParams({})}>Clear filters</button>
               : <Link className="adp-button" to="/contact">Contact us</Link>}
@@ -276,9 +277,9 @@ export default function Adoption() {
                   <h3>
                     {title}
                   </h3>
-                  <p>
+                  <MobileParagraph>
                     {description}
-                  </p>
+                  </MobileParagraph>
                 </article>
               );
             })}
@@ -302,9 +303,9 @@ export default function Adoption() {
                 {question}
                 <ChevronDown size={21} aria-hidden="true" />
               </summary>
-              <p>
+              <MobileParagraph>
                 {answer}
-              </p>
+              </MobileParagraph>
             </details>)}
           </div>
         </div>

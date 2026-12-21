@@ -1,3 +1,4 @@
+import MobileParagraph from '../components/MobileParagraph';
 import PageLoading from '../components/PageLoading';
 import { useSettings, contactDetails, usePageMetadata } from '../services/settingsService';
 
@@ -224,9 +225,9 @@ export default function About() {
             </h2>
 
             {introduction.paragraphs.map((paragraph, index) => (
-              <p key={index}>
+              <MobileParagraph key={index}>
                 {paragraph}
-              </p>
+              </MobileParagraph>
             ))}
           </div>
 
@@ -277,9 +278,9 @@ export default function About() {
             </h2>
 
             {story.paragraphs.map((paragraph, index) => (
-              <p key={index}>
+              <MobileParagraph key={index}>
                 {paragraph}
-              </p>
+              </MobileParagraph>
             ))}
 
             <Link
@@ -328,9 +329,9 @@ export default function About() {
                   {purpose.mission.title}
                 </h3>
 
-                <p>
+                <MobileParagraph>
                   {purpose.mission.description}
-                </p>
+                </MobileParagraph>
               </div>
             </div>
 
@@ -344,9 +345,9 @@ export default function About() {
                   {purpose.vision.title}
                 </h3>
 
-                <p>
+                <MobileParagraph>
                   {purpose.vision.description}
-                </p>
+                </MobileParagraph>
               </div>
             </div>
           </div>
@@ -373,9 +374,9 @@ export default function About() {
               </em>
             </h2>
 
-            <p>
+            <MobileParagraph>
               {values.description}
-            </p>
+            </MobileParagraph>
           </div>
 
           <div className="about-values-grid">
@@ -407,9 +408,9 @@ export default function About() {
                     <h3>
                       {title}
                     </h3>
-                    <p>
+                    <MobileParagraph>
                       {description}
-                    </p>
+                    </MobileParagraph>
                   </div>
 
                   <span
@@ -502,7 +503,7 @@ export default function About() {
               <div>
                 <span className="about-eyebrow">{team.eyebrow}</span>
                 <h2 id="about-team-modal-title">{team.heading}</h2>
-                <p>{teamCards.length} team members</p>
+                <MobileParagraph>{teamCards.length} team members</MobileParagraph>
               </div>
               <button
                 type="button"

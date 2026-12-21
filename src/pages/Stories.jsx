@@ -1,3 +1,4 @@
+import MobileParagraph from '../components/MobileParagraph';
 import PageLoading from '../components/PageLoading';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -156,7 +157,7 @@ function StoryRow({ story, featured, onOpen, mixed }) {
           {story.category}{story.sample && mixed && ' · Fiction'}
         </div>
         <Heading><Link to={url}>{story.title}</Link></Heading>
-        <p>{story.summary}</p>
+        <MobileParagraph>{story.summary}</MobileParagraph>
         <div className="sts-actions">
           <Link className="sts-link" to={url}>Read story <ArrowUpRight size={19} /></Link>
           {!story.sample && story.publishedAt && <span>{formatMediaDate(story.publishedAt)}</span>}

@@ -1,3 +1,4 @@
+import MobileParagraph from '../components/MobileParagraph';
 import PageLoading from '../components/PageLoading';
 import { getAnimalFeeding } from '../services/animalFeedingService';
 import { imageUrl } from '../services/api';
@@ -204,7 +205,7 @@ export default function AnimalFeeding() {
     [Snowflake, data.seasonal.cards[2].title, data.seasonal.cards[2].text]
   ];
   const ways = [
-    [Package, data.involvement.cards[0].title, data.involvement.cards[0].text, '/donate-supplies'],
+    [Package, data.involvement.cards[0].title, data.involvement.cards[0].text, '/donate-supplies?category=animal'],
     [Users, data.involvement.cards[1].title, data.involvement.cards[1].text, '/volunteer'],
     [HandHeart, data.involvement.cards[2].title, data.involvement.cards[2].text, '/donate']
   ];
@@ -261,13 +262,13 @@ export default function AnimalFeeding() {
               {data.introduction.heading2}
             </h1>
             <div className="feeding-gold-rule" />
-            <p>
+            <MobileParagraph>
               {data.introduction.description}
-            </p>
-            <p>
+            </MobileParagraph>
+            <MobileParagraph>
               {data.introduction.description2}
-            </p>
-            <Link className="feeding-primary" to="/donate-supplies">
+            </MobileParagraph>
+            <Link className="feeding-primary" to="/donate-supplies?category=animal">
               {data.introduction.buttonText}
               <ArrowUpRight size={20} />
             </Link>
@@ -289,9 +290,9 @@ export default function AnimalFeeding() {
             <h3>
               {title}
             </h3>
-            <p>
+            <MobileParagraph>
               {text}
-            </p>
+            </MobileParagraph>
           </article>)}
         </div>
       </section>
@@ -303,9 +304,9 @@ export default function AnimalFeeding() {
           <h2>
             {data.essentials.heading}
           </h2>
-          <p className="feeding-essentials-intro">
+          <MobileParagraph className="feeding-essentials-intro">
             {data.essentials.description}
-          </p>
+          </MobileParagraph>
           <div className="feeding-pair">
             {[
               [1, Utensils, data.essentials.cards[0].title, data.essentials.cards[0].text],
@@ -325,9 +326,9 @@ export default function AnimalFeeding() {
                 <h3>
                   {title}
                 </h3>
-                <p>
+                <MobileParagraph>
                   {text}
-                </p>
+                </MobileParagraph>
                 <span className="feeding-care-rule" aria-hidden="true" />
               </div>
             </article>)}
@@ -349,9 +350,9 @@ export default function AnimalFeeding() {
                 <h3>
                   {title}
                 </h3>
-                <p>
+                <MobileParagraph>
                   {text}
-                </p>
+                </MobileParagraph>
               </div>
             </article>)}
           </div>
@@ -378,9 +379,9 @@ export default function AnimalFeeding() {
                 <h3>
                   {title}
                 </h3>
-                <p>
+                <MobileParagraph>
                   {text}
-                </p>
+                </MobileParagraph>
               </div>
             </article>)}
           </div>
@@ -403,9 +404,9 @@ export default function AnimalFeeding() {
                 <h3>
                   {title}
                 </h3>
-                <p>
+                <MobileParagraph>
                   {text}
-                </p>
+                </MobileParagraph>
               </div>
               <ArrowUpRight size={22} />
             </Link>)}
@@ -440,9 +441,9 @@ export default function AnimalFeeding() {
                   {item.title}
                 </Link>
               </h3>
-              <p>
+              <MobileParagraph>
                 {item.summary}
-              </p>
+              </MobileParagraph>
               <Link className="feeding-primary feeding-activity-button" to={`/activities/${item.slug}`}>
                 {data.related.cardButtonText}
                 <ArrowUpRight size={18} />
@@ -465,9 +466,9 @@ export default function AnimalFeeding() {
                 {q}
                 <ChevronDown size={21} aria-hidden="true" />
               </summary>
-              <p>
+              <MobileParagraph>
                 {a}
-              </p>
+              </MobileParagraph>
             </details>)}
           </div>
         </div>

@@ -1,3 +1,4 @@
+import MobileParagraph from '../components/MobileParagraph';
 import PageLoading from '../components/PageLoading';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
@@ -204,7 +205,7 @@ function StoryArticle({ story, visibleStories }) {
     <section className="std-outcome">
       <PawPrint size={26} aria-hidden="true" />
       <h2>{story.outcomeTitle || (story.sample ? 'Why it matters' : 'The outcome')}</h2>
-      <p>{story.outcome}</p>
+      <MobileParagraph>{story.outcome}</MobileParagraph>
     </section>
   );
 
@@ -224,7 +225,7 @@ function StoryArticle({ story, visibleStories }) {
             <header className="std-intro">
               <span className="std-category">{story.category}</span>
               <h1>{story.title}</h1>
-              <p>{story.summary}</p>
+              <MobileParagraph>{story.summary}</MobileParagraph>
               <div className="std-meta">
                 {story.sample ? 'This story is fictional. The photos do not document a Kind Pet Soul case.' : ['Kind Pet Soul', formatMediaDate(story.publishedAt)].filter(Boolean).join(' · ')}
               </div>
@@ -240,7 +241,7 @@ function StoryArticle({ story, visibleStories }) {
                 <section key={index} className={hasImageSlot ? 'std-pair' : 'std-text'}>
                   <div>
                     <h2>{block.heading}</h2>
-                    {block.paragraphs.map((text, paragraphIndex) => <p key={paragraphIndex}>{text}</p>)}
+                    {block.paragraphs.map((text, paragraphIndex) => <MobileParagraph key={paragraphIndex}>{text}</MobileParagraph>)}
                   </div>
                   {hasImageSlot && storyFigure(photo, index)}
                 </section>
