@@ -75,6 +75,7 @@
   aspect-ratio: 1920 / 600;
   overflow: hidden;
   background: var(--home-ivory);
+  touch-action: pan-y;
 }
 
 .home-hero-slide { position: absolute; inset: 0; opacity: 0; transition: opacity 700ms ease; }
@@ -102,47 +103,6 @@
 }
 .home-hero-tag-left { left: 20px; }
 .home-hero-tag-right { right: 20px; background: var(--home-gold); }
-
-.home-hero-controls {
-  position: absolute;
-  right: 20px;
-  bottom: 16px;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 10px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, .92);
-  box-shadow: 0 2px 10px rgba(6, 61, 40, .18);
-}
-
-.home-hero-arrow {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--home-forest);
-  cursor: pointer;
-}
-.home-hero-arrow:hover { background: var(--home-ivory); }
-
-.home-hero-dots { display: flex; gap: 6px; }
-.home-hero-dot {
-  width: 9px;
-  height: 9px;
-  padding: 0;
-  border: 0;
-  border-radius: 999px;
-  background: #b9c8bd;
-  cursor: pointer;
-  transition: width .25s ease, background .25s ease;
-}
-.home-hero-dot-active { width: 24px; background: var(--home-forest); }
-.home-hero-controls button:focus-visible { outline: 3px solid var(--home-gold); outline-offset: 2px; }
 
 /* HEADINGS AND BUTTONS */
 
@@ -476,8 +436,6 @@
   .home-hero-tag { top: 10px; padding: 5px 10px; font-size: 12px; }
   .home-hero-tag-left { left: 12px; }
   .home-hero-tag-right { right: 12px; }
-  .home-hero-controls { right: 12px; bottom: 10px; }
-  .home-hero-arrow { width: 36px; height: 36px; }
   .home-heading h2 { font-size: 30px; }
   .home-heading p { font-size: 19px; }
   .home-page p { font-size: 17px; }
@@ -509,9 +467,7 @@
   .home-section { padding: 32px 0; }
   .home-page p { font-size: 16px; }
 
-  /* The banner is very short on phones, so keep only the dots */
-  .home-hero-tag, .home-hero-arrow { display: none; }
-  .home-hero-controls { right: 50%; transform: translateX(50%); padding: 5px 9px; }
+  .home-hero-tag { display: none; }
   .home-hero-image .home-image-placeholder svg { width: 22px; height: 22px; }
 
   .home-quick { padding-top: 20px; }
