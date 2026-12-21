@@ -3,7 +3,10 @@ import mongoose from 'mongoose';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { rateLimit } from 'express-rate-limit';
-import { Adoption, Animal, animalContent, animalFields, pageContent, pageKeys, publicFilter } from '../models/Adoption.js';
+import {
+  Adoption, Animal, animalContent, animalFields, animalOptionDefaults, animalOptionFields,
+  pageContent, pageKeys, publicFilter, validateAnimalFieldDefinitions, validateAnimalOptionSets,
+} from '../models/Adoption.js';
 import AdoptionApplication, { activeStatuses, statuses, transitions } from '../models/AdoptionApplication.js';
 import { requireAdmin } from '../middleware/auth.js';
 import { upload, storeImage, deleteImage, badRequest, uploadRoot } from '../middleware/upload.js';
@@ -14,9 +17,32 @@ const noStore = res => res.set('Cache-Control', 'no-store');
 const conflict = message => Object.assign(new Error(message), { status: 409 });
 const missing = message => Object.assign(new Error(message), { status: 404 });
 const current = () => Adoption.findOne({ key: 'adoption' }).lean();
+const currentCatalog = () => current();
 const validId = id => /^[a-f0-9]{24}$/i.test(id || '');
 const photoFields = ['photo0', 'photo1', 'photo2', 'photo3', 'photo4'];
 const filesFor = names => upload.fields(names.map(name => ({ name, maxCount: 1 })));
+async function catalogUsage(fieldDefinitions = []) {
+  const [standardEntries, customRows] = await Promise.all([
+    Promise.all(Object.keys(animalOptionFields).map(async field => {
+      const path = field === 'specialCare' ? 'specialCare' : `compatibility.${field}`;
+      const rows = await Animal.aggregate([{ $group: { _id: `$${path}`, count: { $sum: 1 } } }]);
+      return [field, Object.fromEntries(rows.filter(row => typeof row._id === 'string').map(row => [row._id, row.count]))];
+    })),
+    Animal.aggregate([
+      { $project: { values: { $objectToArray: { $ifNull: ['$customFields', {}] } } } },
+      { $unwind: '$values' },
+      { $group: { _id: { field: '$values.k', value: '$values.v' }, count: { $sum: 1 } } },
+    ]),
+  ]);
+  const usage = Object.fromEntries(standardEntries);
+  const fieldUsage = {};
+  for (const field of fieldDefinitions) {
+    const rows = customRows.filter(row => row._id.field === field.id && typeof row._id.value === 'string' && row._id.value.trim());
+    usage[field.id] = Object.fromEntries(rows.map(row => [row._id.value, row.count]));
+    fieldUsage[field.id] = rows.reduce((total, row) => total + row.count, 0);
+  }
+  return { usage, fieldUsage };
+}
 
 function parseContent(req) {
   let body;
@@ -75,6 +101,82 @@ router.get('/admin/adoption', requireAdmin, async (req, res) => {
   if (!doc) return res.status(503).json({ message: 'Page content is unavailable.' });
   noStore(res).json(pageContent(doc, true));
 });
+router.get('/admin/adoption/options', requireAdmin, async (req, res) => {
+  const doc = await current();
+  if (!doc) return res.status(503).json({ message: 'Adoption options are unavailable.' });
+  const fieldDefinitions = doc.fieldDefinitions || [];
+  noStore(res).json({
+    optionSets: doc.optionSets || animalOptionDefaults,
+    fieldDefinitions,
+    revision: doc.optionRevision || 0,
+    ...(await catalogUsage(fieldDefinitions)),
+  });
+});
+router.put('/admin/adoption/options', requireAdmin, async (req, res) => {
+  const body = req.body;
+  if (!body || typeof body !== 'object' || Array.isArray(body)
+    || Object.keys(body).some(key => !['optionSets', 'fieldDefinitions', 'revision'].includes(key))
+    || !Number.isInteger(body.revision) || body.revision < 0) {
+    throw badRequest('A valid field and option revision is required.');
+  }
+  const existing = await current();
+  if (!existing) return res.status(503).json({ message: 'Adoption options are unavailable.' });
+  const revision = existing.optionRevision || 0;
+  if (body.revision !== revision) throw conflict('Adoption options changed. Reload before saving.');
+  const optionSets = validateAnimalOptionSets(body.optionSets);
+  const fieldDefinitions = validateAnimalFieldDefinitions(body.fieldDefinitions ?? existing.fieldDefinitions ?? []);
+  for (const [field, values] of Object.entries(existing.optionSets || animalOptionDefaults)) {
+    const remaining = new Set((optionSets[field] || []).map(item => item.id));
+    for (const previous of values) {
+      if (remaining.has(previous.id)) {
+        const next = optionSets[field].find(item => item.id === previous.id);
+        if (next.meaning !== previous.meaning && await Animal.exists({ [`${field === 'specialCare' ? 'specialCare' : `compatibility.${field}`}`]: previous.id })) {
+          throw conflict(`Cannot change the meaning of "${previous.label}" while animal profiles use it.`);
+        }
+        continue;
+      }
+      if (previous.standard) throw badRequest('Standard options cannot be deleted.');
+      const path = field === 'specialCare' ? 'specialCare' : `compatibility.${field}`;
+      if (await Animal.exists({ [path]: previous.id })) {
+        throw conflict(`Cannot delete "${previous.label}" because animal profiles use it. Deactivate it instead.`);
+      }
+    }
+  }
+  const previousFields = existing.fieldDefinitions || [];
+  const newFields = new Map(fieldDefinitions.map(field => [field.id, field]));
+  for (const previous of previousFields) {
+    const next = newFields.get(previous.id);
+    const fieldPath = `customFields.${previous.id}`;
+    const referenced = await Animal.exists({ [fieldPath]: { $exists: true, $nin: ['', null] } });
+    if (!next) {
+      if (referenced) throw conflict(`Cannot delete "${previous.label}" because animal profiles use it.`);
+      continue;
+    }
+    if (previous.type !== next.type && referenced) {
+      throw conflict(`Cannot change the type of "${previous.label}" while animal profiles use it.`);
+    }
+    const nextOptionIds = new Set(next.options.map(option => option.id));
+    for (const oldOption of previous.options || []) {
+      if (!nextOptionIds.has(oldOption.id) && await Animal.exists({ [fieldPath]: oldOption.id })) {
+        throw conflict(`Cannot delete "${oldOption.label}" because animal profiles use it. Deactivate it instead.`);
+      }
+    }
+  }
+  const animalRevision = existing.animalRevision || 0;
+  const saved = await Adoption.findOneAndUpdate(
+    { key: 'adoption', optionRevision: revision, animalRevision },
+    { $set: { optionSets, fieldDefinitions }, $inc: { optionRevision: 1 } },
+    { new: true, runValidators: true },
+  ).lean();
+  if (!saved) throw conflict('Adoption options changed. Reload before saving.');
+  const savedFields = saved.fieldDefinitions || [];
+  noStore(res).json({
+    optionSets: saved.optionSets,
+    fieldDefinitions: savedFields,
+    revision: saved.optionRevision,
+    ...(await catalogUsage(savedFields)),
+  });
+});
 router.put('/admin/adoption', requireAdmin, filesFor(['banner', 'ogImage']), async (req, res) => {
   const old = await current();
   if (!old) return res.status(503).json({ message: 'Page content is unavailable.' });
@@ -114,12 +216,14 @@ router.get('/animals', async (req, res) => {
   const filter = { ...publicFilter };
   if (req.query.featured === 'true') Object.assign(filter, { featured: true, status: 'available' });
   const animals = await Animal.find(filter).sort({ createdAt: -1, _id: -1 }).lean();
-  noStore(res).json(animals.map(animal => animalContent(animal)));
+  const catalog = await currentCatalog();
+  noStore(res).json(animals.map(animal => animalContent(animal, false, catalog?.optionSets || animalOptionDefaults, catalog?.fieldDefinitions || [])));
 });
 router.get('/animals/:slug', async (req, res) => {
   const animal = await Animal.findOne({ ...publicFilter, slug: req.params.slug }).lean();
   if (!animal) throw missing('Animal profile unavailable.');
-  noStore(res).json(animalContent(animal));
+  const catalog = await currentCatalog();
+  noStore(res).json(animalContent(animal, false, catalog?.optionSets || animalOptionDefaults, catalog?.fieldDefinitions || []));
 });
 function pagination(req) {
   const page = Math.max(1, Math.min(100000, Number.parseInt(req.query.page, 10) || 1));
@@ -139,13 +243,15 @@ router.get('/admin/animals', requireAdmin, async (req, res) => {
     Animal.find(filter).sort({ createdAt: -1, _id: -1 }).skip((page - 1) * limit).limit(limit).lean(), Animal.countDocuments(filter),
     Animal.aggregate([{ $match: { archived: false } }, { $group: { _id: { $cond: [{ $eq: ['$sample', true] }, 'sample', '$status'] }, count: { $sum: 1 } } }]),
   ]);
-  noStore(res).json({ items: items.map(doc => animalContent(doc, true)), total, page, limit, counts: Object.fromEntries(counts.map(x => [x._id, x.count])) });
+  const catalog = await currentCatalog();
+  noStore(res).json({ items: items.map(doc => animalContent(doc, true, catalog?.optionSets || animalOptionDefaults, catalog?.fieldDefinitions || [])), total, page, limit, counts: Object.fromEntries(counts.map(x => [x._id, x.count])) });
 });
 router.get('/admin/animals/:id', requireAdmin, async (req, res) => {
   if (!validId(req.params.id)) throw missing('Animal not found.');
   const animal = await Animal.findById(req.params.id).lean();
   if (!animal) throw missing('Animal not found.');
-  noStore(res).json(animalContent(animal, true));
+  const catalog = await currentCatalog();
+  noStore(res).json(animalContent(animal, true, catalog?.optionSets || animalOptionDefaults, catalog?.fieldDefinitions || []));
 });
 async function saveAnimal(req, res) {
   const id = req.params.id;
@@ -156,20 +262,76 @@ async function saveAnimal(req, res) {
   const body = parseContent(req);
   checkKeys(body, [...animalFields, 'revision']);
   if (old) checkRevision(body, old);
-  if (!['published', 'featured'].every(key => typeof body[key] === 'boolean') || ![null, true, false].includes(body.specialCare)) throw badRequest('Invalid publication or care settings.');
+  if (!['published', 'featured'].every(key => typeof body[key] === 'boolean')) throw badRequest('Invalid publication settings.');
   if (!Array.isArray(body.images) || body.images.length > 5 || body.images.some(url => typeof url !== 'string' || (url && !old?.images.includes(url)))) throw badRequest('Choose up to five photographs using the upload controls.');
   for (let i = 0; i < 5; i++) if (req.files?.[`photo${i}`]?.length && i >= body.images.length) throw badRequest('Invalid photograph slot.');
   if (body.images.some((url, i) => !url && !req.files?.[`photo${i}`]?.[0])) throw badRequest('Choose a file for each new photograph.');
   const existingPhotos = body.images.filter(Boolean);
   if (new Set(existingPhotos).size !== existingPhotos.length) throw badRequest('Duplicate photographs are not allowed.');
+  const catalog = await currentCatalog();
+  if (!catalog) return res.status(503).json({ message: 'Adoption options are unavailable.' });
+  const optionSets = catalog.optionSets || animalOptionDefaults;
+  const fieldDefinitions = catalog.fieldDefinitions || [];
+  const oldContent = old ? animalContent(old, true, optionSets, fieldDefinitions) : null;
+  function optionId(field, value) {
+    const items = optionSets[field] || animalOptionDefaults[field];
+    if (field === 'specialCare' && typeof value === 'boolean') value = value ? 'yes' : 'no';
+    const legacy = typeof value === 'string'
+      ? ({ yes: 'yes', no: 'no', 'not assessed': 'not-assessed', 'not-assessed': 'not-assessed' })[value.trim().toLowerCase()]
+      : null;
+    const id = items.some(item => item.id === value) ? value : legacy || (value == null || value === '' ? 'not-assessed' : null);
+    const option = items.find(item => item.id === id);
+    if (!option || (!option.active && oldContent?.[field === 'specialCare' ? 'specialCare' : 'compatibility']?.[field] !== id
+      && !(field === 'specialCare' && oldContent?.specialCare === id))) {
+      throw badRequest(`${animalOptionFields[field]} must use an active option.`);
+    }
+    return id;
+  }
+  if (!body.compatibility || typeof body.compatibility !== 'object' || Array.isArray(body.compatibility)
+    || Object.keys(body.compatibility).some(key => !['dogs', 'cats', 'children'].includes(key))) {
+    throw badRequest('Invalid compatibility options.');
+  }
+  const compatibility = Object.fromEntries(['dogs', 'cats', 'children'].map(key => [key, optionId(key, body.compatibility[key])]));
+  const suppliedCustomFields = body.customFields ?? {};
+  if (!suppliedCustomFields || typeof suppliedCustomFields !== 'object' || Array.isArray(suppliedCustomFields)) {
+    throw badRequest('Invalid custom field values.');
+  }
+  const customFieldMap = new Map(fieldDefinitions.map(field => [field.id, field]));
+  const customFields = {};
+  for (const [fieldId, value] of Object.entries(suppliedCustomFields)) {
+    if (!customFieldMap.has(fieldId) && typeof value === 'string' && !value.trim()) continue;
+    if (!customFieldMap.has(fieldId)) throw badRequest('A custom field is no longer available.');
+  }
+  for (const field of fieldDefinitions) {
+    const raw = suppliedCustomFields[field.id];
+    if (raw === undefined || raw === null || raw === '') continue;
+    if (typeof raw !== 'string') throw badRequest(`${field.label} must be text.`);
+    const value = raw.trim();
+    if (!value) continue;
+    if (!field.active && !old?.customFields?.[field.id]) throw badRequest(`${field.label} is inactive for new profiles.`);
+    if (field.type === 'dropdown') {
+      const option = field.options.find(item => item.id === value);
+      if (!option || (!option.active && old?.customFields?.[field.id] !== value)) {
+        throw badRequest(`Choose an active option for ${field.label}.`);
+      }
+      customFields[field.id] = value;
+    } else {
+      const max = field.type === 'shortText' ? 250 : 3000;
+      if (value.length > max) throw badRequest(`${field.label} must be ${max} characters or fewer.`);
+      customFields[field.id] = value;
+    }
+  }
   const data = Object.fromEntries(animalFields.map(key => [key, body[key]]));
+  data.compatibility = compatibility;
+  data.specialCare = optionId('specialCare', body.specialCare);
+  data.customFields = customFields;
   const slug = old?.slug || `${String(body.name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 65).replace(/-$/, '') || 'animal'}-${randomUUID().slice(0, 8)}`;
   const candidate = new Animal({ ...data, slug, status: old?.status || 'available' });
   await candidate.validate();
   const clean = Object.fromEntries(animalFields.map(key => [key, candidate.toObject()[key]]));
   if (!clean.published || old?.status === 'adopted') clean.featured = false;
   const created = [];
-  let attempted = false;
+  let committed = false;
   try {
     for (let i = 0; i < clean.images.length; i++) {
       if (req.files?.[`photo${i}`]?.[0]) {
@@ -177,16 +339,24 @@ async function saveAnimal(req, res) {
         created.push(clean.images[i]);
       }
     }
-    attempted = true;
-    const saved = old ? await Animal.findOneAndUpdate({ _id: old._id, revision: old.revision, archived: false }, { $set: clean, $inc: { revision: 1 } }, { new: true, runValidators: true }).lean() : (await Animal.create({ ...clean, slug })).toObject();
-    if (!saved) {
-      await cleanImages(created, []);
-      throw conflict('Animal changed. Reload before saving.');
-    }
+    const saved = await mongoose.connection.transaction(async session => {
+      const guard = await Adoption.updateOne(
+        { key: 'adoption', optionRevision: catalog.optionRevision || 0, animalRevision: catalog.animalRevision || 0 },
+        { $inc: { animalRevision: 1 } },
+        { session },
+      );
+      if (guard.modifiedCount !== 1) throw conflict('Adoption fields or options changed. Reload before saving.');
+      const result = old
+        ? await Animal.findOneAndUpdate({ _id: old._id, revision: old.revision, archived: false }, { $set: clean, $inc: { revision: 1 } }, { new: true, runValidators: true, session }).lean()
+        : (await Animal.create([{ ...clean, slug }], { session }))[0].toObject();
+      if (!result) throw conflict('Animal changed. Reload before saving.');
+      return result;
+    });
+    committed = true;
     if (old) await cleanImages(old.images, saved.images);
-    noStore(res).status(old ? 200 : 201).json(animalContent(saved, true));
+    noStore(res).status(old ? 200 : 201).json(animalContent(saved, true, optionSets, fieldDefinitions));
   } catch (error) {
-    if (!attempted) await cleanImages(created, []);
+    if (!committed) await cleanImages(created, []);
     throw error;
   }
 }
