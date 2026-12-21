@@ -113,6 +113,22 @@ test('Public serialization includes only active options and never exposes revisi
   assert.equal(supplyPub.form.supplies.some(item => Object.hasOwn(item, 'active')), false);
 });
 
+test('Supply units default by item and validate admin assignments', () => {
+  const content = structuredClone(getInvolvedDefaults['donate-supplies']);
+  const legacy = publicGetInvolvedContent(content).form.supplies;
+  assert.deepEqual(legacy.find(item => item.id === 'feeding-bowls').unitIds, ['pieces']);
+  assert.ok(legacy.find(item => item.id === 'animal-food').unitIds.includes('kg'));
+  const bowl = content.form.supplies.find(item => item.id === 'feeding-bowls');
+  bowl.unitIds = ['pieces', 'boxes'];
+  assert.deepEqual(validateGetInvolvedContent('donate-supplies', content).form.supplies.find(item => item.id === bowl.id).unitIds, ['pieces', 'boxes']);
+  content.form.units.find(unit => unit.id === 'boxes').active = false;
+  assert.deepEqual(publicGetInvolvedContent(content).form.supplies.find(item => item.id === bowl.id).unitIds, ['pieces']);
+  bowl.unitIds = ['unknown'];
+  assert.throws(() => validateGetInvolvedContent('donate-supplies', content), /Unknown unit/);
+  bowl.unitIds = ['boxes'];
+  assert.throws(() => validateGetInvolvedContent('donate-supplies', content), /at least one active unit/);
+});
+
 test('Status workflows validate transitions per request type', () => {
   for (const type of pageKeys) {
     const statuses = requestStatuses[type];
@@ -410,6 +426,7 @@ test('Get Involved APIs: content, submissions, options, photos, workflows, CSV a
     assert.equal((await json('/api/get-involved/donate-supplies/requests', 'POST', { ...baseSupplies, requestId: randomUUID(), items: [] })).response.status, 400);
     assert.equal((await json('/api/get-involved/donate-supplies/requests', 'POST', { ...baseSupplies, requestId: randomUUID(), items: [{ itemId: 'animal-food', unitId: 'kg', quantity: 0 }] })).response.status, 400);
     assert.equal((await json('/api/get-involved/donate-supplies/requests', 'POST', { ...baseSupplies, requestId: randomUUID(), items: [{ itemId: 'animal-food', unitId: 'unknown', quantity: 1 }] })).response.status, 400);
+    assert.equal((await json('/api/get-involved/donate-supplies/requests', 'POST', { ...baseSupplies, requestId: randomUUID(), items: [{ itemId: 'feeding-bowls', unitId: 'kg', quantity: 1 }] })).response.status, 400);
 
     // Human rescue has independent content and request records; real MongoDB coverage.
     await stop(); await start();

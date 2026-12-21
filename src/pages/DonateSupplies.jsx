@@ -1,6 +1,7 @@
+import MobileParagraph from '../components/MobileParagraph';
 import PageLoading from '../components/PageLoading';
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowUpRight, ChevronDown, Image as ImageIcon, ShieldCheck } from 'lucide-react';
 import { useSettings, fillSettingsTokens } from '../services/settingsService';
 import { imageUrl } from '../services/api';
@@ -22,22 +23,27 @@ function validate(values, selected, supplies, units, groups, form) {
   else if (values.locality.trim().length > 150) errors.locality = 'City or locality must be 150 characters or fewer.';
   if (values.supplyId) errors.items = 'Add the pending supply or clear its selection before continuing.';
   else if (!selected.length) errors.items = 'Please select at least one supply item.';
-  else if (selected.some(item => !supplies.some(supply => supply.id === item.itemId) || !units.some(unit => unit.id === item.unitId))) errors.items = 'A selected supply or unit is no longer available. Please review your items.';
+  else if (selected.some(item => !supplies.some(supply => supply.id === item.itemId && supply.unitIds.includes(item.unitId)) || !units.some(unit => unit.id === item.unitId))) errors.items = 'A selected supply or unit is no longer available. Please review your items.';
   if (!form.handoverOptions.some(item => item.id === values.handoverId)) errors.handoverId = 'Please choose a handover preference.';
   if (values.supplyNotes.trim().length > 1000) errors.supplyNotes = 'Additional information must be 1000 characters or fewer.';
   if (!values.consent) errors.consent = 'Please confirm that the information is accurate and agree to be contacted.';
   return errors;
 }
 
-function DonateSuppliesForm({ form, fill }) {
+function DonateSuppliesForm({ form, fill, initialCategory }) {
   const activeGroups = form.supplyGroups;
   const activeSupplies = form.supplies;
   const units = form.units;
+  const availableGroups = activeGroups.filter(group => activeSupplies.some(item => item.groupId === group.id));
+  const [categoryId, setCategoryId] = useState(() => availableGroups.some(group => group.id === initialCategory) ? initialCategory : '');
+  const categorySupplies = activeSupplies.filter(item => item.groupId === categoryId);
   const [values, setValues] = useState({
     fullName: '', phone: '', email: '', locality: '', supplyId: '', quantity: '1',
-    unitId: units[0]?.id || '', handoverId: '', supplyNotes: '', consent: false,
+    unitId: '', handoverId: '', supplyNotes: '', consent: false,
   });
   const [selected, setSelected] = useState([]);
+  const selectedSupply = categorySupplies.find(item => item.id === values.supplyId);
+  const availableUnits = units.filter(unit => selectedSupply?.unitIds.includes(unit.id));
   const [honeypot, setHoneypot] = useState('');
   const [errors, setErrors] = useState({});
   const [status, setStatus] = useState('idle');
@@ -47,10 +53,11 @@ function DonateSuppliesForm({ form, fill }) {
   const submitLock = useRef(false);
 
   useEffect(() => {
+    setCategoryId(previous => availableGroups.some(group => group.id === previous) ? previous : '');
     setValues(previous => ({
       ...previous,
       supplyId: activeSupplies.some(item => item.id === previous.supplyId) ? previous.supplyId : '',
-      unitId: units.some(item => item.id === previous.unitId) ? previous.unitId : (units[0]?.id || ''),
+      unitId: units.some(unit => unit.id === previous.unitId && activeSupplies.find(item => item.id === previous.supplyId)?.unitIds.includes(unit.id)) ? previous.unitId : '',
       handoverId: form.handoverOptions.some(item => item.id === previous.handoverId) ? previous.handoverId : '',
     }));
   }, [form]);
@@ -72,15 +79,15 @@ function DonateSuppliesForm({ form, fill }) {
     return event => {
       const target = event.target;
       const value = target.type === 'checkbox' ? target.checked : target.value;
-      setValues(previous => ({ ...previous, [key]: value }));
+      setValues(previous => ({ ...previous, [key]: value, ...(key === 'supplyId' ? { unitId: units.find(unit => categorySupplies.find(item => item.id === value)?.unitIds.includes(unit.id))?.id || '' } : {}) }));
       markEdited([key, ...(key === 'supplyId' ? ['items'] : [])]);
     };
   }
 
   function addSupply() {
     const quantity = Number(values.quantity);
-    const item = activeSupplies.find(entry => entry.id === values.supplyId);
-    const unit = units.find(entry => entry.id === values.unitId);
+    const item = categorySupplies.find(entry => entry.id === values.supplyId);
+    const unit = availableUnits.find(entry => entry.id === values.unitId);
     if (!item || !unit || !Number.isFinite(quantity) || quantity < 0.01) return;
     const rounded = Math.round(quantity * 100) / 100;
     setSelected(previous => {
@@ -89,7 +96,7 @@ function DonateSuppliesForm({ form, fill }) {
         ? previous.map(entry => entry === existing ? { ...entry, quantity: Math.round((entry.quantity + rounded) * 100) / 100 } : entry)
         : [...previous, { itemId: item.id, itemLabel: item.label, unitId: unit.id, unitLabel: unit.label, quantity: rounded }];
     });
-    setValues(previous => ({ ...previous, supplyId: '', quantity: '1' }));
+    setValues(previous => ({ ...previous, supplyId: '', unitId: '', quantity: '1' }));
     markEdited(['items']);
   }
 
@@ -106,7 +113,7 @@ function DonateSuppliesForm({ form, fill }) {
     if (Object.keys(next).length) {
       setStatus('idle');
       const first = Object.keys(next)[0];
-      document.getElementById(first === 'items' ? 'supplies-supplyId' : `supplies-${first}`)?.focus();
+      document.getElementById(first === 'items' ? (categoryId ? 'supplies-supplyId' : 'supplies-category') : `supplies-${first}`)?.focus();
       return;
     }
     submitLock.current = true;
@@ -129,8 +136,9 @@ function DonateSuppliesForm({ form, fill }) {
       });
       setStatus('success');
       setReference(result.reference || '');
-      setValues({ fullName: '', phone: '', email: '', locality: '', supplyId: '', quantity: '1', unitId: units[0]?.id || '', handoverId: '', supplyNotes: '', consent: false });
+      setValues({ fullName: '', phone: '', email: '', locality: '', supplyId: '', quantity: '1', unitId: '', handoverId: '', supplyNotes: '', consent: false });
       setSelected([]);
+      setCategoryId('');
       setErrors({});
       setHoneypot('');
       requestId.current = null;
@@ -138,7 +146,7 @@ function DonateSuppliesForm({ form, fill }) {
       if (error.fields) {
         setErrors(previous => ({ ...previous, ...error.fields }));
         const first = Object.keys(error.fields)[0];
-        if (first) setTimeout(() => document.getElementById(first === 'items' ? 'supplies-supplyId' : `supplies-${first}`)?.focus(), 0);
+        if (first) setTimeout(() => document.getElementById(first === 'items' ? (categoryId ? 'supplies-supplyId' : 'supplies-category') : `supplies-${first}`)?.focus(), 0);
       }
       setStatus('error');
       setErrorMessage(error.message || 'Your contribution could not be sent. Please try again.');
@@ -148,28 +156,33 @@ function DonateSuppliesForm({ form, fill }) {
   }
 
   const quantityNumber = Number(values.quantity);
-  const canAdd = Boolean(values.supplyId) && Number.isFinite(quantityNumber) && quantityNumber >= 0.01 && quantityNumber <= 1000000;
+  const canAdd = Boolean(selectedSupply && availableUnits.some(unit => unit.id === values.unitId)) && Number.isFinite(quantityNumber) && quantityNumber >= 0.01 && quantityNumber <= 1000000;
   const described = (key, hint) => (errors[key] ? `supplies-${key}-error` : (hint ? `supplies-${key}-help` : undefined));
 
   return <form className="supplies-form" noValidate onSubmit={submit}>
     <span className="supplies-eyebrow">{fill(form.label)}</span>
     <h2>{fill(form.heading)}</h2>
-    <p>{fill(form.description)}</p>
+    <MobileParagraph>{fill(form.description)}</MobileParagraph>
     <div className="supplies-choice">
+      <label className="supplies-category" htmlFor="supplies-category">Supply category
+        <select id="supplies-category" value={categoryId} aria-invalid={!!errors.items && !categoryId} aria-describedby={errors.items && !categoryId ? 'supplies-items-error' : undefined} onChange={event => {
+          setCategoryId(event.target.value);
+          setValues(previous => ({ ...previous, supplyId: '', unitId: '', quantity: '1' }));
+          markEdited(['items']);
+        }}>
+          <option value="">Choose a category</option>
+          {availableGroups.map(group => <option key={group.id} value={group.id}>{fill(group.label)}</option>)}
+        </select>
+      </label>
       <label htmlFor="supplies-supplyId">{fill(form.supplyLabel)}
-        <select id="supplies-supplyId" value={values.supplyId} onChange={set('supplyId')} aria-invalid={errors.items ? 'true' : 'false'} aria-describedby={errors.items ? 'supplies-items-error' : undefined}>
-          <option value="">{fill(form.supplyPlaceholder)}</option>
-          {activeGroups.map(group => {
-            const groupItems = activeSupplies.filter(item => item.groupId === group.id);
-            return groupItems.length > 0 ? <optgroup key={group.id} label={fill(group.label)}>
-              {groupItems.map(item => <option key={item.id} value={item.id}>{fill(item.label)}</option>)}
-            </optgroup> : null;
-          })}
+        <select id="supplies-supplyId" disabled={!categoryId} value={values.supplyId} onChange={set('supplyId')} aria-invalid={errors.items ? 'true' : 'false'} aria-describedby={errors.items ? 'supplies-items-error' : undefined}>
+          <option value="">{categoryId ? fill(form.supplyPlaceholder) : 'Choose a category first'}</option>
+          {categorySupplies.map(item => <option key={item.id} value={item.id}>{fill(item.label)}</option>)}
         </select>
       </label>
       <div className="supplies-add">
         <label htmlFor="supplies-quantity">{fill(form.quantityLabel)}<input id="supplies-quantity" type="number" min="0.01" step="any" inputMode="decimal" disabled={!values.supplyId} value={values.quantity} onChange={event => { setValues(previous => ({ ...previous, quantity: event.target.value })); markEdited(['items']); }} /></label>
-        <label htmlFor="supplies-unitId">{fill(form.unitLabel)}<select id="supplies-unitId" value={values.unitId} onChange={event => { setValues(previous => ({ ...previous, unitId: event.target.value })); markEdited(['items']); }} disabled={!values.supplyId}>{units.map(item => <option key={item.id} value={item.id}>{fill(item.label)}</option>)}</select></label>
+        <label htmlFor="supplies-unitId">{fill(form.unitLabel)}<select id="supplies-unitId" value={values.unitId} onChange={event => { setValues(previous => ({ ...previous, unitId: event.target.value })); markEdited(['items']); }} disabled={!values.supplyId}><option value="" disabled>{values.supplyId ? 'Choose a unit' : 'Choose a supply first'}</option>{availableUnits.map(item => <option key={item.id} value={item.id}>{fill(item.label)}</option>)}</select></label>
         <button type="button" disabled={!canAdd} onClick={addSupply}>{fill(form.addButtonText)}</button>
       </div>
       {selected.length > 0 && <div className="supplies-chips">{selected.map((item, index) => <button type="button" key={item.itemId + item.unitId} onClick={() => removeSupply(index)} aria-label={`Remove ${item.itemLabel}`}>{item.itemLabel} — {item.quantity} {item.unitLabel} ×</button>)}</div>}
@@ -225,6 +238,8 @@ function DonateSuppliesForm({ form, fill }) {
 }
 
 export default function DonateSupplies() {
+  const [searchParams] = useSearchParams();
+  const initialCategory = searchParams.get('category') || '';
   const { settings } = useSettings();
   const { content, error, retry } = useGetInvolved('donate-supplies');
   const [imageReady, setImageReady] = useState(false);
@@ -261,7 +276,7 @@ export default function DonateSupplies() {
         <div>
           <span className="supplies-eyebrow">{fill(intro.label)}</span>
           <h2>{fill(intro.heading)}</h2>
-          {intro.paragraphs.map((paragraph, index) => <p key={index}>{fill(paragraph)}</p>)}
+          {intro.paragraphs.map((paragraph, index) => <MobileParagraph key={index}>{fill(paragraph)}</MobileParagraph>)}
           <a className="supplies-button" href="#supplies-form">{fill(intro.buttonText)} <ArrowUpRight size={18} /></a>
         </div>
         <div className="supplies-photo">
@@ -272,13 +287,13 @@ export default function DonateSupplies() {
     </section>
     <section className="supplies-section supplies-ivory" id="supplies-form">
       <div className="supplies-container supplies-form-layout">
-        <DonateSuppliesForm form={content.form} fill={fill} />
+        <DonateSuppliesForm key={initialCategory} form={content.form} fill={fill} initialCategory={initialCategory} />
         <aside className="supplies-sidebar">
           <ShieldCheck size={34} aria-hidden="true" />
           {content.additional.sidebar.map((block, index) => <div key={block.id}>
             {index > 0 && <hr />}
             <h3>{fill(block.heading)}</h3>
-            {block.text && <p>{fill(block.text)}</p>}
+            {block.text && <MobileParagraph>{fill(block.text)}</MobileParagraph>}
             {block.steps.length > 0 && <ol>{block.steps.map((step, i) => <li key={i}>{fill(step)}</li>)}</ol>}
           </div>)}
         </aside>
@@ -291,7 +306,7 @@ export default function DonateSupplies() {
         <div className="public-faq-grid">
           {testimonials.items.map(item => <details key={item.id}>
             <summary>{fill(item.question)}<ChevronDown size={21} aria-hidden="true" /></summary>
-            <p>{fill(item.answer)}</p>
+            <MobileParagraph>{fill(item.answer)}</MobileParagraph>
           </details>)}
         </div>
       </div>

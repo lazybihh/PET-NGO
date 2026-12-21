@@ -7,6 +7,21 @@ const ID_PATTERN = /^[a-z0-9-]{1,64}$/;
 
 const option = (id, label, groupId) => ({ id, label, active: true, ...(groupId ? { groupId } : {}) });
 
+const defaultSupplyUnits = {
+  'animal-food': ['kg', 'packets', 'bags'],
+  'feeding-bowls': ['pieces'], bedding: ['pieces'], 'clean-blankets': ['pieces'],
+  'cleaning-supplies': ['pieces', 'packets', 'boxes', 'litres'],
+  'other-animal-essentials': ['pieces', 'packets', 'boxes', 'bags'],
+  'dry-groceries': ['kg', 'packets', 'bags'], clothing: ['pieces'], blankets: ['pieces'],
+  'hygiene-items': ['pieces', 'packets', 'boxes', 'litres'], stationery: ['pieces', 'packets', 'boxes'],
+  'other-human-essentials': ['pieces', 'packets', 'boxes', 'bags'],
+};
+
+export function supplyUnitIds(item, units) {
+  const assigned = item.unitIds ?? defaultSupplyUnits[item.id] ?? ['pieces'];
+  return assigned.filter(id => units.some(unit => unit.id === id));
+}
+
 export const getInvolvedDefaults = {
   volunteer: {
     banner: { image: '/images/banner-share.jpg', alt: 'Kind Pet Soul — Every life deserves love', title: 'Volunteer' },
@@ -314,7 +329,7 @@ function readOptions(value, label, { max = 30, groupIds = null } = {}) {
   const ids = new Set();
   const labels = new Set();
   const items = value.map((item, index) => {
-    readKeys(item, groupIds ? ['id', 'label', 'active', 'groupId'] : ['id', 'label', 'active'], `${label} option ${index + 1}`);
+    readKeys(item, groupIds ? ['id', 'label', 'active', 'groupId', 'unitIds'] : ['id', 'label', 'active'], `${label} option ${index + 1}`);
     if (typeof item.id !== 'string' || !ID_PATTERN.test(item.id)) throw invalid(`Each option in ${label} needs a stable ID.`);
     if (ids.has(item.id)) throw invalid(`Option IDs in ${label} must be unique.`);
     ids.add(item.id);
@@ -325,7 +340,8 @@ function readOptions(value, label, { max = 30, groupIds = null } = {}) {
     if (typeof item.active !== 'boolean') throw invalid(`Each option in ${label} needs an active status.`);
     if (groupIds) {
       if (typeof item.groupId !== 'string' || !groupIds.includes(item.groupId)) throw invalid(`Each option in ${label} must belong to a valid category.`);
-      return { id: item.id, label: text, active: item.active, groupId: item.groupId };
+      if (item.unitIds !== undefined && (!Array.isArray(item.unitIds) || item.unitIds.some(id => typeof id !== 'string') || new Set(item.unitIds).size !== item.unitIds.length)) throw invalid('Supply units must be a list of unique unit IDs.');
+      return { id: item.id, label: text, active: item.active, groupId: item.groupId, ...(item.unitIds !== undefined ? { unitIds: item.unitIds } : {}) };
     }
     return { id: item.id, label: text, active: item.active };
   });
@@ -499,6 +515,12 @@ export function validateGetInvolvedContent(type, input, allowedImages = new Set(
     form.supplyGroups = readSupplyGroups(input.form.supplyGroups);
     form.supplies = readOptions(input.form.supplies, 'Supply options', { groupIds: supplyGroupIds });
     form.units = readOptions(input.form.units, 'Units');
+    form.supplies = form.supplies.map(item => {
+      const unitIds = supplyUnitIds(item, form.units);
+      if (item.unitIds && unitIds.length !== item.unitIds.length) throw invalid(`Unknown unit assigned to ${item.label}.`);
+      if (item.active && !unitIds.some(id => form.units.some(unit => unit.id === id && unit.active))) throw invalid(`Choose at least one active unit for ${item.label}.`);
+      return { ...item, unitIds };
+    });
     form.handoverOptions = readOptions(input.form.handoverOptions, 'Handover options');
     const activeGroups = new Set(form.supplyGroups.filter(group => group.active).map(group => group.id));
     if (!form.supplies.some(item => item.active && activeGroups.has(item.groupId))) {
@@ -519,10 +541,13 @@ export function getInvolvedImageUrls(content) {
 }
 
 export function adminGetInvolvedContent(doc) {
+  const form = Array.isArray(doc.form.supplyGroups)
+    ? { ...doc.form, supplies: doc.form.supplies.map(item => ({ ...item, unitIds: supplyUnitIds(item, doc.form.units) })) }
+    : doc.form;
   return {
     banner: doc.banner,
     introduction: doc.introduction,
-    form: doc.form,
+    form,
     additional: doc.additional,
     revision: doc.revision,
     updatedAt: doc.updatedAt,
@@ -546,7 +571,8 @@ export function publicGetInvolvedContent(doc) {
     content.form.supplyGroups = activeGroups.map(({ id, label }) => ({ id, label }));
     content.form.supplies = (content.form.supplies || [])
       .filter(item => item.active && activeIds.has(item.groupId))
-      .map(({ id, label, groupId }) => ({ id, label, groupId }));
+      .map(item => ({ id: item.id, label: item.label, groupId: item.groupId, unitIds: supplyUnitIds(item, content.form.units) }))
+      .filter(item => item.unitIds.length > 0);
   }
   return content;
 }

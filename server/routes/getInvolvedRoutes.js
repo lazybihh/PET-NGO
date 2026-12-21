@@ -7,7 +7,7 @@ import { once } from 'node:events';
 import { rateLimit } from 'express-rate-limit';
 import GetInvolved, {
   adminGetInvolvedContent, getInvolvedDefaults, getInvolvedImageUrls, pageKeys, publicGetInvolvedContent,
-  supplyGroupIds, validateGetInvolvedContent,
+  supplyGroupIds, supplyUnitIds, validateGetInvolvedContent,
 } from '../models/GetInvolved.js';
 import InvolvementRequest, {
   allowedNextStatuses, canTransition, exportFileNames, referencePrefixes, requestStatuses, statusLabels,
@@ -366,9 +366,10 @@ async function handleSubmission(type, req, res) {
           errors.items = 'A selected supply is no longer available. Please review your items.';
           break;
         }
-        const unitLabel = validOptionId(raw.unitId) ? units.get(raw.unitId) : null;
+        const item = supplies.get(raw.itemId);
+        const unitLabel = validOptionId(raw.unitId) && supplyUnitIds(item, formOptions.units).includes(raw.unitId) ? units.get(raw.unitId) : null;
         if (!unitLabel) {
-          errors.items = 'A selected unit is no longer available. Please review your items.';
+          errors.items = 'The selected unit is not available for this supply. Please review your items.';
           break;
         }
         const quantity = typeof raw.quantity === 'number' ? raw.quantity : Number(String(raw.quantity ?? '').trim());
@@ -376,7 +377,6 @@ async function handleSubmission(type, req, res) {
           errors.items = 'Enter a quantity between 0.01 and 1,000,000.';
           break;
         }
-        const item = supplies.get(raw.itemId);
         items.push({
           itemId: item.id,
           itemLabel: item.label,

@@ -108,6 +108,8 @@
 .supplies-photo {  }
 .supplies-button:disabled { opacity:.5; cursor:not-allowed; }
 .supplies-choice label { display:flex;flex-direction:column;gap:6px; }
+.supplies-choice .supplies-category { margin-bottom:16px; }
+.supplies-choice select:disabled { background-color:#f4f5f1; cursor:not-allowed; }
 .supplies-add { display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end;margin-top:12px; }
 .supplies-add input { width:100%;min-width:0;min-height:50px;border:1px solid #bdcbbd;border-radius:8px;padding:10px; }
 .supplies-add button { min-height:50px;background:#063d28;color:white;border:0;border-radius:8px;padding:10px 16px; }

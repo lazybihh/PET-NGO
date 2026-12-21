@@ -1,0 +1,9 @@
+.mobile-paragraph-text { display: contents; }
+.mobile-paragraph-toggle { display: none; }
+
+@media (max-width: 767px) {
+  .mobile-paragraph-text { display: block; }
+  .mobile-paragraph-text.is-collapsed { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+  .mobile-paragraph .mobile-paragraph-toggle { display: inline-block; padding: 3px 0; margin-top: 5px; border: 0; background: transparent; color: #075339; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; min-height: 32px; }
+  .mobile-paragraph-toggle:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+}

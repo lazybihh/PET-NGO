@@ -52,7 +52,7 @@ function Field({ label, value, onChange, multiline = false, maxLength = 180, row
   return <label className="adm-sup-field"><span>{label}</span>{multiline ? <textarea rows={rows} {...props} /> : <input type="text" {...props} />}{hint && <small className="adm-sup-hint">{hint}</small>}</label>;
 }
 
-function OptionGroup({ title, hint, items, onChange, placeholder = 'Select an option', groups }) {
+function OptionGroup({ title, hint, items, onChange, placeholder = 'Select an option', groups, units }) {
   const active = items.filter(item => item.active);
   const activeGroups = groups ? groups.filter(group => group.active) : null;
   const update = (index, patch) => onChange(items.map((item, i) => i === index ? { ...item, ...patch } : item));
@@ -65,7 +65,7 @@ function OptionGroup({ title, hint, items, onChange, placeholder = 'Select an op
   const add = () => {
     if (items.length >= 30) return;
     const defaultGroup = groups?.find(group => group.active)?.id || groups?.[0]?.id;
-    onChange([...items, { id: `opt-${crypto.randomUUID().slice(0, 8)}`, label: 'New option', active: true, ...(groups ? { groupId: defaultGroup } : {}) }]);
+    onChange([...items, { id: `opt-${crypto.randomUUID().slice(0, 8)}`, label: 'New option', active: true, ...(groups ? { groupId: defaultGroup, unitIds: [] } : {}) }]);
   };
   return <div className="adm-sup-subcard">
     <div className="adm-sup-row"><h4>{title} ({items.length})</h4><button type="button" onClick={add} disabled={items.length >= 30}><Plus size={17} /> Add option</button></div>
@@ -86,6 +86,13 @@ function OptionGroup({ title, hint, items, onChange, placeholder = 'Select an op
           {groups.map(group => <option key={group.id} value={group.id}>{group.label}{!group.active ? ' (inactive)' : ''}</option>)}
         </select>
       </label>}
+      {units && <fieldset className="adm-sup-unit-options">
+        <legend>Allowed units</legend>
+        {units.map(unit => <label className="adm-sup-check" key={unit.id}>
+          <input type="checkbox" checked={item.unitIds.includes(unit.id)} onChange={event => update(index, { unitIds: event.target.checked ? [...item.unitIds, unit.id] : item.unitIds.filter(id => id !== unit.id) })} />
+          {unit.label}{!unit.active ? ' (inactive)' : ''}
+        </label>)}
+      </fieldset>}
     </div>)}
     <div className="adm-sup-preview">
       <strong>Preview dropdown</strong>
@@ -317,8 +324,8 @@ export default function AdminDonateSupplies() {
               </div>
             </div>
             <SupplyGroupsEditor groups={form.supplyGroups} onChange={groups => patch('form', 'supplyGroups', groups)} />
-            <OptionGroup title="Supply items" hint="Stable IDs let past contributions keep their original item labels. Only active items in active categories appear on the public form. Renaming or removing an item does not change past records." items={form.supplies} groups={form.supplyGroups} placeholder={form.supplyPlaceholder} onChange={items => patch('form', 'supplies', items)} />
-            <OptionGroup title="Units" hint="Only active units appear in the public dropdown. Original unit labels are stored with each contribution." items={form.units} placeholder="Unit" onChange={items => patch('form', 'units', items)} />
+            <OptionGroup title="Supply items" hint="Choose the allowed units for each supply. Only active items in active categories appear on the public form." items={form.supplies} groups={form.supplyGroups} units={form.units} placeholder={form.supplyPlaceholder} onChange={items => patch('form', 'supplies', items)} />
+            <OptionGroup title="Units" hint="Active units can be assigned to individual supplies. Original unit labels are stored with each contribution." items={form.units} placeholder="Unit" onChange={items => change(next => { next.form.units = items; next.form.supplies = next.form.supplies.map(supply => ({ ...supply, unitIds: supply.unitIds.filter(id => items.some(unit => unit.id === id)) })); })} />
             <OptionGroup title="Handover preferences" hint="Only active preferences appear in the public dropdown." items={form.handoverOptions} placeholder={form.handoverPlaceholder} onChange={items => patch('form', 'handoverOptions', items)} />
             <div className="adm-sup-subcard">
               <h3>Privacy notice and submission</h3>
