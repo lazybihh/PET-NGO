@@ -176,3 +176,5 @@
   font-size: 16px;
   cursor: pointer;
 }
+.adm-top-notifications { position:relative; display:grid; place-items:center; width:36px; height:36px; border:1px solid #d8e1d6; border-radius:8px; color:#063d28; flex:none; }
+.adm-top-notifications i { position:absolute; top:5px; right:5px; width:9px; height:9px; background:#d43838; border:1px solid white; border-radius:50%; }
