@@ -39,6 +39,9 @@ function Intro({ animal, back, onApply, ctaRef }) {
   const sub = photos[1] && !subFailed ? photos[1] : null;
   const available = animal.status === 'available';
   const lede = describeAnimal(animal);
+  const summary = animal.summary?.trim();
+  const description = animal.description?.trim();
+  const showSummary = summary && summary !== description;
   return (
     <section className="and-intro">
       <div className="and-container">
@@ -56,6 +59,7 @@ function Intro({ animal, back, onApply, ctaRef }) {
               </span>}
             {lede && <MobileParagraph className="and-lede">{lede}</MobileParagraph>}
             <p className="and-breed"><span>Breed</span>{animal.breed || 'Not confirmed'}</p>
+            {showSummary && <MobileParagraph className="and-description and-summary">{summary}</MobileParagraph>}
             {animal.description && <MobileParagraph className="and-description">{animal.description}</MobileParagraph>}
             <div className="and-cta">
               {available
