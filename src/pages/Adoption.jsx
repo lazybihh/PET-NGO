@@ -197,7 +197,12 @@ export default function Adoption() {
             )}
           </div>
           <div className="adp-grid">
-            {results.slice((page - 1) * PER_PAGE, page * PER_PAGE).map(a => <article className="adp-card" key={a.id}>
+            {results.slice((page - 1) * PER_PAGE, page * PER_PAGE).map(a => {
+              const details = ['dogs', 'cats', 'children']
+                .filter(key => a.compatibilityMeanings?.[key] !== 'unknown')
+                .map(key => `${key[0].toUpperCase()}${key.slice(1)}: ${a.compatibilityLabels?.[key] || a.compatibility?.[key]}`);
+              if (a.specialCareMeaning && a.specialCareMeaning !== 'unknown') details.push(`Special care: ${a.specialCareLabel}`);
+              return <article className="adp-card" key={a.id}>
               <Photo animal={a} />
               <div className="adp-card-body">
                 <div className="adp-card-top">
@@ -220,9 +225,11 @@ export default function Adoption() {
                 {a.summary && <p className="adp-summary">
                   {a.summary}
                 </p>}
+                {details.length > 0 && <p className="adp-meta">{details.join(' · ')}</p>}
                 <Link className="adp-card-link" to={`/adoption/${a.slug}`} state={{ returnSearch: params.toString() }}>Meet {a.name}<ArrowUpRight size={20} /></Link>
               </div>
-            </article>)}
+              </article>;
+            })}
           </div>
           {loading && <p role="status">Loading animals…</p>}
           {error && <p role="alert">
