@@ -18,10 +18,14 @@ function validationError(message) {
   return error;
 }
 
-export function gatewayFailureMessage(error, stage) {
+export function isGatewayAuthError(error) {
   const gatewayStatus = Number(error?.statusCode || error?.status || error?.response?.status);
 
-  if (gatewayStatus === 401 || gatewayStatus === 403) {
+  return gatewayStatus === 401 || gatewayStatus === 403;
+}
+
+export function gatewayFailureMessage(error, stage) {
+  if (isGatewayAuthError(error)) {
     return 'Razorpay rejected the configured credentials. No payment was confirmed. Please contact the team before retrying this donation.';
   }
 
