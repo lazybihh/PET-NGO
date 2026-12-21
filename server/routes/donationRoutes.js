@@ -12,7 +12,7 @@ import Policy from '../models/Policies.js';
 import { requireAdmin } from '../middleware/auth.js';
 import { upload, storeImage, deleteImage, badRequest, uploadRoot } from '../middleware/upload.js';
 import { csvText, csvPhone, csvRow } from './contactRoutes.js';
-import { gatewayFailureMessage, getPaymentConfig, validateDonationInput } from '../utils/payment.js';
+import { isGatewayAuthError, gatewayFailureMessage, getPaymentConfig, validateDonationInput } from '../utils/payment.js';
 
 const router = Router();
 router.use(['/donation', '/admin/donation', '/admin/donations'], (req, res, next) => {
@@ -45,6 +45,15 @@ export async function serveDonationImage(req, res) {
   });
 }
 const publicPage = doc => ({ ...doc, _id: undefined, key: undefined, revision: undefined });
+// A local reservation can exist before Razorpay confirms an order.
+const unconfirmedOrder = { $and: [
+  { $eq: ['$provider', 'razorpay'] },
+  { $eq: ['$status', 'pending'] },
+  { $eq: [{ $ifNull: ['$gatewayOrderId', ''] }, ''] },
+] };
+const adminStatus = d => d.provider === 'razorpay' && d.status === 'pending' && !d.gatewayOrderId
+  ? 'order_unconfirmed' : d.status;
+
 const safeDonation = d => ({ reference: d.reference, amount: d.amountPaise / 100, currency: d.currency, purposeLabel: d.purposeLabel, status: d.status, mode: d.mode, provider: d.provider, paymentMethod: d.paymentMethod, paidAt: d.paidAt, createdAt: d.createdAt, refunds: d.refunds?.map(r => ({ amount: r.amountPaise / 100, status: r.status, reference: r.providerRefundId || '' })) || [] });
 const moneyMode = config => config.mode;
 
@@ -141,6 +150,17 @@ router.post('/donation/order', limit, async (req, res) => {
       if (config.provider !== previous.provider || config.mode !== previous.mode) throw Object.assign(new Error('The payment environment changed after this donation was started. Check its status before continuing.'), { status: 409 });
       try {
         if (!previous.gatewayOrderId && previous.provider === 'razorpay') {
+          if (previous.orderAuthRejected && previous.status === 'pending') {
+            // Only one concurrent retry may submit a replacement order.
+            const claimed = await Donation.findOneAndUpdate({
+              _id: previous._id,
+              gatewayOrderId: '',
+              status: 'pending',
+              orderAuthRejected: true,
+            }, { $set: { orderAuthRejected: false } }, { new: true });
+            if (!claimed) throw conflict('Another retry is in progress. Check this donation again shortly.');
+            return createCheckoutOrder(claimed, config, token, res);
+          }
           previous = await recoverOrder(gateway(config), previous, config.apiTimeoutMs);
           if (!previous) throw conflict('The original order is still unconfirmed. Retry this same request later.');
         }
@@ -161,13 +181,23 @@ router.post('/donation/order', limit, async (req, res) => {
   if (!accessToken) throw bad('A secure donation access token is required.');
   const reference = `KPS-${new Date().toISOString().slice(0,10).replaceAll('-','')}-${randomBytes(4).toString('hex').toUpperCase()}`;
   const demoOrder = config.provider === 'demo' ? 'DEMO-' + randomUUID() : '';
-  const donation = await Donation.create({ ...input, gatewayOrderId: demoOrder, reference, accessTokenHash: hash(accessToken), consent: { accepted: true, acceptedAt: new Date(), policyRevision: `privacy:${privacy.publishedVersion};terms:${terms.publishedVersion}` }, provider: config.provider, mode: moneyMode(config), status: 'pending', history: [{ status: 'pending', note: 'Donation order created.' }] });
+  const donation = await Donation.create({ ...input, gatewayOrderId: demoOrder, reference, accessTokenHash: hash(accessToken), consent: { accepted: true, acceptedAt: new Date(), policyRevision: `privacy:${privacy.publishedVersion};terms:${terms.publishedVersion}` }, provider: config.provider, mode: moneyMode(config), status: 'pending', history: [{ status: 'pending', note: demoOrder ? 'Demo order created.' : 'Order creation requested.' }] });
+  return createCheckoutOrder(donation, config, accessToken, res);
+});
+
+async function createCheckoutOrder(donation, config, accessToken, res) {
+  const { reference, gatewayOrderId: demoOrder } = donation;
+  let authRejected = false;
   try {
     let orderId = demoOrder;
     if (!orderId) {
       const order = await callGateway(() => gateway(config).orders.create({
         amount: donation.amountPaise, currency: 'INR', receipt: reference, notes: { donationReference: reference },
-      }), config.apiTimeoutMs);
+      }), config.apiTimeoutMs).catch(error => {
+        // Only an explicit rejection of creation permits a new attempt.
+        authRejected = isGatewayAuthError(error);
+        throw error;
+      });
       if (!matchesOrder(order, donation)) throw new Error('Order mismatch');
       orderId = order.id;
     }
@@ -177,13 +207,23 @@ router.post('/donation/order', limit, async (req, res) => {
     });
     noStore(res).status(201).json({ donation: safeDonation(donation), accessToken, provider: config.provider, mode: config.mode, orderId, keyId: config.keyId || '', name: donation.donor.name, email: donation.donor.email, phone: donation.donor.phone });
   } catch (error) {
-    await Donation.updateOne({ _id: donation._id, status: 'pending' }, {
-      $push: { history: { status: 'pending', note: 'Order creation unconfirmed. Recover by receipt.' } },
+    // Log the real cause server-side (never the secret) so a 503 can be diagnosed.
+    console.error('[donation] order creation failed:', {
+      reference,
+      status: error?.statusCode ?? error?.status,
+      code: error?.error?.code,
+      description: error?.error?.description || error?.message,
+    });
+    const note = authRejected
+      ? 'Razorpay rejected order authentication. Retry after correcting credentials.'
+      : 'Order creation unconfirmed. Recover by receipt.';
+    await Donation.updateOne({ _id: donation._id, status: 'pending', gatewayOrderId: '' }, {
+      $set: { orderAuthRejected: authRejected },
+      $push: { history: { status: 'pending', note } },
     });
     return noStore(res).status(503).json({ message: gatewayFailureMessage(error, 'create'), reference });
-
   }
-});
+}
 
 router.post('/donation/demo/complete', limit, async (req, res) => {
   const config = paymentConfig();
@@ -356,10 +396,13 @@ function reportingQuery(req) {
   if (['demo', 'test', 'live'].includes(req.query.mode)) query.mode = req.query.mode;
   else if (!req.query.mode || req.query.mode === 'active') query.mode = activeMode;
   else throw bad('Choose a single donation mode.');
-  if (req.query.status) {
+  if (req.query.status === 'order_unconfirmed') {
+    query.$expr = unconfirmedOrder;
+  } else if (req.query.status) {
     const statuses = ['pending', 'processing', 'successful', 'failed', 'cancelled', 'expired', 'partially_refunded', 'refunded'];
     if (!statuses.includes(req.query.status)) throw bad('Invalid donation status filter.');
     query.status = req.query.status;
+    if (query.status === 'pending') query.$expr = { $not: [unconfirmedOrder] };
   }
   if (req.query.provider) {
     if (!['demo', 'razorpay'].includes(req.query.provider)) throw bad('Invalid payment provider filter.');
@@ -403,10 +446,10 @@ router.get('/admin/donations/export', requireAdmin, async (req, res) => {
   const query = reportingQuery(req);
   noStore(res).type('text/csv').set('Content-Disposition', 'attachment; filename="donations.csv"');
   res.write(csvRow(['Reference', 'Name', 'Email', 'Phone', 'Amount INR', 'Purpose', 'Provider', 'Mode', 'Status', 'Date'].map(csvText)));
-  const cursor = Donation.find(query).sort({ createdAt: -1 }).select('reference donor amountPaise purposeLabel provider mode status createdAt').lean().cursor();
+  const cursor = Donation.find(query).sort({ createdAt: -1 }).select('reference donor amountPaise purposeLabel provider mode status gatewayOrderId createdAt').lean().cursor();
   try {
     for await (const d of cursor) {
-      const row = [d.reference, d.donor?.name, d.donor?.email, csvPhone(d.donor?.phone), (d.amountPaise / 100).toFixed(2), d.purposeLabel, d.provider, d.mode, d.status, d.createdAt?.toISOString()];
+      const row = [d.reference, d.donor?.name, d.donor?.email, csvPhone(d.donor?.phone), (d.amountPaise / 100).toFixed(2), d.purposeLabel, d.provider, d.mode, adminStatus(d), d.createdAt?.toISOString()];
       if (!res.write(csvRow(row.map((value, index) => index === 3 ? value : csvText(value))))) await once(res, 'drain');
     }
     res.end();
@@ -440,7 +483,7 @@ router.get('/admin/donations', requireAdmin, async (req, res) => {
         successful: { $sum: { $cond: [{ $in: ['$status', ['successful', 'partially_refunded', 'refunded']] }, 1, 0] } },
         received: { $sum: { $cond: [{ $in: ['$status', ['successful', 'partially_refunded', 'refunded']] }, '$amountPaise', 0] } },
         refunded: { $sum: { $reduce: { input: { $ifNull: ['$refunds', []] }, initialValue: 0, in: { $add: ['$$value', { $cond: [{ $eq: ['$$this.status', 'processed'] }, '$$this.amountPaise', 0] }] } } } },
-        pending: { $sum: { $cond: [{ $in: ['$status', ['pending', 'processing']] }, 1, 0] } },
+        pending: { $sum: { $cond: [{ $and: [{ $in: ['$status', ['pending', 'processing']] }, { $not: [unconfirmedOrder] }] }, 1, 0] } },
         failed: { $sum: { $cond: [{ $in: ['$status', ['failed']] }, 1, 0] } },
         thisMonthCount: { $sum: { $cond: [{ $and: [{ $in: ['$status', ['successful', 'partially_refunded', 'refunded']] }, { $gte: ['$paidAt', monthStart] }] }, 1, 0] } },
         thisMonthAmount: { $sum: { $cond: [{ $and: [{ $in: ['$status', ['successful', 'partially_refunded', 'refunded']] }, { $gte: ['$paidAt', monthStart] }] }, '$amountPaise', 0] } },
@@ -468,13 +511,13 @@ router.get('/admin/donations', requireAdmin, async (req, res) => {
   noStore(res).json({
     mode: effectiveMode,
     purposes: purposes.map(item => ({ id: item._id, label: item.label })),
-    items: rows.map(d => ({ ...safeDonation(d), _id: d._id, donor: d.donor, purposeId: d.purposeId, gatewayOrderId: d.gatewayOrderId, gatewayPaymentId: d.gatewayPaymentId, history: d.history, attempts: d.attempts, receipt: d.receipt, refunds: d.refunds, reconciliation: { attempts: d.reconcileAttempts || 0, lastAttemptAt: d.lastReconciledAt || null, nextAttemptAt: d.reconcileAfter || null, lastError: d.reconcileError || '' } })),
+    items: rows.map(d => ({ ...safeDonation(d), adminStatus: adminStatus(d), _id: d._id, donor: d.donor, purposeId: d.purposeId, gatewayOrderId: d.gatewayOrderId, gatewayPaymentId: d.gatewayPaymentId, history: d.history, attempts: d.attempts, receipt: d.receipt, refunds: d.refunds, reconciliation: { attempts: d.reconcileAttempts || 0, lastAttemptAt: d.lastReconciledAt || null, nextAttemptAt: d.reconcileAfter || null, lastError: d.reconcileError || '' } })),
     total, page, pages: Math.ceil(total / limitCount), stats: totals,
     trend: trend.map(item => ({ month: item._id, amount: item.amount, count: item.count })),
     purposeBreakdown: purposeRows.map(item => ({ id: item._id, label: item.label, amount: item.amount, count: item.count })),
   });
 });
-router.get('/admin/donations/:id', requireAdmin, async (req,res) => { const d = await Donation.findById(req.params.id).lean(); if (!d) throw notFound('Donation not found.'); noStore(res).json({ ...safeDonation(d), _id:d._id, donor:d.donor, purposeId:d.purposeId, gatewayOrderId:d.gatewayOrderId, gatewayPaymentId:d.gatewayPaymentId, attempts:d.attempts, history:d.history, refunds:d.refunds, receipt:d.receipt, consent:d.consent, reconciliation:{ attempts:d.reconcileAttempts || 0, lastAttemptAt:d.lastReconciledAt || null, nextAttemptAt:d.reconcileAfter || null, lastError:d.reconcileError || '' } }); });
+router.get('/admin/donations/:id', requireAdmin, async (req,res) => { const d = await Donation.findById(req.params.id).lean(); if (!d) throw notFound('Donation not found.'); noStore(res).json({ ...safeDonation(d), adminStatus: adminStatus(d), _id:d._id, donor:d.donor, purposeId:d.purposeId, gatewayOrderId:d.gatewayOrderId, gatewayPaymentId:d.gatewayPaymentId, attempts:d.attempts, history:d.history, refunds:d.refunds, receipt:d.receipt, consent:d.consent, reconciliation:{ attempts:d.reconcileAttempts || 0, lastAttemptAt:d.lastReconciledAt || null, nextAttemptAt:d.reconcileAfter || null, lastError:d.reconcileError || '' } }); });
 router.post('/admin/donations/:id/reconcile', requireAdmin, async (req, res) => {
   const donation = await Donation.findById(req.params.id);
   if (!donation) throw notFound('Donation not found.');
