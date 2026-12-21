@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { LayoutDashboard, PawPrint, ChevronDown, X, LogOut, LockKeyhole } from 'lucide-react';
 import './AdminSidebar.css';
+import { useDashboardData } from './DashboardData';
 
 export default function AdminSidebar({
   groups,
@@ -17,6 +18,7 @@ export default function AdminSidebar({
   signingOut
 }) {
   const [open, setOpen] = useState({});
+  const { notifications, dashboardTotal } = useDashboardData();
   const { key: locationKey } = useLocation();
   const [closedActiveKey, setClosedActiveKey] = useState(null);
   const { settings } = useSettings();
@@ -67,6 +69,7 @@ export default function AdminSidebar({
         >
           <LayoutDashboard size={20} aria-hidden="true" />
           <span>Dashboard</span>
+          {dashboardTotal > 0 && <i className="adm-side-notification" title={`${dashboardTotal} items need attention`} aria-label={`${dashboardTotal} items need attention`} />}
         </Link>
         <span className="adm-side-label">MANAGEMENT</span>
         {groups.map(({ title, Icon, children }, index) => {
@@ -89,6 +92,7 @@ export default function AdminSidebar({
                 <span>
                   {title}
                 </span>
+                {children.some(child => notifications[child.path] > 0) && <i className="adm-side-notification" title="New items need attention" aria-label="New items need attention" />}
                 <ChevronDown
                   size={16}
                   className={expanded ? 'adm-side-chevron adm-side-chevron--open' : 'adm-side-chevron'}
@@ -106,6 +110,7 @@ export default function AdminSidebar({
                       aria-current={activeItem?.path === child.path ? 'page' : undefined}
                     >
                       {child.title}
+                      {notifications[child.path] > 0 && <i className="adm-side-notification" title={`${notifications[child.path]} items need attention`} aria-label={`${notifications[child.path]} items need attention`} />}
                     </Link>
                   )
                   : (
