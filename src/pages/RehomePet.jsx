@@ -1,9 +1,9 @@
+import MobileParagraph from '../components/MobileParagraph';
 import PageLoading from '../components/PageLoading';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, ShieldCheck } from 'lucide-react';
 import { useSettings, fillSettingsTokens } from '../services/settingsService';
-import { imageUrl } from '../services/api';
 import { submitInvolvement, useGetInvolved } from '../services/getInvolvedService';
 import './RehomePet.css';
 
@@ -185,7 +185,7 @@ function RehomeForm({ form, fill }) {
   </label>;
   return <form className="rehome-form" noValidate onSubmit={submit}>
     <span className="rehome-eyebrow">{fill(form.label)}</span>
-    <h2>{fill(form.heading)}</h2><p>{fill(form.description)}</p>
+    <h2>{fill(form.heading)}</h2><MobileParagraph>{fill(form.description)}</MobileParagraph>
     <fieldset disabled={status === 'submitting'} className="rehome-form-fields">
     <div className="rehome-fields">
       <h3 className="rehome-wide rehome-group">Pet details</h3>
@@ -270,24 +270,17 @@ export default function RehomePet() {
   const intro = content.introduction;
   return <main className="rehome-page">
     <section className="rehome-hero">
-      <img width="1920" height="427" src={imageUrl(banner.image)} alt={banner.alt} />
-      <div className="rehome-container rehome-hero-inner">
-        <h1 className="rehome-sr">{fill(banner.title)}</h1>
-        <nav aria-label="Breadcrumb" className="rehome-crumb"><Link to="/">Home</Link><span>›</span><span>{fill(banner.title)}</span></nav>
+      <div className="rehome-container">
+        <nav aria-label="Breadcrumb" className="rehome-crumb"><Link to="/">Home</Link><span aria-hidden="true">/</span><span aria-current="page">{fill(banner.title)}</span></nav>
       </div>
-    </section>
-    <section className="rehome-section">
       <div className="rehome-container rehome-intro">
         <div>
           <span className="rehome-eyebrow">{fill(intro.label)}</span>
-          <h2>{fill(intro.heading)}</h2>
-          {intro.paragraphs.map((paragraph, index) => <p key={index}>{fill(paragraph)}</p>)}
+          <h1 className="rehome-page-title">{fill(intro.heading)}</h1>
+          {intro.paragraphs.map((paragraph, index) => <MobileParagraph key={index}>{fill(paragraph)}</MobileParagraph>)}
           <a className="rehome-button" href="#rehome-form">{fill(intro.buttonText)} <ArrowUpRight size={18} /></a>
         </div>
-        <div>
-          <img className="rehome-intro-image" src={imageUrl(intro.image || '/images/rehome-pet.jpg')} alt={intro.image ? intro.imageAlt : 'A volunteer introducing a puppy to a child'} />
-          {!intro.image && <aside className="rehome-urgent"><ShieldCheck size={28} /><h3>Keep your pet safe</h3><p>Wait for a confirmed arrangement. Never abandon your pet.</p></aside>}
-        </div>
+        <aside className="rehome-urgent"><ShieldCheck size={28} /><h3>Keep your pet safe</h3><p>Wait for a confirmed arrangement. Never abandon your pet.</p></aside>
       </div>
     </section>
     <section className="rehome-section" id="rehome-form">
@@ -298,7 +291,7 @@ export default function RehomePet() {
           {content.additional.sidebar.map((block, index) => <div key={block.id}>
             {index > 0 && <hr />}
             <h3>{fill(block.heading)}</h3>
-            {block.text && <p>{fill(block.text)}</p>}
+            {block.text && <MobileParagraph>{fill(block.text)}</MobileParagraph>}
             {block.steps.length > 0 && <ol>{block.steps.map((step, i) => <li key={i}>{fill(step)}</li>)}</ol>}
           </div>)}
         </aside>

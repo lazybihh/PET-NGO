@@ -9,8 +9,8 @@
 .rehome-page :focus-visible { outline:3px solid #b88915; outline-offset:3px; }
 .rehome-container { width:min(1360px,calc(100% - 80px)); margin-inline:auto; }
 .rehome-hero { position:relative; background:var(--iv); overflow:hidden; }
-.rehome-hero > img { display:block; width:100%; height:auto; }
-.rehome-hero-inner { position:absolute; inset:0; display:flex; align-items:flex-end; padding-bottom:18px; }
+.rehome-hero-inner { display:flex; flex-direction:column; align-items:flex-start; gap:12px; padding-block:clamp(20px,3vw,36px); }
+.rehome-page-title { font-family:var(--font-heading,Georgia,serif); font-size:clamp(26px,3vw,40px); line-height:1.3; color:var(--f); }
 .rehome-crumb { display:flex; gap:10px; align-items:center; background:var(--f); color:white; border-radius:30px; padding:6px 15px; font-size:13px; }
 .rehome-crumb a { color:white; text-decoration:none; }
 .rehome-sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
@@ -107,7 +107,6 @@
 .rehome-fields select { appearance:none; background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23927018' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center; padding-right:40px; border:1px solid #bdcbbd; border-radius:8px; min-height:50px; width:100%; color:#202020; font:inherit; }
 .rehome-photo {  }
 .rehome-button:disabled { opacity:.5; cursor:not-allowed; }
-.rehome-hero > img { aspect-ratio:1920 / 427; object-fit:contain; }
 .rehome-form { background:white; }
 .rehome-page select:hover { border-color:var(--g); }
 .rehome-page select { cursor:pointer; }
@@ -187,4 +186,9 @@
 .rehome-photo-grid .rehome-preview button { justify-self:start; }
 
 .rehome-form-fields { border: 0; padding: 0; margin: 0; min-width: 0; }
-.rehome-intro-image { width: 100%; aspect-ratio: 3 / 2; object-fit: contain; border-radius: 12px; }
+.rehome-hero { padding:18px 0 32px; border-bottom:1px solid #e1e7de; }
+.rehome-hero .rehome-crumb { display:flex; background:transparent; color:inherit; padding:0; border-radius:0; font-size:16px; margin-bottom:24px; flex-wrap:wrap; }
+.rehome-hero .rehome-crumb a { color:inherit; }
+.rehome-hero .rehome-page-title { font-size:clamp(30px,3.6vw,48px); margin-bottom:14px; }
+.rehome-hero .rehome-urgent { background:#fff; }
+@media (max-width:600px) { .rehome-hero .rehome-crumb { font-size:14px; margin-bottom:18px; } }
