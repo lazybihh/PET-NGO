@@ -188,6 +188,7 @@ async function runReconciliation({ client, config, settings, now, model, reconci
   const query = {
     provider: 'razorpay',
     mode: paymentConfig.mode,
+    orderAuthRejected: { $ne: true },
     status: { $in: unresolvedStatuses },
     createdAt: { $gte: cutoff },
     $or: [{ reconcileAfter: { $exists: false } }, { reconcileAfter: null }, { reconcileAfter: { $lte: now } }],
