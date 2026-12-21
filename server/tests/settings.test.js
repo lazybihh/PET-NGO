@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import net from 'node:net';
 import { once } from 'node:events';
-import { migrateLegacySocialLinks } from '../models/SiteSettings.js';
+import SiteSettings, { migrateLegacySocialLinks } from '../models/SiteSettings.js';
 
 // A fresh random test database is used; the normal project database is never reset.
 const uri = process.env.TEST_MONGODB_URI;
@@ -24,6 +24,34 @@ test('migrates saved fixed social links without losing populated URLs', () => {
     { platform: 'youtube', label: 'YouTube', url: 'https://youtube.com/@example', order: 1 },
     { platform: 'linkedin', label: 'LinkedIn', url: 'https://linkedin.com/company/example', order: 2 },
   ]);
+});
+
+test('emergency contact accepts dialable numbers and rejects invalid phone values', () => {
+  const valid = new SiteSettings({ emergencyContact: { phone: '+91 (98765) 43210' } });
+  assert.equal(valid.validateSync()?.errors['emergencyContact.phone'], undefined);
+  assert.equal(valid.emergencyContact.buttonLabel, 'Emergency Call');
+  assert.equal(valid.emergencyContact.enabled, false);
+  assert.equal(valid.emergencyContact.floatingEnabled, true);
+  assert.equal(valid.emergencyContact.phone, '+919876543210');
+  assert.equal(valid.whatsappContact.enabled, true);
+
+  const invalid = new SiteSettings({ emergencyContact: { phone: 'tel:112' } });
+  assert.ok(invalid.validateSync()?.errors['emergencyContact.phone']);
+});
+
+test('quick contact normalizes and validates WhatsApp numbers independently', () => {
+  const valid = new SiteSettings({
+    emergencyContact: { phone: '+91 98765 43210', floatingEnabled: false },
+    whatsappContact: { phone: '+91 (98765) 43210', enabled: true, message: 'Hello!' },
+  });
+  assert.equal(valid.whatsappContact.phone, '+919876543210');
+  assert.equal(valid.validateSync()?.errors['whatsappContact.phone'], undefined);
+  assert.equal(valid.emergencyContact.floatingEnabled, false);
+  assert.equal(valid.whatsappContact.enabled, true);
+  for (const phone of ['javascript:alert(1)', '0123456789', '+12', '+1234567890123456']) {
+    const invalid = new SiteSettings({ whatsappContact: { phone } });
+    assert.ok(invalid.validateSync()?.errors['whatsappContact.phone']);
+  }
 });
 
 async function freePort() {
@@ -95,6 +123,14 @@ test('Site Settings API: authentication, validation, uploads, persistence and Ab
     const initial = await request('/api/settings');
     assert.equal(initial.response.status, 200);
     assert.equal(initial.data.branding.name, 'Kind Pet Soul');
+    assert.deepEqual(initial.data.emergencyContact, {
+      phone: '+917206202992',
+      buttonLabel: 'Emergency Call',
+      supportingText: 'Call our team for urgent animal or community assistance.',
+      enabled: false,
+      floatingEnabled: true,
+    });
+    assert.deepEqual(initial.data.whatsappContact, { phone: '+917206202992', enabled: true, message: '' });
     assert.deepEqual(initial.data.socialLinks, [
       { platform: 'facebook', label: 'Facebook', url: 'https://www.facebook.com/kindpetsoul/', order: 0 },
     ]);
@@ -109,6 +145,14 @@ test('Site Settings API: authentication, validation, uploads, persistence and Ab
     draft.branding.name = 'Test welfare organisation';
     draft.contact.phone = '+91 98765 43210';
     draft.contact.email = 'contact@example.test';
+    draft.emergencyContact = {
+      phone: '+919876543210',
+      buttonLabel: 'Call for urgent help',
+      supportingText: 'Call us if an animal or person needs urgent assistance.',
+      enabled: true,
+      floatingEnabled: false,
+    };
+    draft.whatsappContact = { phone: '+919876543210', enabled: true, message: 'Hello Kind Pet Soul!' };
     draft.socialLinks = [
       { platform: 'instagram', label: 'Instagram', url: 'https://www.instagram.com/example/', order: 0 },
       { platform: 'other', label: 'Volunteer updates', url: 'https://example.test/social', order: 1 },
@@ -130,6 +174,12 @@ test('Site Settings API: authentication, validation, uploads, persistence and Ab
     invalid.socialLinks[0].order = 0;
     invalid.contact.phone = 'invalid';
     assert.equal((await update(invalid)).response.status, 400);
+    invalid.contact.phone = '+91 98765 43210';
+    invalid.emergencyContact.phone = 'javascript:alert(1)';
+    assert.equal((await update(invalid)).response.status, 400);
+    invalid.emergencyContact.phone = '+91 (98765) 43210';
+    invalid.emergencyContact.enabled = 'yes';
+    assert.equal((await update(invalid)).response.status, 400);
     const forbidden = await request('/api/admin/settings', { method: 'PUT', headers: { origin: 'https://other.invalid' }, body: multipart(draft) });
     assert.equal(forbidden.response.status, 403);
     assert.equal((await update(draft, Buffer.from('not an image'))).response.status, 400);
@@ -141,6 +191,8 @@ test('Site Settings API: authentication, validation, uploads, persistence and Ab
     const publicData = (await request('/api/settings')).data;
     assert.equal(publicData.contact.email, draft.contact.email);
     assert.equal(publicData.contact.phone, draft.contact.phone);
+    assert.deepEqual(publicData.emergencyContact, draft.emergencyContact);
+    assert.deepEqual(publicData.whatsappContact, draft.whatsappContact);
     assert.equal(publicData.metadata.title, draft.metadata.title);
     assert.deepEqual(publicData.socialLinks, draft.socialLinks);
     const edited = structuredClone(saved.data);
@@ -169,6 +221,8 @@ test('Site Settings API: authentication, validation, uploads, persistence and Ab
     assert.equal(persisted.branding.name, draft.branding.name);
     assert.equal(persisted.branding.logo, replaced.data.branding.logo);
     assert.equal(persisted.contact.email, draft.contact.email);
+    assert.deepEqual(persisted.emergencyContact, draft.emergencyContact);
+    assert.deepEqual(persisted.whatsappContact, draft.whatsappContact);
     assert.deepEqual(persisted.socialLinks, edited.socialLinks);
     await stop();
     const migrationConnection = await mongoose.createConnection(uri, { dbName, serverSelectionTimeoutMS: 5000 }).asPromise();
