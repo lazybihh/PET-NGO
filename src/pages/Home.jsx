@@ -16,8 +16,6 @@ import {
   Users,
   MapPin,
   Utensils,
-  ChevronLeft,
-  ChevronRight,
   Image as ImageIcon,
 } from 'lucide-react';
 
@@ -156,6 +154,7 @@ function HomeContent({ data }) {
   const contact = contactDetails(settings.contact);
   const [activeBanner, setActiveBanner] = useState(0);
   const [paused, setPaused] = useState(false);
+  const touchStart = useRef(null);
 
   useEffect(() => {
     const motion = window.matchMedia(
@@ -178,6 +177,26 @@ function HomeContent({ data }) {
       (i + banners.length) % banners.length
     );
   };
+
+  function startBannerSwipe(event) {
+    if (event.target.closest?.('a')) {
+      touchStart.current = null;
+      return;
+    }
+    const touch = event.touches[0];
+    touchStart.current = touch ? { x: touch.clientX, y: touch.clientY } : null;
+  }
+
+  function finishBannerSwipe(event) {
+    const start = touchStart.current;
+    touchStart.current = null;
+    const touch = event.changedTouches[0];
+    if (!start || !touch) return;
+    const horizontal = touch.clientX - start.x;
+    const vertical = touch.clientY - start.y;
+    if (Math.abs(horizontal) < 45 || Math.abs(horizontal) <= Math.abs(vertical)) return;
+    goTo(activeBanner + (horizontal < 0 ? 1 : -1));
+  }
 
   const { data: activityMedia } = useMedia('activities');
   const { data: galleryMedia } = useMedia('gallery');
@@ -263,6 +282,9 @@ function HomeContent({ data }) {
         onMouseLeave={() => setPaused(false)}
         onFocus={() => setPaused(true)}
         onBlur={() => setPaused(false)}
+        onTouchStart={startBannerSwipe}
+        onTouchEnd={finishBannerSwipe}
+        onTouchCancel={() => { touchStart.current = null; }}
       >
         {banners.map((b, index) => (
           <div
@@ -294,42 +316,6 @@ function HomeContent({ data }) {
           {banners[activeBanner].tag}
         </span>
 
-        <div className="home-hero-controls">
-          <button
-            type="button"
-            className="home-hero-arrow"
-            onClick={() => goTo(activeBanner - 1)}
-            aria-label="Previous banner"
-          >
-            <ChevronLeft size={18} />
-          </button>
-
-          <div className="home-hero-dots">
-            {banners.map((b, i) => (
-              <button
-                type="button"
-                key={b.id}
-                className={`home-hero-dot ${
-                  i === activeBanner
-                    ? 'home-hero-dot-active'
-                    : ''
-                }`}
-                onClick={() => goTo(i)}
-                aria-label={`Show banner ${i + 1}`}
-                aria-current={i === activeBanner}
-              />
-            ))}
-          </div>
-
-          <button
-            type="button"
-            className="home-hero-arrow"
-            onClick={() => goTo(activeBanner + 1)}
-            aria-label="Next banner"
-          >
-            <ChevronRight size={18} />
-          </button>
-        </div>
       </section>
 
       {/* QUICK ACTIONS */}
