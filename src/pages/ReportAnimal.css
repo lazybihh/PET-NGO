@@ -100,8 +100,7 @@
 @media(max-width:900px) {
 .report-intro { grid-template-columns:1fr }
 }
-.report-upload { padding:20px;border:1px dashed #9bb39e;border-radius:12px;background:var(--iv);display:grid;gap:10px }
-.report-upload input::file-selector-button { border:0;background:var(--f);color:white;padding:9px 13px;border-radius:6px;margin-right:10px;font:600 17px var(--font-body) }
+.report-upload { grid-template-columns:minmax(0,1fr); padding:clamp(12px,3vw,20px);border:1px dashed #9bb39e;border-radius:12px;background:var(--iv);display:grid;gap:10px }
 .report-preview span { overflow-wrap:anywhere;min-width:0 }
 .report-fields select { appearance:none; background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23927018' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center; padding-right:40px; border:1px solid #bdcbbd; border-radius:8px; min-height:50px; width:100%; color:#202020; font:inherit; }
 .report-photo {  }
