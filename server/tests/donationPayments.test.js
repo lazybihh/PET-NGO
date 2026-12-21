@@ -11,7 +11,7 @@ import Donation from '../models/Donation.js';
 import Admin from '../models/Admin.js';
 import Policy from '../models/Policies.js';
 import PaymentEvent from '../models/PaymentEvent.js';
-import { initializeDonationPage } from '../models/DonationPage.js';
+import DonationPage, { initializeDonationPage } from '../models/DonationPage.js';
 import { sessionHash, SESSION_COOKIE } from '../middleware/auth.js';
 
 const hash = value => createHash('sha256').update(value).digest('hex');
@@ -490,6 +490,18 @@ test('webhook-free Razorpay verification and reconciliation', { skip: !process.e
     }
   });
 
+  await t.test('unconfirmed orders are separate from pending payments', async () => {
+    await Donation.deleteMany({});
+    const local = await createDonation({ gatewayOrderId: '' });
+    const linked = await createDonation();
+    const pending = await request('/admin/donations?mode=test&status=pending', 200, undefined, admin);
+    assert.equal(pending.stats.pending, 1);
+    assert.deepEqual(pending.items.map(row => row.reference), [linked.reference]);
+    const attempts = await request('/admin/donations?mode=test&status=order_unconfirmed', 200, undefined, admin);
+    assert.deepEqual(attempts.items.map(row => row.reference), [local.reference]);
+    assert.equal(attempts.items[0].adminStatus, 'order_unconfirmed');
+  });
+
   await t.test('admin reconciliation, unresolved review, mode separation, demo isolation and scheduler', async () => {
     await Donation.deleteMany({});
     const razorpayDonation = await createDonation({ createdAt: new Date(Date.now() - 8 * 86400000) });
@@ -635,4 +647,67 @@ test('order recovery accepts only a unique matching receipt and never creates an
   const ambiguous = buildClient({ orders: [order, { ...order, id: 'order_second' }] });
   assert.equal(await recoverOrder(ambiguous, donation), null);
   assert.equal(update.mock.callCount(), 1);
+});
+
+
+test('only confirmed order authentication rejections permit a fresh creation', async t => {
+  const original = process.env;
+  process.env = { ...original, NODE_ENV: 'test', PAYMENT_MODE: 'auto', RAZORPAY_KEY_ID: 'rzp_test_fixture', RAZORPAY_KEY_SECRET: 'fixture' };
+  t.after(() => {
+    process.env = original;
+    setGatewayFactory(null);
+  });
+  const purposes = [{ id: 'general', label: 'General', active: true }];
+  t.mock.method(DonationPage, 'findOne', () => ({ lean: () => ({ form: { minimum: 1, maximum: 1000, purposes } }) }));
+  t.mock.method(Policy, 'find', () => ({ select: () => ({ lean: () => [
+    { key: 'privacy', published: true }, { key: 'terms', published: true },
+  ] }) }));
+  let saved;
+  t.mock.method(Donation, 'findOne', () => ({ select: () => saved && { ...saved } }));
+  t.mock.method(Donation, 'create', data => {
+    saved = { currency: 'INR', ...data, _id: 'fixture' };
+    return saved;
+  });
+  function update(filter, patch) {
+    if (Object.keys(filter).some(key => filter[key] !== saved[key])) return null;
+    Object.assign(saved, patch.$set);
+    return { ...saved };
+  }
+  t.mock.method(Donation, 'updateOne', update);
+  t.mock.method(Donation, 'findOneAndUpdate', update);
+  const handler = donationRoutes.stack.find(layer => layer.route?.path === '/donation/order').route.stack.at(-1).handle;
+  const body = { requestId: randomUUID(), accessToken: accessToken(), name: 'Example', phone: '9876543210', amount: 500, purposeId: 'general', consent: true };
+  async function submit() {
+    const response = {
+      set() { return this; },
+      status(code) { this.code = code; return this; },
+      json() {},
+    };
+    try {
+      await handler({ body }, response);
+      return response.code;
+    } catch (error) {
+      if (error.status !== 409) throw error;
+      return error.status;
+    }
+  }
+  for (const failure of [401, 403, 504]) {
+    saved = null;
+    let creates = 0;
+    setGatewayFactory(() => ({ orders: {
+      async create(data) {
+        creates++;
+        if (creates === 1) throw Object.assign(new Error('Gateway error'), { statusCode: failure });
+        return { ...data, id: 'order_example' };
+      },
+      async all() { return { items: [] }; },
+    } }));
+    assert.equal(await submit(), 503);
+    const reference = saved.reference;
+    const results = await Promise.all([submit(), submit()]);
+    assert.deepEqual(results.sort(), failure === 504 ? [409, 409] : [201, 409]);
+    assert.equal(creates, failure === 504 ? 1 : 2);
+    assert.equal(saved.reference, reference);
+    assert.equal(saved.gatewayOrderId, failure === 504 ? '' : 'order_example');
+  }
 });
