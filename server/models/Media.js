@@ -35,8 +35,8 @@ export const defaults = {
         "images": [
           {
             "src": "/images/home/activity-1.jpg",
-            "alt": "Volunteers washing a dog outdoors",
-            "caption": "Volunteers helping with animal care"
+            "alt": "A volunteer feeds a donkey carrots",
+            "caption": "Feeding a donkey"
           }
         ],
         "location": "",
@@ -47,8 +47,8 @@ export const defaults = {
         "sample": true,
         "slug": "community-feeding",
         "title": "Community feeding initiatives",
-        "coverImage": "/images/home/animal-feeding.jpg",
-        "coverAlt": "A volunteer sets out bowls for dogs on a neighbourhood street",
+        "coverImage": "/images/home/activity-1.jpg",
+        "coverAlt": "A volunteer feeds a donkey carrots",
         "summary": "How volunteers can organise regular food and water stops for community animals and leave each location clean.",
         "involvement": "Offer a regular time slot or help collect bowls and supplies.",
         "content": [
@@ -85,8 +85,8 @@ export const defaults = {
         "sample": true,
         "slug": "animal-rescue-care",
         "title": "Care for animals in need",
-        "coverImage": "/images/home/animal-rescue.jpg",
-        "coverAlt": "A veterinary caregiver examines a dog",
+        "coverImage": "/images/home/activity-2.jpg",
+        "coverAlt": "A volunteer brushes a horse",
         "summary": "A clear location and a reliable contact can help a rescue team find an animal and coordinate its care.",
         "involvement": "Help with calls, transport coordination or requested supplies.",
         "content": [
@@ -659,7 +659,7 @@ export const defaults = {
       {
         "id": "photo-1",
         "src": "/images/home/animal-rescue.jpg",
-        "title": "Veterinary care for a dog",
+        "title": "A caregiver treating an injured calf",
         "portrait": false,
         "categoryId": "animal-rescue-care",
         "sample": true,
@@ -668,7 +668,7 @@ export const defaults = {
       {
         "id": "photo-2",
         "src": "/images/home/animal-feeding.jpg",
-        "title": "Food and water for street dogs",
+        "title": "A volunteer feeding a cow and goat",
         "portrait": false,
         "categoryId": "animal-feeding",
         "sample": true,
@@ -686,7 +686,7 @@ export const defaults = {
       {
         "id": "photo-4",
         "src": "/images/home/gallery-1.jpg",
-        "title": "A cat resting outdoors",
+        "title": "A pigeon being cared for outdoors",
         "portrait": false,
         "categoryId": "animal-rescue-care",
         "sample": true,
@@ -695,7 +695,7 @@ export const defaults = {
       {
         "id": "photo-5",
         "src": "/images/volunteer-intro.jpg",
-        "title": "Volunteers caring for dogs",
+        "title": "Volunteers preparing food packs",
         "portrait": false,
         "categoryId": "community-volunteers",
         "sample": true,
@@ -713,7 +713,7 @@ export const defaults = {
       {
         "id": "photo-7",
         "src": "/images/home/activity-1.jpg",
-        "title": "Caregivers bathing a dog",
+        "title": "A volunteer feeding a donkey carrots",
         "portrait": false,
         "categoryId": "animal-rescue-care",
         "sample": true,
@@ -740,7 +740,7 @@ export const defaults = {
       {
         "id": "photo-10",
         "src": "/images/home/gallery-4.jpg",
-        "title": "Cats resting in a shelter",
+        "title": "Rabbits eating carrots",
         "portrait": false,
         "categoryId": "animal-rescue-care",
         "sample": true,
@@ -749,7 +749,7 @@ export const defaults = {
       {
         "id": "photo-11",
         "src": "/images/home/activity-2.jpg",
-        "title": "Animal welfare awareness session",
+        "title": "A volunteer brushing a horse",
         "portrait": false,
         "categoryId": "community-volunteers",
         "sample": true,
@@ -767,7 +767,7 @@ export const defaults = {
       {
         "id": "photo-13",
         "src": "/images/about/our-story.jpg",
-        "title": "Feeding dogs outdoors",
+        "title": "A caregiver with a cow and calf",
         "portrait": false,
         "categoryId": "animal-feeding",
         "sample": true,
