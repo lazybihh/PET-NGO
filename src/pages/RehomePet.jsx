@@ -1,3 +1,4 @@
+import PhotoPicker from '../components/PhotoPicker';
 import MobileParagraph from '../components/MobileParagraph';
 import PageLoading from '../components/PageLoading';
 import { useEffect, useRef, useState } from 'react';
@@ -199,9 +200,9 @@ function RehomeForm({ form, fill }) {
       {field('careRequirements','careLabel',2000,{kind:'textarea',required:false})}
       <div className="rehome-wide rehome-upload">
         <label htmlFor="rehome-photo">{fill(form.photoLabel)}</label>
-        <p id="rehome-photo-guide" className="rehome-help">Up to three JPG or PNG photographs, 5 MB each. Photographs are private and only visible to signed-in administrators. Only attach photographs of your pet, without people, addresses or identifying documents. Approved photos may be used for a carefully reviewed adoption listing if you agree during follow-up.</p>
-        <input id="rehome-photo" name="photo" ref={uploadRef} type="file" multiple accept="image/jpeg,image/png" onChange={handlePhoto} disabled={photoLoading || status === 'submitting' || photos.length >= 3} aria-invalid={Boolean(photoError || errors.photo) ? 'true' : 'false'} aria-describedby={photoError || errors.photo ? 'rehome-photo-guide rehome-photo-error' : 'rehome-photo-guide'} />
-        <p className="rehome-help" role="status">{photoLoading ? 'Checking photographs…' : `${photos.length} of 3 photographs selected`}</p>
+        <PhotoPicker kind={'pet'} guideId="rehome-photo-guide" loading={photoLoading} count={photos.length}>
+          <input id="rehome-photo" name="photo" ref={uploadRef} type="file" multiple accept="image/jpeg,image/png" onChange={handlePhoto} disabled={photoLoading || status === 'submitting' || photos.length >= 3} aria-invalid={Boolean(photoError || errors.photo) ? 'true' : 'false'} aria-describedby={photoError || errors.photo ? 'rehome-photo-guide rehome-photo-error' : 'rehome-photo-guide'} />
+        </PhotoPicker>
         {(photoError || errors.photo) && <div>
           <p id="rehome-photo-error" role="alert" className="rehome-error">{photoError || errors.photo}</p>
           <button type="button" disabled={status === 'submitting'} onClick={() => { setPhotoError(''); markEdited(['photo']); }}>Dismiss message</button>
