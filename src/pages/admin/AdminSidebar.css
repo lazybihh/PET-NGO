@@ -114,6 +114,9 @@
 .adm-side-item svg {
   flex: none;
 }
+.adm-side-item { position:relative; }
+.adm-side-notification { display:inline-block; width:9px; height:9px; border-radius:50%; background:#ff716b; flex:none; margin-left:auto; }
+.adm-side--collapsed .adm-side-notification { position:absolute; right:6px; top:6px; }
 
 .adm-side-item:hover {
   background: #ffffff10;
