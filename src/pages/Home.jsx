@@ -33,7 +33,7 @@ const workLinks = [
   { to: '/animal-rescue', icon: HeartHandshake },
   { to: '/animal-feeding', icon: PawPrint },
   { to: '/human-welfare', icon: Users },
-  { to: '/human-rescue', icon: HandHeart, fallbackImage: '/images/home-human-rescue.jpg' },
+  { to: '/human-rescue', icon: HandHeart, fallbackImage: '/images/donation-human-support.jpg' },
 ];
 const involvementLinks = [
   { to: '/volunteer', icon: Users },
