@@ -17,7 +17,7 @@ const causes = [{ Icon: PawPrint, title: 'Animal rescue & care', text: 'Support 
 const fallbackFaqs = [['How will my contribution be used?', 'Contributions support our animal and human welfare initiatives. Contact our team for information about current needs and allocation.'], ['Can I choose a cause?', 'You can indicate your preferred cause in the form.'], ['Can I donate supplies instead?', 'Yes. Visit our Donate Supplies page to learn how to offer food and essential items.']];
 const money = value => Number(value || 0).toLocaleString('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
 
-function Modal({ title, children, footer, onClose, busy = false }) {
+function Modal({ title, children, footer, error, onClose, busy = false }) {
 
   const dialog = useRef(null);
   useEffect(() => {
@@ -53,7 +53,12 @@ function Modal({ title, children, footer, onClose, busy = false }) {
           <button className="don-modal-close" type="button" onClick={onClose} disabled={busy} aria-label="Close dialog"><X size={18}/></button>
         </header>
         <div className="don-modal-body">{children}</div>
-        {footer && <footer className="don-modal-footer">{footer}</footer>}
+        {footer && (
+          <footer className="don-modal-footer">
+            {error && <p className="don-modal-error" role="alert">{error}</p>}
+            {footer}
+          </footer>
+        )}
       </section>
     </div>
   );
@@ -196,11 +201,15 @@ export default function Donate() {
     {modal === 'review' && (
       <Modal
         title="Review your contribution"
-        onClose={() => setModal('')}
+        busy={busy}
+        error={error}
+        onClose={() => !busy && setModal('')}
         footer={
           <div className="don-modal-actions">
             <button type="button" className="don-secondary" disabled={busy} onClick={() => setModal('')}>Edit donation</button>
-            <button type="button" className="don-primary" disabled={busy} onClick={startPayment}>Proceed to payment <ArrowRight size={18}/></button>
+            <button type="button" className="don-primary" disabled={busy} onClick={startPayment}>
+              {busy ? <>Connecting to payment gateway <LoaderCircle className="don-spin" size={18}/></> : <>Proceed to payment <ArrowRight size={18}/></>}
+            </button>
           </div>
         }
       >
@@ -217,13 +226,13 @@ export default function Donate() {
         {page?.supporting?.paymentNotice && <p className="don-modal-notice">{page.supporting.paymentNotice}</p>}
         <p className="don-modal-note"><ShieldCheck size={17}/> Secure checkout. Your card, UPI PIN and banking credentials are never collected by this website.</p>
         {config?.mode === 'demo' && <p className="don-demo-label">Demo payment · No money will be transferred.</p>}
-        {error && <p className="don-modal-error" role="alert">{error}</p>}
       </Modal>
     )}
     {modal === 'demo' && (
       <Modal
         title="Demo checkout"
         busy={busy}
+        error={error}
         onClose={() => !busy && setModal('')}
         footer={
           <div className="don-demo-actions">
@@ -242,7 +251,6 @@ export default function Donate() {
           </dl>
         </div>
         <p className="don-modal-note"><Info size={17}/> Demo only. No money will be transferred. Do not enter payment credentials.</p>
-        {error && <p className="don-modal-error" role="alert">{error}</p>}
         {busy && <p className="don-modal-note"><LoaderCircle className="don-spin" size={17}/> Processing simulated result…</p>}
       </Modal>
     )}
