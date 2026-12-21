@@ -298,3 +298,151 @@
 .adm-adoption-animal p {
   font-size: 15px;
 }
+.adm-adoption-care-heading {
+  align-items: center;
+  margin-bottom: 0;
+}
+.adm-adoption-care-heading h3 {
+  margin: 0;
+}
+.adm-adoption-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: #10251c99;
+}
+.adm-adoption-modal {
+  display: grid;
+  gap: 18px;
+  width: min(780px, 100%);
+  max-height: min(90vh, 860px);
+  overflow: auto;
+  padding: clamp(18px, 4vw, 30px);
+  color: #143a29;
+  background: #fbfcf8;
+  border: 1px solid #d5dfd2;
+  border-radius: 14px;
+  box-shadow: 0 22px 70px #071d1380;
+}
+.adm-adoption-modal-head, .adm-adoption-modal-foot {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+}
+.adm-adoption-modal-head p {
+  margin-top: 6px;
+}
+.adm-adoption-modal-head > button {
+  min-width: 42px;
+  padding: 8px;
+  font-size: 24px;
+  line-height: 1;
+}
+.adm-adoption-option-list {
+  display: grid;
+  gap: 12px;
+  max-height: 42vh;
+  overflow-y: auto;
+}
+.adm-adoption-field-management {
+  display: grid;
+  gap: 12px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #dbe3d8;
+}
+.adm-adoption-field-management h3 {
+  margin: 0;
+  font-size: 19px;
+}
+.adm-adoption-field-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(140px, .7fr);
+  gap: 12px;
+  align-items: end;
+  padding: 14px;
+  background: #fff;
+  border: 1px solid #dbe3d8;
+  border-radius: 10px;
+}
+.adm-adoption-field-add {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(140px, .6fr) auto;
+  gap: 12px;
+  align-items: end;
+  padding-top: 12px;
+}
+.adm-adoption-option-note {
+  color: #65796b;
+}
+.adm-adoption-option-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(140px, .7fr);
+  gap: 12px;
+  align-items: end;
+  padding: 14px;
+  background: #fff;
+  border: 1px solid #dbe3d8;
+  border-radius: 10px;
+}
+.adm-adoption-option-actions {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.adm-adoption-option-actions button {
+  min-height: 38px;
+  padding: 8px 11px;
+}
+.adm-adoption-option-meta {
+  grid-column: 1 / -1;
+  color: #65796b;
+  font-size: 14px;
+}
+.adm-adoption-option-add {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(140px, .6fr) auto;
+  gap: 12px;
+  align-items: end;
+  padding-top: 16px;
+  border-top: 1px solid #dbe3d8;
+}
+.adm-adoption-modal-foot {
+  align-items: center;
+  padding-top: 16px;
+  border-top: 1px solid #dbe3d8;
+}
+.adm-adoption-modal-foot > span {
+  color: #65796b;
+  font-size: 14px;
+}
+@media (max-width: 620px) {
+  .adm-adoption-modal-backdrop {
+    place-items: end center;
+    padding: 8px;
+  }
+  .adm-adoption-modal {
+    max-height: 94vh;
+    border-radius: 14px 14px 8px 8px;
+  }
+  .adm-adoption-option-add {
+    grid-template-columns: 1fr;
+  }
+  .adm-adoption-field-add {
+    grid-template-columns: 1fr;
+  }
+  .adm-adoption-modal-foot {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .adm-adoption-modal-foot .adm-adoption-actions {
+    width: 100%;
+  }
+  .adm-adoption-modal-foot .adm-adoption-actions button {
+    flex: 1;
+  }
+}
