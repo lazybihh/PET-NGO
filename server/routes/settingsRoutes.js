@@ -42,7 +42,13 @@ router.put('/admin/settings', requireAdmin, upload.fields([{ name: 'logo', maxCo
   try { incoming = JSON.parse(req.body.content); } catch { throw badRequest('Invalid settings content.'); }
   if (!incoming || !Number.isInteger(incoming.revision)) throw badRequest('A valid revision is required.');
   if (incoming.revision !== existing.revision) return res.status(409).json({ message: 'Settings were updated elsewhere. Reload before saving.' });
+  const existingContent = settingsContent(existing);
   const fields = Object.fromEntries(sections.map(key => [key, incoming[key]]));
+  // Older editors may omit the newly introduced fields. Preserve saved values.
+  if (fields.whatsappContact === undefined) fields.whatsappContact = existingContent.whatsappContact;
+  if (fields.emergencyContact && fields.emergencyContact.floatingEnabled === undefined) {
+    fields.emergencyContact.floatingEnabled = existingContent.emergencyContact.floatingEnabled;
+  }
   if (sections.some(key => key === 'socialLinks'
     ? !Array.isArray(fields[key])
     : !fields[key] || typeof fields[key] !== 'object' || Array.isArray(fields[key]))) {
@@ -62,6 +68,8 @@ router.put('/admin/settings', requireAdmin, upload.fields([{ name: 'logo', maxCo
         if (typeof value[key] !== 'string') throw badRequest(`Invalid field: ${key}.`);
       } else if (typeof template[key] === 'number') {
         if (!Number.isInteger(value[key])) throw badRequest(`Invalid field: ${key}.`);
+      } else if (typeof template[key] === 'boolean') {
+        if (typeof value[key] !== 'boolean') throw badRequest(`Invalid field: ${key}.`);
       } else validateShape(template[key], value[key]);
     }
   }
