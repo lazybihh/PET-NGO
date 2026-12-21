@@ -13,17 +13,19 @@ import './SiteSettings.css';
 const tabs = [
   ['branding', 'Branding'],
   ['contact', 'Contact information'],
+  ['emergencyContact', 'Emergency & Quick Contact'],
   ['socialLinks', 'Social media'],
   ['headerFooter', 'Header & Footer'],
   ['metadata', 'SEO defaults'],
 ];
 
-function Field({ label, value, onChange, multiline = false, maxLength = 180, required = true, type = "text" }) {
+function Field({ label, value, onChange, multiline = false, maxLength = 180, required = true, type = "text", placeholder = '' }) {
   const props = {
     value: value || '',
     onChange: event => onChange(event.target.value),
     maxLength,
     required,
+    placeholder,
   };
   return (
     <label className="adm-settings-field">
@@ -339,6 +341,46 @@ export default function SiteSettings() {
               {field(['contact', 'country'], 'Country', { maxLength: 80 })}
               {field(['contact', 'postalCode'], 'Postal code', { maxLength: 20, required: false })}
             </div>
+          </div>
+        );
+      case 'emergencyContact':
+        return (
+          <div className="adm-settings-fields">
+            <section className="adm-settings-subcard">
+              <h3>Emergency call button</h3>
+              <p className="adm-settings-hint">The homepage and floating buttons share this emergency phone number.</p>
+              <label className="adm-settings-check">
+                <input
+                  type="checkbox"
+                  checked={content.emergencyContact.enabled}
+                  onChange={event => change(['emergencyContact', 'enabled'], event.target.checked)}
+                />
+                Show the homepage emergency call button
+              </label>
+              <label className="adm-settings-check">
+                <input type="checkbox" checked={content.emergencyContact.floatingEnabled} onChange={event => change(['emergencyContact', 'floatingEnabled'], event.target.checked)} />
+                Show the floating emergency button
+              </label>
+              {field(['emergencyContact', 'phone'], 'Emergency phone number', {
+                maxLength: 30,
+                required: false,
+                type: 'tel',
+                placeholder: '+91 98765 43210',
+              })}
+              <p className="adm-settings-hint">Enter 7–15 digits, optionally with a leading +, spaces, parentheses or hyphens.</p>
+              {field(['emergencyContact', 'buttonLabel'], 'Button label', { maxLength: 40 })}
+              {field(['emergencyContact', 'supportingText'], 'Supporting text', { multiline: true, maxLength: 200 })}
+            </section>
+            <section className="adm-settings-subcard">
+              <h3>WhatsApp</h3>
+              <label className="adm-settings-check">
+                <input type="checkbox" checked={content.whatsappContact.enabled} onChange={event => change(['whatsappContact', 'enabled'], event.target.checked)} />
+                Show the floating WhatsApp button
+              </label>
+              {field(['whatsappContact', 'phone'], 'WhatsApp phone number (include country code)', { type: 'tel', maxLength: 30, required: false, placeholder: '+91 98765 43210' })}
+              <p className="adm-settings-hint">Use the full international number, including country code. Leave blank to hide the button.</p>
+              {field(['whatsappContact', 'message'], 'Default WhatsApp message', { multiline: true, maxLength: 500, required: false })}
+            </section>
           </div>
         );
       case 'socialLinks': {
