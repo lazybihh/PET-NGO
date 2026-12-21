@@ -37,24 +37,11 @@ Admin endpoints:
 Add these to the server `.env` (never commit real credentials and do not put them in frontend code):
 
 ```env
-PAYMENT_MODE=auto
 RAZORPAY_KEY_ID=
 RAZORPAY_KEY_SECRET=
-RAZORPAY_ALLOW_TEST_IN_PRODUCTION=false
-RAZORPAY_LIVE_ENABLED=false
-RAZORPAY_RECONCILE_ENABLED=true
-RAZORPAY_RECONCILE_INTERVAL_MS=60000
-RAZORPAY_RECONCILE_BATCH_SIZE=25
-RAZORPAY_RECONCILE_LOOKBACK_HOURS=168
-RAZORPAY_API_TIMEOUT_MS=8000
 ```
 
-Optional legacy webhook variables (leave disabled by default):
-
-```env
-RAZORPAY_WEBHOOKS_ENABLED=false
-RAZORPAY_WEBHOOK_SECRET=
-```
+Reconciliation runs automatically with built-in limits. The optional mode and production activation controls below are needed only for special deployments. Legacy webhook configuration is optional and disabled by default.
 
 Example placeholders only: `RAZORPAY_KEY_ID=rzp_test_XXXXXXXXXXXXXX` or `rzp_live_XXXXXXXXXXXXXX`, and `RAZORPAY_KEY_SECRET=your_key_secret`. Only the key ID and key secret are required for Razorpay. No webhook URL, webhook secret or webhook event is required.
 
@@ -86,13 +73,13 @@ Key ID and key secret must be supplied together. Key ID prefixes must match: `rz
 
 `startReconciliationScheduler()` runs inside the existing Express server after startup. It does not need Redis, a separate worker or webhooks.
 
-- It scans unresolved Razorpay donations with stored order IDs (pending, processing, failed, cancelled or expired), restricted to the active mode and a configurable lookback window.
+- It scans unresolved Razorpay donations (pending, processing, failed, cancelled or expired), restricted to the active mode and the last seven days. Missing order IDs are recovered by matching the original receipt.
 - It calls `GET /v1/orders/:id/payments` for each order, validates order, amount, currency and payment status, then updates donations through the same verified payment workflow used by `/donation/verify`.
 - Captured payments are recovered even when no frontend callback was received. Receipts are generated only once through the atomic payment update.
 - It handles multiple attempts: a captured or authorized payment is chosen ahead of failed attempts; failed attempts are recorded without overwriting a paid donation; a pending (`created`) attempt prevents premature failure marking.
 - Refund statuses are reconciled from `GET /v1/payments/:id/refunds` for captured payments with refunds.
-- Bounded batches (`RAZORPAY_RECONCILE_BATCH_SIZE`), interval (`RAZORPAY_RECONCILE_INTERVAL_MS`), lookback window (`RAZORPAY_RECONCILE_LOOKBACK_HOURS`) and API timeout (`RAZORPAY_API_TIMEOUT_MS`) limit gateway usage.
-- Temporary Razorpay API errors or timeouts never mark a donation as failed. The donation keeps its status, records a safe retry message, and is retried with exponential backoff up to 30 minutes. Retry metadata is stored in MongoDB, so recovery continues after a server restart.
+- Built-in limits of 25 records per batch, one-minute intervals, a seven-day lookback, and eight-second gateway request timeouts limit gateway usage.
+- Temporary Razorpay API errors or timeouts never mark a donation as failed. The donation keeps its status, records a safe retry message, and is retried with exponential backoff up to 16 minutes. Retry metadata is stored in MongoDB, so recovery continues after a server restart.
 - Only one reconciliation run executes at a time in a process. Concurrent processes are still safe because payment, refund and receipt updates use atomic database filters and unique indexes.
 
 ## Razorpay dashboard prerequisites (no webhooks)

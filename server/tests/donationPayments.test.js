@@ -73,7 +73,6 @@ test('webhook-free Razorpay verification and reconciliation', { skip: !process.e
     RAZORPAY_WEBHOOKS_ENABLED: '',
     RAZORPAY_ALLOW_TEST_IN_PRODUCTION: '',
     RAZORPAY_LIVE_ENABLED: '',
-    RAZORPAY_API_TIMEOUT_MS: '500',
   });
   await Promise.all([Donation.init(), PaymentEvent.init(), initializeDonationPage()]);
   await Policy.collection.insertMany(['terms', 'privacy'].map(key => ({ key, published: { title: key }, publishedVersion: 1 })));

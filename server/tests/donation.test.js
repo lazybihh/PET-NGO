@@ -37,12 +37,12 @@ test('payment provider selection requires only a Razorpay key pair and protects 
   assert.equal(getPaymentConfig(env({ RAZORPAY_KEY_ID: 'rzp_test_fixture', RAZORPAY_KEY_SECRET: 'secret', RAZORPAY_WEBHOOKS_ENABLED: 'true', RAZORPAY_WEBHOOK_SECRET: 'hook' })).webhookEnabled, true);
   assert.equal(getPaymentConfig(env({ RAZORPAY_KEY_ID: 'rzp_test_fixture', RAZORPAY_KEY_SECRET: 'secret', RAZORPAY_WEBHOOK_SECRET: 'hook' })).webhookEnabled, false);
   assert.throws(() => getPaymentConfig(env({ PAYMENT_MODE: 'unknown' })), /PAYMENT_MODE/);
-  const settings = getReconciliationSettings({ RAZORPAY_RECONCILE_INTERVAL_MS: '20000', RAZORPAY_RECONCILE_BATCH_SIZE: '7', RAZORPAY_RECONCILE_LOOKBACK_HOURS: '24', RAZORPAY_API_TIMEOUT_MS: '4000' });
-  assert.equal(settings.intervalMs, 20000);
-  assert.equal(settings.batchSize, 7);
-  assert.equal(settings.lookbackHours, 24);
-  assert.equal(settings.timeoutMs, 4000);
-  assert.equal(getReconciliationSettings({ RAZORPAY_RECONCILE_ENABLED: 'false' }).enabled, false);
+  const settings = getReconciliationSettings();
+  assert.equal(settings.intervalMs, 60000);
+  assert.equal(settings.batchSize, 25);
+  assert.equal(settings.lookbackHours, 168);
+  assert.equal(settings.timeoutMs, 8000);
+  assert.equal(settings.enabled, true);
 });
 
 test('gateway authentication failures give safe recovery guidance without exposing provider details', () => {

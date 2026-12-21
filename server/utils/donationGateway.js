@@ -263,7 +263,7 @@ async function runReconciliation({ client, config, settings, now, model, reconci
 let activeSchedulerStop = null;
 export function startReconciliationScheduler({ env = process.env, settings, logger = console, run = reconcileUnresolvedDonations } = {}) {
   if (activeSchedulerStop) return activeSchedulerStop;
-  const resolved = { ...getReconciliationSettings(env), ...(settings || {}) };
+  const resolved = { ...getReconciliationSettings(), ...(settings || {}) };
   if (!resolved.enabled) return () => {};
   let stopped = false;
   let timer = null;
