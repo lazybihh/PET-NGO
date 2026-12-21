@@ -51,6 +51,28 @@
   color: var(--gold);
 }
 
+.nav-top-links .nav-emergency-call {
+  min-height: 36px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: #9b4540;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+.nav-top-links .nav-emergency-call:hover {
+  background: #843a36;
+  color: #fff;
+}
+
+.nav-top-links .nav-emergency-call:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+
 .nav-top svg {
   color: var(--gold);
   flex-shrink: 0;
@@ -673,6 +695,19 @@
   overflow-wrap: anywhere;
 }
 
+.nav-mobile-emergency {
+  display: grid;
+  gap: 3px;
+  width: 100%;
+}
+
+.nav-mobile-emergency span {
+  margin-left: 27px;
+  color: #647568;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
 .nav-mobile-address {
   display: flex;
   align-items: center;
@@ -803,11 +838,30 @@
   }
 
   .nav-top-links {
-    gap: 20px;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 8px;
+    max-width: 100%;
+  }
+
+  .nav-social-links {
+    flex-wrap: wrap;
+    justify-content: center;
   }
 
   .nav-email {
     display: none !important;
+  }
+
+  .nav-top-links .nav-emergency-call {
+    width: 40px;
+    min-width: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .nav-emergency-call span {
+    display: none;
   }
 
   .nav-social {
