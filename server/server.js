@@ -1,7 +1,4 @@
-import dotenv from 'dotenv';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-dotenv.config({ path: path.join(path.dirname(fileURLToPath(import.meta.url)), '.env') });
+import './config/env.js';
 import express from 'express';
 import { donationWebhook, startReconciliationScheduler } from './utils/donationGateway.js';
 import cors from 'cors';
