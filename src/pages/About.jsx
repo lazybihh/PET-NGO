@@ -1,4 +1,3 @@
-import MobileParagraph from '../components/MobileParagraph';
 import PageLoading from '../components/PageLoading';
 import { useSettings, contactDetails, usePageMetadata } from '../services/settingsService';
 
@@ -34,6 +33,21 @@ const valueIcons = {
   responsibility: ShieldCheck,
   community: Users,
 };
+
+/* Decorative line art; hidden from assistive technology */
+const art = {
+  leaf: 'M20 118C40 80 50 50 46 6M45 30C25 28 16 16 14 4C32 6 44 14 45 30M47 55C68 52 78 38 80 24C62 28 49 38 47 55M38 82C18 82 8 70 4 58C22 58 35 66 38 82',
+  paws: 'M22 96a11 9 0 1 0 .1 0M8 84a4 5 0 1 0 .1 0M18 76a4 5 0 1 0 .1 0M31 77a4 5 0 1 0 .1 0M62 46a11 9 0 1 0 .1 0M48 34a4 5 0 1 0 .1 0M58 26a4 5 0 1 0 .1 0M71 27a4 5 0 1 0 .1 0',
+  people: 'M25 42a10 10 0 1 0 .1 0M65 42a10 10 0 1 0 .1 0M5 100C5 62 45 62 45 100M45 100C45 62 85 62 85 100M45 30C25 16 34 2 45 12C56 2 65 16 45 30',
+};
+
+function Art({ type, className = '' }) {
+  return (
+    <svg className={`about-art ${className}`} viewBox="0 0 90 120" aria-hidden="true" focusable="false">
+      <path d={art[type]} />
+    </svg>
+  );
+}
 
 /* =========================================
    IMAGE COMPONENT
@@ -174,14 +188,13 @@ export default function About() {
           eager
         />
 
+        <svg className="about-wave" viewBox="0 0 1440 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <path fill="#EAF5ED" d="M0 50C160 50 220 22 380 22S580 82 740 82S940 30 1100 30S1300 55 1440 55V100H0Z" />
+          <path fill="#fff" d="M0 62C160 62 220 34 380 34S580 94 740 94S940 42 1100 42S1300 67 1440 67V100H0Z" />
+        </svg>
+
         <div className="about-container about-hero-content">
-          <h1
-            id="about-title"
-            className="about-hero-label"
-          >
-            <PawPrint size={19} aria-hidden="true" />
-            About Us
-          </h1>
+          <h1 id="about-title" className="about-sr-only">About Us</h1>
 
           <span className="about-location">
             <MapPin size={15} aria-hidden="true" />
@@ -204,97 +217,79 @@ export default function About() {
         </div>
       </header>
 
+      {/* WHO WE ARE */}
+
+      <section className="about-section about-who" aria-labelledby="about-who-title">
+        <div className="about-container about-who-grid">
+          <figure className="about-figure">
+            <img className="about-who-photo" src="/images/home/about.jpg" width="588" height="392" alt="Representative image of animal care" />
+            <figcaption>Representative image</figcaption>
+            <Art type="leaf" className="art-a" />
+            <div className="about-note">
+              <strong>{values.heading} {values.highlightedText}</strong>
+              <span>{values.items.map(item => item.title).join(', ')}</span>
+            </div>
+          </figure>
+          <div className="about-heading">
+            <span className="about-eyebrow">Who we are</span>
+            <h2 id="about-who-title">A community built on <em>compassion</em></h2>
+            <p>Kind Pet Soul is an animal and human welfare NGO{contact.location ? ` based in ${contact.location}` : ''}. We work to rescue, care for and rehabilitate animals.</p>
+            <p>We also extend support to people in need through practical assistance, awareness and community participation.</p>
+            <ul className="about-pillars">
+              <li><PawPrint aria-hidden="true" />Rescue and care</li>
+              <li><HeartHandshake aria-hidden="true" />Human support</li>
+              <li><Users aria-hidden="true" />Awareness and outreach</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
       {/* ANIMAL WELFARE */}
 
-      <section
-        className="about-section about-intro"
-        aria-labelledby="about-intro-title"
-      >
+      <section className="about-section about-animal" aria-labelledby="about-intro-title">
         <div className="about-container about-split">
           <div className="about-heading">
-            <span className="about-eyebrow">
-              {introduction.eyebrow}
-            </span>
-
-            <h2 id="about-intro-title">
-              {introduction.heading}
-              {" "}
-              <em>
-                {introduction.highlightedText}
-              </em>
-            </h2>
-
-            {introduction.paragraphs.map((paragraph, index) => (
-              <MobileParagraph key={index}>
-                {paragraph}
-              </MobileParagraph>
-            ))}
+            <span className="about-eyebrow">{introduction.eyebrow}</span>
+            <h2 id="about-intro-title">{introduction.heading} <em>{introduction.highlightedText}</em></h2>
+            {introduction.paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
+            <Link to="/animal-rescue" className="about-text-link">
+              Explore Animal Welfare
+              <ArrowUpRight size={17} aria-hidden="true" />
+            </Link>
           </div>
-
-          <div className="about-photo about-photo-intro">
-            <AboutImage
-              src={introduction.image}
-              label={introduction.imageAlt}
-              className="about-intro-image"
-            />
-
-            {introduction.caption && (
-              <span className="about-photo-label">
-                <PawPrint size={16} aria-hidden="true" />
-                {introduction.caption}
-              </span>
+          <figure className="about-figure">
+            <AboutImage src={introduction.image} label={introduction.imageAlt} />
+            {introduction.caption && <figcaption>{introduction.caption}</figcaption>}
+            <Art type="paws" className="art-a" />
+            <Art type="leaf" className="art-b" />
+            {values.items.find(item => item.key === 'compassion') && (
+              <span className="about-tag"><PawPrint size={20} aria-hidden="true" />{values.items.find(item => item.key === 'compassion').title}</span>
             )}
-          </div>
+          </figure>
         </div>
       </section>
 
       {/* HUMAN WELFARE */}
 
-      <section
-        id="human-rescue"
-        className="about-section about-story"
-        aria-labelledby="about-story-title"
-      >
-        <div className="about-container about-split about-story-grid">
-          <div className="about-photo about-photo-story">
-            <AboutImage
-              src={story.image}
-              label={story.imageAlt}
-              className="about-story-image"
-            />
-          </div>
-
+      <section id="human-rescue" className="about-section about-human" aria-labelledby="about-story-title">
+        <div className="about-container about-split">
           <div className="about-heading">
-            <span className="about-eyebrow">
-              {story.eyebrow}
-            </span>
-
-            <h2 id="about-story-title">
-              {story.heading}
-              {" "}
-              <em>
-                {story.highlightedText}
-              </em>
-            </h2>
-
-            {story.paragraphs.map((paragraph, index) => (
-              <MobileParagraph key={index}>
-                {paragraph}
-              </MobileParagraph>
-            ))}
-
-            <Link
-              to="/human-welfare"
-              className="about-text-link"
-            >
+            <span className="about-eyebrow">{story.eyebrow}</span>
+            <h2 id="about-story-title">{story.heading} <em>{story.highlightedText}</em></h2>
+            {story.paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
+            <Link to="/human-welfare" className="about-text-link">
               {story.buttonText}
-
-              <ArrowUpRight
-                size={17}
-                aria-hidden="true"
-              />
+              <ArrowUpRight size={17} aria-hidden="true" />
             </Link>
           </div>
+          <figure className="about-figure">
+            <AboutImage src={story.image} label={story.imageAlt} />
+            <Art type="people" className="art-a" />
+            <Art type="leaf" className="art-b" />
+            {values.items.find(item => item.key === 'community') && (
+              <span className="about-tag"><HandHeart size={20} aria-hidden="true" />{values.items.find(item => item.key === 'community').title}</span>
+            )}
+          </figure>
         </div>
       </section>
 
@@ -304,6 +299,8 @@ export default function About() {
         className="about-section about-purpose"
         aria-labelledby="about-purpose-title"
       >
+        <Art type="leaf" className="art-a" />
+        <Art type="leaf" className="art-b" />
         <div className="about-container">
           <div className="about-heading about-heading-center">
             <span className="about-eyebrow">
@@ -329,9 +326,9 @@ export default function About() {
                   {purpose.mission.title}
                 </h3>
 
-                <MobileParagraph>
+                <p>
                   {purpose.mission.description}
-                </MobileParagraph>
+                </p>
               </div>
             </div>
 
@@ -345,9 +342,9 @@ export default function About() {
                   {purpose.vision.title}
                 </h3>
 
-                <MobileParagraph>
+                <p>
                   {purpose.vision.description}
-                </MobileParagraph>
+                </p>
               </div>
             </div>
           </div>
@@ -374,9 +371,9 @@ export default function About() {
               </em>
             </h2>
 
-            <MobileParagraph>
+            <p>
               {values.description}
-            </MobileParagraph>
+            </p>
           </div>
 
           <div className="about-values-grid">
@@ -388,6 +385,7 @@ export default function About() {
                   key={key}
                 >
                   <div className="about-value-top">
+                    <span className="about-value-number" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
                     <span className="about-value-icon">
                       <Icon
                         size={28}
@@ -395,28 +393,16 @@ export default function About() {
                         aria-hidden="true"
                       />
                     </span>
-
-                    <span
-                      className="about-value-number"
-                      aria-hidden="true"
-                    >
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
                   </div>
 
                   <div className="about-value-content">
                     <h3>
                       {title}
                     </h3>
-                    <MobileParagraph>
+                    <p>
                       {description}
-                    </MobileParagraph>
+                    </p>
                   </div>
-
-                  <span
-                    className="about-value-accent"
-                    aria-hidden="true"
-                  />
                 </div>
               );
             })}
@@ -441,19 +427,6 @@ export default function About() {
 
             <p>
               {team.description}
-              {teamCards.length > 0 && (
-                <>
-                  {' '}
-                  <button
-                    type="button"
-                    className="about-team-view-all"
-                    onClick={() => setShowAllTeam(true)}
-                  >
-                    View all ({teamCards.length})
-                    <ChevronRight size={15} aria-hidden="true" />
-                  </button>
-                </>
-              )}
             </p>
           </div>
 
@@ -471,6 +444,7 @@ export default function About() {
                   />
 
                   <div className="about-team-info">
+                    {member.verified === false && <span className="about-team-note">Representative portrait, not a staff member</span>}
                     <h3>
                       {member.name}
                     </h3>
@@ -478,9 +452,17 @@ export default function About() {
                     <p>
                       {member.designation}
                     </p>
+
+                    {member.description && <p className="about-team-bio">{member.description}</p>}
                   </div>
                 </div>
               ))}
+          </div>
+          <div className="about-team-actions">
+            <button type="button" className="about-team-view-all" onClick={() => setShowAllTeam(true)}>
+              View all ({teamCards.length})
+              <ChevronRight size={16} aria-hidden="true" />
+            </button>
           </div>
         </div>
       </section>}
@@ -503,11 +485,12 @@ export default function About() {
               <div>
                 <span className="about-eyebrow">{team.eyebrow}</span>
                 <h2 id="about-team-modal-title">{team.heading}</h2>
-                <MobileParagraph>{teamCards.length} team members</MobileParagraph>
+                <p>{teamCards.length} team members</p>
               </div>
               <button
                 type="button"
                 className="about-team-modal-close"
+                autoFocus
                 aria-label="Close team members dialog"
                 onClick={() => setShowAllTeam(false)}
               >
@@ -525,8 +508,10 @@ export default function About() {
                       className="about-team-image"
                     />
                     <div className="about-team-info">
+                    {member.verified === false && <span className="about-team-note">Representative portrait, not a staff member</span>}
                       <h3>{member.name}</h3>
                       <p>{member.designation}</p>
+                      {member.description && <p className="about-team-bio">{member.description}</p>}
                     </div>
                   </div>
                 ))}
