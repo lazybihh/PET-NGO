@@ -1,7 +1,7 @@
 .floating-contact {
   position: fixed;
   right: max(20px, env(safe-area-inset-right));
-  bottom: max(20px, env(safe-area-inset-bottom));
+  bottom: calc(max(20px, env(safe-area-inset-bottom)) + var(--contact-lift, 0px));
   z-index: 40;
   display: flex;
   flex-direction: column;
@@ -67,4 +67,20 @@ body:has(dialog[open], [aria-modal="true"], .razorpay-container) .floating-conta
 }
 @media (prefers-reduced-motion: reduce) {
   .floating-contact-button, .floating-contact-tooltip { transition: none; }
+}
+/* Compact floating controls, without a global full-width dock. */
+@media (max-width: 767px) {
+  .floating-contact { flex-direction: row; gap: 8px; right: max(10px, env(safe-area-inset-right)); bottom: calc(max(10px, env(safe-area-inset-bottom)) + var(--contact-lift, 0px)); }
+  .floating-contact-button { width: 44px; height: 44px; }
+  .floating-contact-tooltip { display: none; }
+  body:has(.and-sticky--show) .floating-contact { bottom: calc(90px + env(safe-area-inset-bottom)); }
+}
+
+/* The footer owns a reserved contact-control slot. Docking never adds a new page row. */
+.footer-root:has(> .floating-contact) .footer-bottom { padding-right: 128px; }
+.footer-root > .floating-contact.is-docked { position: absolute; flex-direction: row; right: max(20px, env(safe-area-inset-right)); bottom: max(8px, env(safe-area-inset-bottom)); gap: 8px; }
+.footer-root > .floating-contact.is-docked .floating-contact-button { width: 44px; height: 44px; }
+@media (max-width: 1100px) {
+  .footer-root:has(> .floating-contact) .footer-bottom { padding-right: 0; padding-bottom: 64px; }
+  .footer-root > .floating-contact.is-docked { right: max(12px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); }
 }
