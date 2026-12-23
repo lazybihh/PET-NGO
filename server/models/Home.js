@@ -22,6 +22,8 @@ export const defaults = {
   work: {
     eyebrow: 'Our Work', heading: 'Compassion in action.', description: 'Animal and human welfare, united by compassion.',
     button: 'Learn more',
+    animalPanelImage: '/images/home/animal-welfare-panel.jpg',
+    humanPanelImage: '/images/home/human-welfare-panel.jpg',
     cards: [
       { title: 'Animal Rescue & Care', text: 'Helping animals in need through rescue, care and rehabilitation.', image: '/images/home/animal-rescue.jpg' },
       { title: 'Animal Feeding', text: 'Supporting street animals with food and compassionate care.', image: '/images/home/animal-feeding.jpg' },
@@ -63,7 +65,7 @@ const schema = new mongoose.Schema({
   banners: [nested({ id: text(80), file: text(500), tag: text(200) })],
   actions: [simpleCard],
   introduction: nested({ eyebrow: text(200), heading: text(200), highlight: text(200), description: text(), description2: text(), button: text(200), badge: text(200), image: text(500), imageAlt: text(250), inset: text(500), insetAlt: text(250) }),
-  work: nested({ eyebrow: text(200), heading: text(200), description: text(), button: text(200), cards: [card] }),
+  work: nested({ eyebrow: text(200), heading: text(200), description: text(), button: text(200), animalPanelImage: { ...text(500), default: defaults.work.animalPanelImage }, humanPanelImage: { ...text(500), default: defaults.work.humanPanelImage }, cards: [card] }),
   featured: nested({ animals: selection(), activities: selection({ exampleHeading: text(200) }), gallery: selection() }),
   involvement: nested({ eyebrow: text(200), heading: text(200), cards: [simpleCard] }),
   metadata: nested({ title: text(120), description: text(320), ogImage: text(500) }),
@@ -72,6 +74,7 @@ const schema = new mongoose.Schema({
 export const Home = mongoose.model('Home', schema);
 export const pageContent = (doc, admin = false) => ({
   ...Object.fromEntries(sections.map(key => [key, doc[key]])),
+  work: { ...doc.work, animalPanelImage: doc.work?.animalPanelImage ?? defaults.work.animalPanelImage, humanPanelImage: doc.work?.humanPanelImage ?? defaults.work.humanPanelImage },
   ...(admin ? { revision: doc.revision, updatedAt: doc.updatedAt } : {}),
 });
 
