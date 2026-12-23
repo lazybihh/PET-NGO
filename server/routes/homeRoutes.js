@@ -1,20 +1,24 @@
 import { Router } from 'express';
 import path from 'node:path';
+import multer from 'multer';
 import { Home, defaults, pageContent, sections, validateHome } from '../models/Home.js';
 import { requireAdmin } from '../middleware/auth.js';
-import { upload, storeImage, deleteImage, badRequest, uploadRoot } from '../middleware/upload.js';
+import { storeImage, deleteImage, badRequest, uploadRoot } from '../middleware/upload.js';
 
 const router = Router();
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024, files: 17, fields: 1, fieldSize: 128 * 1024, parts: 19 } });
 const current = () => Home.findOne({ key: 'home' }).lean();
 const slots = data => new Map([
   ...data.banners.map((banner, index) => [`banner${index}`, [banner, 'file']]),
   ['intro', [data.introduction, 'image']],
   ['inset', [data.introduction, 'inset']],
   ...data.work.cards.map((card, index) => [`work${index}`, [card, 'image']]),
+  ['animalPanel', [data.work, 'animalPanelImage']],
+  ['humanPanel', [data.work, 'humanPanelImage']],
   ['ogImage', [data.metadata, 'ogImage']],
 ]);
 const references = data => new Set([...slots(data).values()].map(([item, key]) => item[key]).filter(Boolean));
-const fields = [...Array.from({ length: 8 }, (_, i) => `banner${i}`), 'intro', 'inset', 'work0', 'work1', 'work2', 'work3', 'ogImage'];
+const fields = [...Array.from({ length: 8 }, (_, i) => `banner${i}`), 'intro', 'inset', 'work0', 'work1', 'work2', 'work3', 'animalPanel', 'humanPanel', 'ogImage'];
 
 export async function serveHomeImage(req, res) {
   const { filename } = req.params;
@@ -29,7 +33,7 @@ export async function serveHomeImage(req, res) {
 
 router.get('/home', async (req, res) => {
   const data = await current();
-  res.set('Cache-Control', 'no-cache').json(pageContent(data || defaults));
+  res.set('Cache-Control', 'no-store').json(pageContent(data || defaults));
 });
 router.get('/admin/home', requireAdmin, async (req, res) => {
   const data = await current();
