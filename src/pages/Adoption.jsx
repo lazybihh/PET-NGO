@@ -14,6 +14,12 @@ const filters = [
   ['compatibility', 'Compatibility', ['Dogs', 'Cats', 'Children', 'Not assessed']]
 ];
 const stepIcons = [Search, ClipboardList, HeartHandshake, House];
+function Leaf({ className }) {
+  return <svg className={`adp-leaf ${className}`} viewBox="0 0 80 100" aria-hidden="true" focusable="false">
+    <path d="M38 98C36 70 38 40 48 6" fill="none" stroke="currentColor" strokeWidth="2.5" />
+    <path d="M38 76C18 74 8 62 6 46c20 2 30 12 32 30ZM40 52C22 46 16 32 18 18c16 6 24 18 22 34ZM40 66c6-20 18-28 34-28-2 18-14 28-34 28ZM45 34c0-16 8-26 22-30 2 16-6 26-22 30Z" fill="currentColor" />
+  </svg>;
+}
 function Photo({ animal }) {
   const [failed, setFailed] = useState(false);
   return (
@@ -99,6 +105,7 @@ export default function Adoption() {
   return (
     <div className="adp-page">
       <header className="adp-hero">
+        <div className="adp-banner">
         <img
           src={adoptionImage(content.banner.image)}
           width="1920"
@@ -117,11 +124,17 @@ export default function Adoption() {
             <span aria-current="page">Adopt</span>
           </nav>
         </div>
+        </div>
+        <svg className="adp-wave" viewBox="0 0 1440 60" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <path fill="#A9D5BA" fillOpacity=".7" d="M0 14C130-2 280-2 430 10S650 36 820 30S1040-1 1180 3S1350 30 1440 12V60H0Z" />
+          <path fill="#D3EBDC" d="M0 26C120 4 260 2 400 14S620 46 790 42S1010 6 1150 10S1340 44 1440 24V60H0Z" />
+          <path fill="#fff" d="M0 40C110 18 240 12 370 22S590 54 760 52S990 18 1130 20S1330 54 1440 36V60H0Z" />
+        </svg>
       </header>
       <section className="adp-section adp-listing">
         <div className="adp-container">
           <div className="adp-intro">
-            <div>
+            <div className="adp-intro-copy">
               <span className="adp-eyebrow">
                 {content.introduction.eyebrow}
               </span>
@@ -131,22 +144,33 @@ export default function Adoption() {
                   {content.introduction.highlightedText}
                 </em>
               </h1>
-            </div>
-            <div>
               <MobileParagraph>
                 {content.introduction.description}
               </MobileParagraph>
-              <div className="adp-rehome">
-                <p>Need help finding a responsible new home for your pet?</p>
-                <Link className="adp-button adp-button--outline" to="/rehome-pet">Rehome Your Pet <ArrowUpRight size={18} aria-hidden="true" /></Link>
-              </div>
             </div>
+            <figure className="adp-intro-art">
+              <Leaf className="adp-leaf--left" />
+              <Leaf className="adp-leaf--right" />
+              <img src="/images/home/about.jpg" width="588" height="392" alt="Representative image of animal care" onError={e => { e.currentTarget.closest('figure').hidden = true; }} />
+              <PawPrint className="adp-intro-paw" aria-hidden="true" />
+              <figcaption>Representative image</figcaption>
+            </figure>
+          </div>
+          <div className="adp-rehome">
+            <span className="adp-rehome-icon" aria-hidden="true"><House size={38} /><PawPrint size={17} /></span>
+            <div>
+              <h2>Rehome Your Pet</h2>
+              <p>Need help finding a responsible new home for your pet?</p>
+            </div>
+            <Link className="adp-button adp-button--orange" to="/rehome-pet">Rehome Your Pet <ArrowUpRight size={18} aria-hidden="true" /></Link>
+            <Leaf className="adp-leaf--panel" />
           </div>
           <span className="adp-eyebrow">
             {content.listing.eyebrow}
           </span>
-          <h2>
+          <h2 className="adp-companion">
             {content.listing.heading}
+            <PawPrint aria-hidden="true" />
           </h2>
           <div className="adp-filters">
             <div className="adp-filter-grid">
@@ -197,13 +221,17 @@ export default function Adoption() {
             )}
           </div>
           <div className="adp-grid">
-            {results.slice((page - 1) * PER_PAGE, page * PER_PAGE).map(a => {
+            {results.slice((page - 1) * PER_PAGE, page * PER_PAGE).map((a, index) => {
               const details = ['dogs', 'cats', 'children']
                 .filter(key => a.compatibilityMeanings?.[key] !== 'unknown')
                 .map(key => `${key[0].toUpperCase()}${key.slice(1)}: ${a.compatibilityLabels?.[key] || a.compatibility?.[key]}`);
               if (a.specialCareMeaning && a.specialCareMeaning !== 'unknown') details.push(`Special care: ${a.specialCareLabel}`);
-              return <article className="adp-card" key={a.id}>
+              return <article className={`adp-card adp-tone-${index % 3}`} key={a.id}>
               <Photo animal={a} />
+              <div className="adp-card-edge" aria-hidden="true">
+                <svg viewBox="0 0 300 24" preserveAspectRatio="none"><path className="adp-edge-tint" d="M0 6C60-4 110 18 180 12S260 0 300 6V24H0Z" /><path fill="#fff" d="M0 13C60 3 110 24 180 18S260 6 300 12V24H0Z" /></svg>
+                <PawPrint size={18} />
+              </div>
               <div className="adp-card-body">
                 <div className="adp-card-top">
                   <h3>
@@ -230,6 +258,11 @@ export default function Adoption() {
               </div>
               </article>;
             })}
+            {results.slice((page - 1) * PER_PAGE, page * PER_PAGE).length % 4 > 0 && <div className={`adp-filler adp-filler--${4 - results.slice((page - 1) * PER_PAGE, page * PER_PAGE).length % 4}`} aria-hidden="true">
+              <Leaf className="adp-leaf--left" />
+              <PawPrint size={90} strokeWidth={1.2} />
+              <Leaf className="adp-leaf--right" />
+            </div>}
           </div>
           {loading && <p role="status">Loading animals…</p>}
           {error && <p role="alert">
