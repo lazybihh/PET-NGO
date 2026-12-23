@@ -31,3 +31,5 @@
 .adm-home-save { position: sticky; bottom: 0; z-index: 5; padding: 14px 18px; margin-top: 18px; background: #fff; border: 1px solid #dce4dc; border-radius: 10px; box-shadow: 0 -4px 18px #063d2810; }
 .adm-home [role=alert], .adm-home-missing { color: #9e3428; }
 @media (max-width: 600px) { .adm-home-panel { padding: 14px; } .adm-home-record-preview { grid-template-columns: 1fr; } .adm-home-save { padding: 10px; } }
+
+.adm-home-photo.adm-home-photo-panoramic { aspect-ratio: 12 / 5; max-height: none; width: 100%; }
