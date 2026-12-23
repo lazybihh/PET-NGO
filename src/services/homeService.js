@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from './api';
 
-export const getHome = signal => api('/home', { signal, cache: 'no-cache' });
+export const getHome = signal => api('/home', { signal, cache: 'no-store' });
 export const getAdminHome = signal => api('/admin/home', { signal, cache: 'no-store' });
 export function saveHome(content, files) {
   const body = new FormData();
