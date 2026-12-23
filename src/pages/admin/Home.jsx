@@ -8,13 +8,13 @@ import { imageUrl } from '../../services/api';
 import { useAdminNavigationGuard } from './AdminLayout';
 import './Home.css';
 
-const tabs = ['Hero', 'Introduction & Mission', 'Our Work', 'Featured Content', 'SEO'];
+const tabs = ['Hero', 'Strip & Adoption', 'Our Work', 'Featured Content', 'SEO'];
 const limits = { animals: 4, activities: 2, gallery: 5 };
 const names = { animals: 'Animal profiles', activities: 'Activities', gallery: 'Gallery photographs' };
 const destinations = { animals: '/admin/adoption', activities: '/admin/activities', gallery: '/admin/gallery' };
 const labelFor = key => ({ eyebrow: 'Section label', imageAlt: 'Photograph description', insetAlt: 'Inset photograph description', exampleHeading: 'Heading for example records', highlight: 'Highlighted heading text', ogImage: 'Social sharing image', description2: 'Second paragraph', button: 'Button text' }[key] || key[0].toUpperCase() + key.slice(1));
 
-function Photo({ source, file, label }) {
+function Photo({ source, file, label, panoramic = false }) {
   const [preview, setPreview] = useState('');
   const [failed, setFailed] = useState('');
   useEffect(() => {
@@ -24,16 +24,16 @@ function Photo({ source, file, label }) {
     return () => URL.revokeObjectURL(url);
   }, [file]);
   const src = file ? preview : source;
-  return <div className="adm-home-photo">
+  return <div className={`adm-home-photo${panoramic ? " adm-home-photo-panoramic" : ""}`}>
     {src && failed !== src ? <img src={src} alt={label} onError={() => setFailed(src)} /> : <><ImageIcon size={28} /><span>No image</span></>}
   </div>;
 }
 
-function ImageField({ label, source, file, onFile, onRemove, onCancel }) {
+function ImageField({ label, source, file, onFile, onRemove, onCancel, panoramic = false }) {
   const [error, setError] = useState('');
   return <div className="adm-home-image-field">
     <strong>{label}</strong>
-    <Photo source={imageUrl(source)} file={file} label={label} />
+    <Photo source={imageUrl(source)} file={file} label={label} panoramic={panoramic} />
     <label className="adm-home-file">
       {source || file ? 'Replace image' : 'Upload image'}
       <input type="file" accept="image/jpeg,image/png,image/webp" onChange={event => {
@@ -120,7 +120,7 @@ function FeaturedEditor({ content, change }) {
   return <>
     {status === 'loading' && <p role="status">Loading shared records…</p>}
     {status === 'error' && <p role="alert">Shared records could not be loaded. Selections are preserved. <button type="button" onClick={() => { setStatus('loading'); setAttempt(n => n + 1); }}>Retry</button></p>}
-    {Object.keys(limits).map(kind => {
+    {['animals', 'gallery'].map(kind => {
       const selection = content[kind];
       const options = records[kind] || [];
       const autoRecords = selectHomeRecords(options.filter(record => record.published && !record.archived), { automatic: true }, limits[kind], record => kind !== 'animals' || (record.featured && record.status === 'available'));
@@ -225,7 +225,7 @@ export default function Home() {
   if (!content) return <div className="adm-home"><h1>Home</h1>{error ? <p role="alert">{error} <button onClick={() => { setError(''); setAttempt(n => n + 1); }}>Retry</button></p> : <p role="status">Loading Home content…</p>}</div>;
 
   const fields = (object, path, exclude = []) => Object.entries(object).filter(([key, value]) => typeof value === 'string' && !exclude.includes(key)).map(([key, value]) => <Field key={key} name={key} value={value} limit={path[0] === 'metadata' ? (key === 'title' ? 120 : 320) : undefined} onChange={value => change([...path, key], value)} />);
-  const imageField = (label, path, slot, source, removable = true) => <ImageField label={label} source={source} file={files[slot]} onFile={file => setFile(slot, file)} onCancel={() => setFile(slot, null)} onRemove={removable ? () => { change(path, ''); setFile(slot, null); } : undefined} />;
+  const imageField = (label, path, slot, source, removable = true) => <ImageField panoramic={slot === "animalPanel" || slot === "humanPanel"} label={label} source={source} file={files[slot]} onFile={file => setFile(slot, file)} onCancel={() => setFile(slot, null)} onRemove={removable ? () => { change(path, ''); setFile(slot, null); } : undefined} />;
 
   return <div className="adm-home">
     <header className="adm-home-header"><div><h1>Home</h1><p>Manage the website's main page.</p></div><Link to="/" target="_blank" rel="noopener noreferrer">View website <ArrowUpRight size={18} /></Link></header>
@@ -241,15 +241,17 @@ export default function Home() {
           </div>)}
           <button type="button" disabled={content.banners.length >= 8} onClick={() => change(['banners'], [...content.banners, { id: crypto.randomUUID(), file: '', tag: '' }])}><Plus size={18} /> Add banner</button>
         </section>}
-        {tab === 'Introduction & Mission' && <>
-          <section className="adm-home-panel"><h2>Introduction</h2><div className="adm-home-grid">{fields(content.introduction, ['introduction'], ['image', 'inset'])}</div><div className="adm-home-grid">{imageField('Main photograph', ['introduction', 'image'], 'intro', content.introduction.image)}{imageField('Inset photograph', ['introduction', 'inset'], 'inset', content.introduction.inset)}</div></section>
-          <section className="adm-home-panel"><h2>Quick actions</h2>{content.actions.map((card, index) => <div className="adm-home-grid" key={index}>{fields(card, ['actions', index])}</div>)}</section>
-        </>}
+        {tab === 'Strip & Adoption' && <section className="adm-home-panel"><h2>Compassion strip and adoption photograph</h2><div className="adm-home-grid">{fields({ eyebrow: content.introduction.eyebrow, description: content.introduction.description, heading: content.introduction.heading, highlight: content.introduction.highlight, imageAlt: content.introduction.imageAlt }, ['introduction'])}</div>{imageField('Large adoption photograph', ['introduction', 'image'], 'intro', content.introduction.image)}</section>}
         {tab === 'Our Work' && <>
-          <section className="adm-home-panel"><h2>Our Work</h2><div className="adm-home-grid">{fields(content.work, ['work'])}</div>
-            {content.work.cards.map((card, index) => <div className="adm-home-panel" key={index}><h3>{['Animal Rescue & Care', 'Animal Feeding', 'Human Welfare', 'Human Rescue'][index]}</h3><div className="adm-home-grid">{fields(card, ['work', 'cards', index], ['image'])}{imageField('Card photograph', ['work', 'cards', index, 'image'], `work${index}`, card.image)}</div></div>)}
+          <section className="adm-home-panel"><h2>Our Work</h2><div className="adm-home-grid">{fields(content.work, ['work'], ['animalPanelImage', 'humanPanelImage'])}</div>
+            <h3>Homepage welfare panel images</h3>
+            <p>Recommended ratio: 12:5. Removing an image restores the corresponding card photograph.</p>
+            <div className="adm-home-grid">
+              {imageField('Animal Welfare panel', ['work', 'animalPanelImage'], 'animalPanel', content.work.animalPanelImage)}
+              {imageField('Human Welfare panel', ['work', 'humanPanelImage'], 'humanPanel', content.work.humanPanelImage)}
+            </div>
+            {content.work.cards.map((card, index) => <div className="adm-home-panel" key={index}><h3>{['Animal Rescue & Care', 'Animal Feeding', 'Human Welfare', 'Human Rescue'][index]}</h3><div className="adm-home-grid">{fields(card, ['work', 'cards', index], ['image'])}</div></div>)}
           </section>
-          <section className="adm-home-panel"><h2>Get Involved links</h2><div className="adm-home-grid">{fields(content.involvement, ['involvement'])}</div>{content.involvement.cards.map((card, index) => <div className="adm-home-grid" key={index}>{fields(card, ['involvement', 'cards', index])}</div>)}</section>
         </>}
         {tab === 'Featured Content' && <FeaturedEditor content={content.featured} change={(path, value) => change(['featured', ...path], value)} />}
         {tab === 'SEO' && <section className="adm-home-panel"><h2>Search & sharing</h2>{fields(content.metadata, ['metadata'], ['ogImage'])}{imageField('Social sharing image', ['metadata', 'ogImage'], 'ogImage', content.metadata.ogImage)}</section>}
