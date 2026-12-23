@@ -1,59 +1,60 @@
 import {
   useSettings, contactDetails, orderedSocialLinks, socialPlatformIcon, socialPlatformName,
 } from '../services/settingsService';
-import { createElement } from 'react';
+import { createElement, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Heart, MapPin, Phone, Mail, ArrowUp } from 'lucide-react';
+import { MapPin, Phone, Mail, ArrowUp, ChevronDown } from 'lucide-react';
 import { imageUrl } from '../services/api';
 import './Footer.css';
 
 const groups = [
-  ['About', [['About Us', '/about'], ['Adopt', '/adoption'], ['Contact Us', '/contact']]],
-  ['Animal Welfare', [['Animal Rescue & Recovery', '/animal-rescue'], ['Feeding & Nutrition', '/animal-feeding'], ['Report an Animal', '/report-animal'], ['Rehome Your Pet', '/rehome-pet']]],
-  ['Human Welfare', [['Human Rescue', '/human-rescue'], ['Welfare & Support', '/human-welfare'], ['Report a Human in Need', '/report-human'], ['Request Assistance', '/request-help']]],
-  ['Get Involved', [['Volunteer', '/volunteer'], ['Report a Rescue', '/report-rescue'], ['Donate Supplies', '/donate-supplies'], ['Donate Now', '/donate']]],
+  ['Quick Links', [['Home', '/'], ['About Us', '/about'], ['Adopt', '/adoption'], ['Donate', '/donate'], ['Contact Us', '/contact']]],
   ['Media & Stories', [['Activities', '/activities'], ['Gallery', '/gallery'], ['Successful Stories', '/stories']]],
+  ['Enquiries', [['Volunteer', '/volunteer'], ['Report a Rescue', '/report-rescue'], ['Request Assistance', '/request-help'], ['Donate Supplies', '/donate-supplies'], ['Rehome Your Pet', '/rehome-pet']]],
 ];
 
-const scrollToTop = () => window.scrollTo({
-  top: 0,
-  behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-});
+// Matches the accordion breakpoint in Footer.css.
+const PHONE = '(max-width: 767px)';
+
+// A plain column on wide screens, an accordion on phones.
+function Column({ title, phone, className = '', children }) {
+  const [open, setOpen] = useState(false);
+  const id = `footer-${title.toLowerCase().replaceAll(/[^a-z]+/g, '-')}`;
+  return (
+    <div className={`footer-column ${className}${open ? ' is-open' : ''}`}>
+      <h3>
+        {phone ? (
+          <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+            {title}<ChevronDown size={18} aria-hidden="true" />
+          </button>
+        ) : title}
+      </h3>
+      <div className="footer-panel" id={id} inert={phone && !open}>
+        <div>{children}</div>
+      </div>
+    </div>
+  );
+}
 
 export default function Footer() {
   const { settings } = useSettings();
   const contact = contactDetails(settings.contact);
   const { branding, footer, socialLinks } = settings;
   const socialItems = orderedSocialLinks(socialLinks);
-
+  const [phone, setPhone] = useState(() => window.matchMedia(PHONE).matches);
+  useEffect(() => {
+    const media = window.matchMedia(PHONE);
+    const update = () => setPhone(media.matches);
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
   return (
     <footer className="footer-root">
-      <div className="footer-cta">
-        <div className="footer-inner footer-cta-inner">
-          <div>
-            <span className="footer-eyebrow"><Heart size={15} aria-hidden="true" /> {footer.cta.eyebrow}</span>
-            <h2>{footer.cta.heading}</h2>
-            <p>{footer.cta.description}</p>
-          </div>
-          <Link className="footer-donate" to="/donate">{footer.cta.buttonText} <ArrowUpRight size={19} aria-hidden="true" /></Link>
-        </div>
-      </div>
-
       <div className="footer-inner">
         <div className="footer-grid">
           <div className="footer-about">
-            <Link className="footer-brand" to="/">
-              <img src={imageUrl(branding.logo) || '/images/branding/logo.webp'} alt={branding.logoAlt} />
-              <span><strong>{branding.name}</strong><small>{branding.tagline}</small></span>
-            </Link>
+            <Link className="footer-brand" to="/"><img src={imageUrl(branding.logo) || "/images/branding/logo.webp"} alt={branding.logoAlt}/><span><strong>{branding.name}</strong><small>{branding.tagline}</small></span></Link>
             <p>{footer.description}</p>
-
-            <address className="footer-contact">
-              <span><MapPin size={18} aria-hidden="true" />{contact.address}</span>
-              <a href={contact.phoneLink}><Phone size={18} aria-hidden="true" />{contact.phone}</a>
-              <a href={contact.emailLink}><Mail size={18} aria-hidden="true" />{contact.email}</a>
-            </address>
-
             {socialItems.length > 0 && (
               <div className="footer-social-links">
                 {socialItems.map(link => {
@@ -74,25 +75,18 @@ export default function Footer() {
               </div>
             )}
           </div>
-
-          <nav className="footer-nav" aria-label="Footer">
-            {groups.map(([title, links]) => (
-              <div className="footer-column" key={title}>
-                <h3>{title}</h3>
-                {links.map(([label, to]) => <Link key={to} to={to}>{label}</Link>)}
-              </div>
-            ))}
-          </nav>
+          {groups.map(([title, links]) => (
+            <Column key={title} title={title} phone={phone}>
+              {links.map(([label, to]) => <Link key={to} to={to}>{label}</Link>)}
+            </Column>
+          ))}
+          <Column title="Reach Us" phone={phone} className="footer-contact">
+            <span><MapPin size={16} aria-hidden="true" />{contact.address}</span>
+            <a href={contact.phoneLink}><Phone size={16} aria-hidden="true" />{contact.phone}</a>
+            <a href={contact.emailLink}><Mail size={16} aria-hidden="true" />{contact.email}</a>
+          </Column>
         </div>
-
-        <div className="footer-bottom">
-          <p>© {new Date().getFullYear()} {branding.name}. All rights reserved.</p>
-          <div className="footer-legal">
-            <Link to="/privacy-policy">Privacy Policy</Link>
-            <Link to="/terms">Terms &amp; Conditions</Link>
-            <button type="button" onClick={scrollToTop} aria-label="Back to top"><ArrowUp size={18} /></button>
-          </div>
-        </div>
+        <div className="footer-bottom"><p>© {new Date().getFullYear()} {branding.name}. All rights reserved.</p><div className="footer-legal"><Link to="/privacy-policy">Privacy Policy</Link><Link to="/terms">Terms & Conditions</Link><Link to="/transparency">Transparency</Link><button type="button" onClick={()=>window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})} aria-label="Back to top"><ArrowUp size={18}/></button></div></div>
       </div>
     </footer>
   );
