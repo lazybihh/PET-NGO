@@ -89,7 +89,7 @@ test('Home HTTP routes enforce sessions, origin, validation, revisions and uploa
     edited.banners.reverse();
     edited.banners.push({ id: 'new-banner', file: '', tag: 'New banner' });
     edited.featured.activities = { ...edited.featured.activities, automatic: false, ids: ['activity-3', 'activity-1'] };
-    const savedResponse = await put(edited, { banner3: image, intro: image, ogImage: image, work3: image });
+    const savedResponse = await put(edited, { banner3: image, intro: image, ogImage: image, work3: image, animalPanel: image, humanPanel: image });
     assert.equal(savedResponse.status, 200, await savedResponse.clone().text());
     const saved = await savedResponse.json();
     assert.equal(saved.revision, 1);
@@ -104,6 +104,10 @@ test('Home HTTP routes enforce sessions, origin, validation, revisions and uploa
     assert.deepEqual(publicData.featured.activities.ids, ['activity-3', 'activity-1']);
     assert.equal(publicData.revision, undefined);
     assert.equal((await put(initial)).status, 409);
+    assert.match(saved.work.animalPanelImage, /^\/uploads\/home\//);
+    assert.equal((await fetch(base + saved.work.humanPanelImage)).status, 200);
+    const removedPanel = saved.work.animalPanelImage;
+    saved.work.animalPanelImage = '';
     const originalPhoto = saved.banners[3].file;
     const originalIntro = saved.introduction.image;
     saved.banners.pop();
@@ -111,6 +115,9 @@ test('Home HTTP routes enforce sessions, origin, validation, revisions and uploa
     assert.equal(replacement.status, 200, await replacement.clone().text());
     const replaced = await replacement.json();
     assert.notEqual(replaced.introduction.image, originalIntro);
+    assert.equal(replaced.work.animalPanelImage, '');
+    assert.equal((await fetch(base + removedPanel)).status, 404);
+    assert.equal(replaced.work.humanPanelImage, saved.work.humanPanelImage);
     assert.equal((await fetch(base + originalPhoto)).status, 404);
     assert.equal((await fetch(base + originalIntro)).status, 404);
     await assert.rejects(readFile(path.join(folder, 'home', originalPhoto.split('/').pop())), { code: 'ENOENT' });
@@ -121,4 +128,14 @@ test('Home HTTP routes enforce sessions, origin, validation, revisions and uploa
     await new Promise(resolve => server.close(resolve));
     await rm(folder, { recursive: true, force: true });
   }
+});
+
+test('Legacy home records receive dedicated panel defaults without overwriting explicit removals', () => {
+  const old = structuredClone(defaults);
+  delete old.work.animalPanelImage;
+  old.work.humanPanelImage = '';
+  const result = pageContent(old);
+  assert.equal(result.work.animalPanelImage, defaults.work.animalPanelImage);
+  assert.equal(result.work.humanPanelImage, '');
+  assert.ok(validateHome(result));
 });
