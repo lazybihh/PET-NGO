@@ -1,51 +1,14 @@
 import { useAdminNavigationGuard } from './AdminLayout';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowDown, ArrowUp, ArrowUpRight, Image as ImageIcon, Plus, Save, Trash2 } from 'lucide-react';
-import { imageUrl } from '../../services/api';
+import { ArrowDown, ArrowUp, ArrowUpRight, Plus, Save, Trash2 } from 'lucide-react';
 import { getAdminGetInvolved, getInvolvedTypes, updateGetInvolved } from '../../services/getInvolvedService';
 import './DonateSupplies.css';
 
 const type = 'donate-supplies';
 const meta = getInvolvedTypes[type];
-const tabs = [['banner', 'Banner'], ['introduction', 'Introduction'], ['form', 'Form'], ['additional', 'Additional Content']];
+const tabs = [['banner', 'Page title'], ['introduction', 'Introduction'], ['form', 'Form'], ['additional', 'Additional Content']];
 const tokenHint = 'You can use {organization}, {email}, {phone}, {location} and {address}. These values come from Site Settings.';
-
-function Photo({ source, file, label }) {
-  const [preview, setPreview] = useState('');
-  const [failed, setFailed] = useState('');
-  useEffect(() => {
-    if (!file) { setPreview(''); return undefined; }
-    const url = URL.createObjectURL(file);
-    setPreview(url); setFailed('');
-    return () => URL.revokeObjectURL(url);
-  }, [file]);
-  const src = file ? preview : imageUrl(source);
-  return <div className="adm-sup-photo">{src && failed !== src ? <img src={src} alt={label} onError={() => setFailed(src)} /> : <><ImageIcon size={28} /><span>No image</span></>}</div>;
-}
-
-function ImageField({ label, source, file, onFile, onRemove, onCancel, note }) {
-  const [error, setError] = useState('');
-  return <div className="adm-sup-image-field">
-    <strong>{label}</strong>
-    <Photo source={source} file={file} label={label} />
-    <label className="adm-sup-file">{source || file ? 'Replace image' : 'Upload image'}
-      <input type="file" accept="image/jpeg,image/png,image/webp" onChange={event => {
-        const selected = event.target.files?.[0];
-        event.target.value = '';
-        if (!selected) return;
-        if (!['image/jpeg', 'image/png', 'image/webp'].includes(selected.type) || selected.size > 5 * 1024 * 1024) { setError('Choose a JPEG, PNG or WebP image up to 5 MB.'); return; }
-        setError(''); onFile(selected);
-      }} />
-    </label>
-    {note && <p className="adm-sup-hint">{note}</p>}
-    <div className="adm-sup-controls">
-      {file && <button type="button" onClick={onCancel}>Cancel upload</button>}
-      {onRemove && (source || file) && <button type="button" onClick={onRemove}>Remove image</button>}
-    </div>
-    {error && <p role="alert" className="adm-sup-error">{error}</p>}
-  </div>;
-}
 
 function Field({ label, value, onChange, multiline = false, maxLength = 180, rows = 3, hint, required = true }) {
   const props = { value: value || '', onChange: event => onChange(event.target.value), maxLength, required };
@@ -188,14 +151,13 @@ function FaqEditor({ faqs, onChange }) {
 export default function AdminDonateSupplies() {
   const [content, setContent] = useState(null);
   const [saved, setSaved] = useState(null);
-  const [files, setFiles] = useState({});
   const [tab, setTab] = useState('banner');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [attempt, setAttempt] = useState(0);
   const busy = useRef(false);
-  const dirty = Boolean(content && (JSON.stringify(content) !== JSON.stringify(saved) || Object.keys(files).length));
+  const dirty = Boolean(content && (JSON.stringify(content) !== JSON.stringify(saved)));
   useAdminNavigationGuard(dirty, saving);
 
   useEffect(() => {
@@ -220,15 +182,11 @@ export default function AdminDonateSupplies() {
   }
   const patch = (section, key, value) => change(next => { next[section][key] = value; });
   const field = (section, key, label, options = {}) => <Field key={`${section}.${key}`} label={label} value={content[section][key]} onChange={value => patch(section, key, value)} {...options} />;
-  function setFile(slot, file) {
-    setFiles(previous => { const next = { ...previous }; if (file) next[slot] = file; else delete next[slot]; return next; });
-    setSuccess('');
-  }
   function discard() {
     if (!dirty || !window.confirm('Discard unsaved Donate Supplies changes?')) return;
     setContent(saved);
     if (saved) setSaved(structuredClone(saved));
-    setFiles({}); setError(''); setSuccess('');
+    setError(''); setSuccess('');
   }
 
   async function save(event) {
@@ -239,8 +197,8 @@ export default function AdminDonateSupplies() {
       const payload = structuredClone(content);
       payload.additional.sidebar.forEach(block => { block.steps = (block.steps || []).map(step => String(step).trim()).filter(Boolean); });
       payload.introduction.paragraphs = payload.introduction.paragraphs.map(paragraph => String(paragraph).trim());
-      const result = await updateGetInvolved(type, payload, files);
-      setContent(result); setSaved(structuredClone(result)); setFiles({});
+      const result = await updateGetInvolved(type, payload);
+      setContent(result); setSaved(structuredClone(result));
       setSuccess('Donate Supplies page saved. The public page is now updated.');
     } catch (err) { setError(err.message); }
     finally { busy.current = false; setSaving(false); }
@@ -268,13 +226,7 @@ export default function AdminDonateSupplies() {
         <fieldset disabled={saving} className="adm-sup-fieldset">
           {tab === 'banner' && <div className="adm-sup-fields">
             {field('banner', 'title', 'Page title and breadcrumb label', { maxLength: 100 })}
-            <div className="adm-sup-grid">
-              <ImageField label="Banner image" source={content.banner.image} file={files.banner} onFile={file => setFile('banner', file)} onCancel={() => setFile('banner', null)} note="Keep the existing wide banner proportions (1920 × 427). JPEG, PNG or WebP up to 5 MB." />
-              <div className="adm-sup-fields">
-                {field('banner', 'alt', 'Banner alt text', { maxLength: 300, multiline: true, rows: 3 })}
-                <p className="adm-sup-hint">Alt text describes the banner for people who use screen readers.</p>
-              </div>
-            </div>
+
           </div>}
 
           {tab === 'introduction' && <div className="adm-sup-fields">
@@ -287,14 +239,7 @@ export default function AdminDonateSupplies() {
                 {content.introduction.paragraphs.length > 1 && <button type="button" className="adm-sup-danger" aria-label={`Remove paragraph ${index + 1}`} onClick={() => { if (window.confirm('Remove this paragraph?')) change(next => { next.introduction.paragraphs.splice(index, 1); }); }}><Trash2 size={17} /></button>}
               </div>)}
             </div>
-            {field('introduction', 'buttonText', 'Introduction button label', { maxLength: 80 })}
-            <div className="adm-sup-subcard">
-              <h3>Introduction photograph</h3>
-              <div className="adm-sup-grid">
-                <ImageField label="Photograph" source={content.introduction.image} file={files.intro} onFile={file => setFile('intro', file)} onCancel={() => setFile('intro', null)} onRemove={() => { patch('introduction', 'image', ''); setFile('intro', null); }} note="Existing square/gold-shadow frame is preserved." />
-                {field('introduction', 'imageAlt', 'Photograph alt text', { maxLength: 300, multiline: true, rows: 3, hint: 'Required when a photograph is set.' })}
-              </div>
-            </div>
+
           </div>}
 
           {tab === 'form' && <div className="adm-sup-fields">
@@ -309,10 +254,15 @@ export default function AdminDonateSupplies() {
               <div className="adm-sup-grid">
                 {field('form', 'fullNameLabel', 'Full name label', { maxLength: 80 })}
                 {field('form', 'phoneLabel', 'Mobile number label', { maxLength: 80 })}
-                {field('form', 'phonePlaceholder', 'Mobile placeholder', { maxLength: 100 })}
-                {field('form', 'phoneHelp', 'Mobile help text', { maxLength: 300 })}
+                {field('form', 'phonePlaceholder', 'Mobile placeholder', { maxLength: 100, required: false })}
+                {field('form', 'phoneHelp', 'Mobile help text', { maxLength: 300, required: false })}
                 {field('form', 'emailLabel', 'Email label', { maxLength: 80 })}
                 {field('form', 'localityLabel', 'City or locality label', { maxLength: 80 })}
+                {field('form', 'categoryLabel', 'Supply category label', { maxLength: 100 })}
+                {field('form', 'categoryPlaceholder', 'Category placeholder', { maxLength: 100 })}
+                {field('form', 'unitPlaceholder', 'Unit placeholder', { maxLength: 100 })}
+                {field('form', 'categoryRequiredPlaceholder', 'Supply placeholder before category selection', { maxLength: 100 })}
+                {field('form', 'supplyRequiredPlaceholder', 'Unit placeholder before supply selection', { maxLength: 100 })}
                 {field('form', 'supplyLabel', 'Supply type label', { maxLength: 80 })}
                 {field('form', 'supplyPlaceholder', 'Supply type placeholder', { maxLength: 100 })}
                 {field('form', 'quantityLabel', 'Quantity label', { maxLength: 80 })}
@@ -325,7 +275,7 @@ export default function AdminDonateSupplies() {
             </div>
             <SupplyGroupsEditor groups={form.supplyGroups} onChange={groups => patch('form', 'supplyGroups', groups)} />
             <OptionGroup title="Supply items" hint="Choose the allowed units for each supply. Only active items in active categories appear on the public form." items={form.supplies} groups={form.supplyGroups} units={form.units} placeholder={form.supplyPlaceholder} onChange={items => patch('form', 'supplies', items)} />
-            <OptionGroup title="Units" hint="Active units can be assigned to individual supplies. Original unit labels are stored with each contribution." items={form.units} placeholder="Unit" onChange={items => change(next => { next.form.units = items; next.form.supplies = next.form.supplies.map(supply => ({ ...supply, unitIds: supply.unitIds.filter(id => items.some(unit => unit.id === id)) })); })} />
+            <OptionGroup title="Units" hint="Active units can be assigned to individual supplies. Original unit labels are stored with each contribution." items={form.units} placeholder={form.unitPlaceholder} onChange={items => change(next => { next.form.units = items; next.form.supplies = next.form.supplies.map(supply => ({ ...supply, unitIds: supply.unitIds.filter(id => items.some(unit => unit.id === id)) })); })} />
             <OptionGroup title="Handover preferences" hint="Only active preferences appear in the public dropdown." items={form.handoverOptions} placeholder={form.handoverPlaceholder} onChange={items => patch('form', 'handoverOptions', items)} />
             <div className="adm-sup-subcard">
               <h3>Privacy notice and submission</h3>
