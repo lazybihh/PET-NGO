@@ -2,9 +2,8 @@ import MobileParagraph from '../components/MobileParagraph';
 import PageLoading from '../components/PageLoading';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronDown, ArrowUpRight, Image as ImageIcon, ShieldCheck } from 'lucide-react';
+import { ChevronDown, ArrowUpRight, ShieldCheck } from 'lucide-react';
 import { useSettings, fillSettingsTokens } from '../services/settingsService';
-import { imageUrl } from '../services/api';
 import { submitInvolvement, useGetInvolved } from '../services/getInvolvedService';
 import './Volunteer.css';
 
@@ -239,9 +238,24 @@ function VolunteerForm({ form, fill }) {
 export default function Volunteer() {
   const { settings } = useSettings();
   const { content, error, retry } = useGetInvolved('volunteer');
-  const [imageReady, setImageReady] = useState(false);
-  const [imageFailed, setImageFailed] = useState(false);
   const fill = value => fillSettingsTokens(value, settings);
+  const [side, setSide] = useState(null);
+  useEffect(() => {
+    if (!side) return undefined;
+    const header = document.querySelector('header');
+    const fit = () => {
+      const top = (header?.getBoundingClientRect().height || 90) + 12;
+      side.style.setProperty('--top', `${top}px`);
+      side.classList.toggle('is-sticky', window.innerWidth >= 1024 && side.offsetHeight <= window.innerHeight - top - 16);
+    };
+    const observer = new ResizeObserver(fit);
+    observer.observe(side);
+    if (header) observer.observe(header);
+    window.addEventListener('resize', fit);
+    fit();
+    return () => { observer.disconnect(); window.removeEventListener('resize', fit); };
+  }, [side]);
+
 
   if (!content && !error) return <PageLoading />;
   if (!content) {
@@ -256,36 +270,27 @@ export default function Volunteer() {
     </main>;
   }
 
-  const introImage = content.introduction.image ? imageUrl(content.introduction.image) : '';
   const banner = content.banner;
   const intro = content.introduction;
   const testimonials = content.additional.faqs;
   return <main className="vol-page">
     <section className="vol-hero">
-      <img width="1920" height="427" src={imageUrl(banner.image)} alt={banner.alt} />
-      <div className="vol-container vol-hero-inner">
-        <h1 className="vol-sr">{fill(banner.title)}</h1>
-        <nav aria-label="Breadcrumb" className="vol-crumb"><Link to="/">Home</Link><span>›</span><span>{fill(banner.title)}</span></nav>
-      </div>
-    </section>
-    <section className="vol-section">
-      <div className="vol-container vol-intro">
-        <div>
-          <span className="vol-eyebrow">{fill(intro.label)}</span>
-          <h2>{fill(intro.heading)}</h2>
-          {intro.paragraphs.map((paragraph, index) => <MobileParagraph key={index}>{fill(paragraph)}</MobileParagraph>)}
-          <a className="vol-button" href="#vol-form">{fill(intro.buttonText)} <ArrowUpRight size={18} /></a>
-        </div>
-        <div className="vol-photo">
-          {(!imageReady || imageFailed || !introImage) && <div className="vol-placeholder"><ImageIcon size={36} />{imageFailed && <span>Photograph unavailable</span>}</div>}
-          {introImage && !imageFailed && <img key={introImage} src={introImage} alt={intro.imageAlt} hidden={!imageReady} onLoad={() => setImageReady(true)} onError={() => setImageFailed(true)} />}
+      <div className="vol-container">
+        <nav aria-label="Breadcrumb" className="vol-crumb"><Link to="/">Home</Link><span aria-hidden="true">/</span><span aria-current="page">{fill(banner.title)}</span></nav>
+        <div className="vol-intro">
+          <div>
+            <span className="vol-eyebrow">{fill(intro.label)}</span>
+            <h1>{fill(intro.heading)}</h1>
+            {intro.paragraphs.map((paragraph, index) => <MobileParagraph key={index}>{fill(paragraph)}</MobileParagraph>)}
+          </div>
+          <svg className="vol-draw" viewBox="0 0 220 150" aria-hidden="true"><path className="vol-blob" d="M30 80C10 20 90-5 140 15s90 50 55 100S45 160 30 80Z"/><path d="M60 140v-24q3-20 22-20t22 20v24M82 68a12 12 0 1 0 .1 0M116 140v-24q3-20 22-20t22 20v24M138 68a12 12 0 1 0 .1 0M110 30c-7-12-27-2-15 11l15 13 15-13c12-13-8-23-15-11z"/><path className="vol-leaf" d="M14 142q4-40 24-64M20 120q-18-2-18-18 18 0 18 18M27 101q18-1 21-17-19-1-21 17"/></svg>
         </div>
       </div>
     </section>
     <section className="vol-section vol-ivory" id="vol-form">
       <div className="vol-container vol-form-layout">
         <VolunteerForm form={content.form} fill={fill} />
-        <aside className="vol-sidebar">
+        <aside ref={setSide} className="vol-sidebar">
           <ShieldCheck size={34} aria-hidden="true" />
           {content.additional.sidebar.map((block, index) => <div key={block.id}>
             {index > 0 && <hr />}
