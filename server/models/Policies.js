@@ -8,6 +8,25 @@ export const policyKeys = ['transparency', 'privacy', 'terms'];
 export const documentCategories = ['registration', 'annual-report', 'financial-statement', 'other'];
 export const commitmentKeys = ['clarity', 'responsibility', 'dignity'];
 
+// Replace only the exact obsolete stock paragraph, never custom policy wording.
+const legacyPaymentCopy = {
+  transparency: { sectionId: 'responsible-contributions', previous: 'Contributions should be matched to current welfare needs. Contact the team before donating supplies or arranging assistance. Online payments are unavailable. Ask the team about receipts before donating.', replacement: 'Contributions should be matched to current welfare needs. Contact the team before donating supplies or arranging assistance. When live online payments are enabled, use the Donate page and check its payment confirmation for receipt information. Demo and test payments do not transfer real money.' },
+  privacy: { sectionId: 'payments-external', previous: 'Online payments are unavailable on this website. External websites linked from this site have their own privacy notices. Details of any hosting, messaging, analytics or payment providers and their data practices are not listed here; contact the team for current information.', replacement: 'Online payments, when enabled, are handled through Razorpay. Donation records may include your name, phone, optional email, amount, purpose, anonymity preference, consent, payment references, status, receipt and refund information. Payment credentials are entered through the payment provider rather than stored in the donation records. Demo and test transactions do not transfer real money but may still create records. External providers have their own privacy notices; contact the team for current provider information.' },
+  terms: { sectionId: 'donations-supplies', previous: 'Confirm current needs and accepted items before contributing supplies. Online payments are unavailable. Confirm receipt and refund arrangements with the team before donating. No tax deduction or exemption is promised by this page.', replacement: 'Confirm current needs and accepted items before contributing supplies. When live online payments are enabled, check the amount and purpose before paying and wait for payment verification. Demo and test payments do not transfer real money. Contact the team about receipt and refund arrangements. No tax deduction or exemption is promised by this page.' },
+};
+
+export function refreshLegacyPaymentDraft(key, draft) {
+  const rule = legacyPaymentCopy[key];
+  if (!rule || !Array.isArray(draft?.sections)) return draft;
+  let changed = false;
+  const sections = draft.sections.map(section => {
+    if (section.id !== rule.sectionId || !Array.isArray(section.paragraphs) || !section.paragraphs.includes(rule.previous)) return section;
+    changed = true;
+    return { ...section, paragraphs: section.paragraphs.map(text => text === rule.previous ? rule.replacement : text) };
+  });
+  return changed ? { ...draft, sections } : draft;
+}
+
 export const policyDefaults = {
   transparency: {
     label: 'Trust & accountability',
@@ -28,7 +47,7 @@ export const policyDefaults = {
       {
         id: 'responsible-contributions',
         heading: 'Responsible contributions',
-        paragraphs: ['Contributions should be matched to current welfare needs. Contact the team before donating supplies or arranging assistance. Online payments are unavailable. Ask the team about receipts before donating.'],
+        paragraphs: [legacyPaymentCopy.transparency.replacement],
         list: [],
       },
       {
@@ -115,7 +134,7 @@ export const policyDefaults = {
       {
         id: 'payments-external',
         heading: 'Payments and external services',
-        paragraphs: ['Online payments are unavailable on this website. External websites linked from this site have their own privacy notices. Details of any hosting, messaging, analytics or payment providers and their data practices are not listed here; contact the team for current information.'],
+        paragraphs: [legacyPaymentCopy.privacy.replacement],
         list: [],
       },
       {
@@ -195,7 +214,7 @@ export const policyDefaults = {
       {
         id: 'donations-supplies',
         heading: 'Donations and supplies',
-        paragraphs: ['Confirm current needs and accepted items before contributing supplies. Online payments are unavailable. Confirm receipt and refund arrangements with the team before donating. No tax deduction or exemption is promised by this page.'],
+        paragraphs: [legacyPaymentCopy.terms.replacement],
         list: [],
       },
       {
@@ -393,5 +412,19 @@ export async function initializePolicies() {
       },
       { upsert: true, runValidators: true, setDefaultsOnInsert: true, timestamps: false },
     );
+    // A revision-guarded refresh affects existing stock drafts only. Published
+    // snapshots, approval metadata, custom content and document references are
+    // preserved; the administrator still decides when changes become public.
+    const existing = await Policy.findOne({ key }).lean();
+    if (existing) {
+      const draft = refreshLegacyPaymentDraft(key, existing.draft);
+      if (draft !== existing.draft) {
+        await Policy.updateOne(
+          { key, revision: existing.revision },
+          { $set: { draft }, $inc: { revision: 1 } },
+          { runValidators: true },
+        );
+      }
+    }
   }
 }
