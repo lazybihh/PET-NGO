@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { Media, kinds, publicMedia, editableMedia, applyCategories, validateMedia } from '../models/Media.js';
+import { Media, kinds, publicMedia, editableMedia, applyCategories, validateMedia, validateMediaPageCopy } from '../models/Media.js';
 import { requireAdmin } from '../middleware/auth.js';
 import { upload, storeImage, deleteImage, uploadRoot, badRequest } from '../middleware/upload.js';
 
@@ -69,9 +69,12 @@ router.put('/admin/media/:kind', requireAdmin, checkKind, upload.any(), async (r
   if (payload.action === 'categories') {
     applyCategories(draft, payload.categories);
   } else if (payload.action === 'page') {
+    if (typeof payload.heading !== 'string' || !payload.heading.trim() || payload.heading.length > 200 || typeof payload.intro !== 'string' || payload.intro.length > 2000) throw badRequest('Invalid page introduction.');
     draft.heading = payload.heading;
     draft.intro = payload.intro;
-    if (kind !== 'gallery') {
+    draft.pageCopy = validateMediaPageCopy(kind, payload.pageCopy, draft.pageCopy);
+    // Gallery SEO was previously retained but not editable. Older clients can still omit it.
+    if (kind !== 'gallery' || payload.metadata !== undefined) {
       draft.metadata = payload.metadata;
       if (!draft.metadata || typeof draft.metadata !== 'object') throw badRequest('Invalid metadata.');
       slots = new Map([['ogImage', [draft.metadata, 'ogImage']]]);
