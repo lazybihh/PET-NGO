@@ -10,38 +10,36 @@ import './AnimalFeeding.css';
 const tabs = [
   ['banner', 'Banner'],
   ['introduction', 'Introduction'],
-  ['feedingCare', 'Feeding & Everyday Care'],
+  ['essentials', 'Essentials of Care'],
   ['responsibleSeasonal', 'Responsible & Seasonal Care'],
-  ['involvement', 'Get Involved'],
+  ['related', 'Feeding Activities'],
+  ['involvement', 'Support'],
+  ['photographs', 'Photographs'],
   ['faq', 'FAQs'],
   ['metadata', 'SEO']
 ];
 const sectionPaths = {
   banner: [['banner']],
-  introduction: [['introduction'], ['photographs', 'photo1']],
-  feedingCare: [
-    ['benefits'],
-    ['essentials'],
-    ['photographs', 'photo2'],
-    ['photographs', 'photo3'],
-    ['photographs', 'photo5']
-  ],
-  responsibleSeasonal: [['responsible'], ['seasonal'], ['photographs', 'photo4']],
-  involvement: [['involvement'], ['related']],
+  introduction: [['introduction'], ['benefits']],
+  essentials: [['essentials']],
+  responsibleSeasonal: [['responsible'], ['seasonal']],
+  related: [['related']],
+  involvement: [['involvement']],
+  photographs: [['photographs']],
   faq: [['faq']],
   metadata: [['metadata']]
 };
 const photoLabels = {
-  "photo1": "Introduction",
-  "photo2": "Food assistance",
-  "photo3": "Water assistance",
-  "photo4": "Seasonal wellbeing",
-  "photo5": "Everyday wellbeing"
+  photo1: 'Introduction',
+  photo2: 'Food and nutrition card',
+  photo3: 'Clean drinking water card',
+  photo4: 'Seasonal care',
+  photo5: 'Safe surroundings card'
 };
 const fieldLabels = {
   "sectionLabel": "Section label",
   "heading": "Heading",
-  "heading2": "Heading (second line)",
+  "heading2": "Highlighted heading text",
   "highlightedText": "Highlighted heading text",
   "description": "Description",
   "description2": "Second paragraph",
@@ -187,6 +185,9 @@ export default function AnimalFeeding() {
     const controller = new AbortController();
     getAdminAnimalFeeding(controller.signal).then(data => {
       if (controller.signal.aborted) return;
+      if (typeof data.involvement?.description !== 'string') {
+        throw new Error('The backend is returning an older page schema. Apply the matching server update and restart the backend, then try again.');
+      }
       setContent(data);
       setFiles({});
       setDirty(false);
@@ -264,31 +265,18 @@ export default function AnimalFeeding() {
     );
   }
 
-  function renderFields(object, path) {
-    return Object.entries(object).map(([key, value]) => {
-      if (path[0] === 'related' && key === 'recordIds') return null;
-      const nextPath = [...path, key];
-      if (Array.isArray(value)) {
-        return (
-          <div className="adm-animal-feeding-fields" key={key}>
-            {value.map((item, index) => (
-              <section className="adm-animal-feeding-subcard" key={index}>
-                <h3>
-                  {key === 'steps'
-                    ? 'Step'
-                    : key === 'supplies' ? 'Supply' : key === 'observations' ? 'Observation' : 'Card'}
-                  {index + 1}
-                </h3>
-                {typeof item === 'string'
-                  ? field([...nextPath, index], `Item ${index + 1}`)
-                  : renderFields(item, [...nextPath, index])}
-              </section>
-            ))}
-          </div>
-        );
-      }
-      return field(nextPath);
-    });
+  function fields(section, keys) {
+    return keys.map(key => field([section, key]));
+  }
+
+  function rows(path, label) {
+    return get(path).map((item, index) => (
+      <section className="adm-animal-feeding-subcard" key={index}>
+        <h3>{label} {index + 1}</h3>
+        {field([...path, index, 'title'])}
+        {field([...path, index, 'text'])}
+      </section>
+    ));
   }
 
   function moveFaq(index, delta) {
@@ -372,34 +360,42 @@ export default function AnimalFeeding() {
     );
     if (tab === 'introduction') return (
       <div className="adm-animal-feeding-fields">
-        {renderFields(content.introduction, ['introduction'])}
-        {renderPhotographs(['photo1'])}
+        {fields('introduction', ['sectionLabel', 'heading', 'heading2', 'description', 'buttonText', 'caption'])}
+        <section className="adm-animal-feeding-subcard">
+          <h3>Highlights</h3>
+          {content.benefits.cards.map((_, i) => field(['benefits', 'cards', i, 'title'], `Highlight ${i + 1}`))}
+        </section>
       </div>
     );
-    if (tab === 'feedingCare') return (
+    if (tab === 'essentials') return (
       <div className="adm-animal-feeding-fields">
-        {renderFields(content.benefits, ['benefits'])}
-        {renderFields(content.essentials, ['essentials'])}
-        {renderPhotographs(['photo2', 'photo3', 'photo5'])}
+        {fields('essentials', ['sectionLabel', 'heading'])}
+        {rows(['essentials', 'cards'], 'Main card')}
       </div>
     );
     if (tab === 'responsibleSeasonal') return (
       <div className="adm-animal-feeding-fields">
-        {renderFields(content.responsible, ['responsible'])}
-        {renderFields(content.seasonal, ['seasonal'])}
-        {renderPhotographs(['photo4'])}
+        {fields('responsible', ['sectionLabel', 'heading'])}
+        {rows(['responsible', 'cards'], 'Feeding guidance')}
+        <h3>Seasonal care</h3>
+        {field(['seasonal', 'heading'])}
+        {rows(['seasonal', 'cards'], 'Season')}
       </div>
     );
     if (tab === 'involvement') return (
       <div className="adm-animal-feeding-fields">
-        {renderFields(content.involvement, ['involvement'])}
-        <section className="adm-animal-feeding-subcard">
-          <h3>Related activities</h3>
-          {renderFields(content.related, ['related'])}
-          {renderRelatedSelection()}
-        </section>
+        {fields('involvement', ['heading', 'description'])}
+        {['Donate supplies', 'Volunteer', 'Donate funds'].map((label, i) =>
+          field(['involvement', 'cards', i, 'title'], `${label} button label`))}
       </div>
     );
+    if (tab === 'related') return (
+      <div className="adm-animal-feeding-fields">
+        {fields('related', ['sectionLabel', 'heading', 'buttonText', 'cardButtonText'])}
+        {renderRelatedSelection()}
+      </div>
+    );
+    if (tab === 'photographs') return renderPhotographs(Object.keys(photoLabels));
     if (tab === 'metadata') return (
       <div className="adm-animal-feeding-fields">
         {field(['metadata', 'title'], 'Page title')}
@@ -464,11 +460,7 @@ export default function AnimalFeeding() {
         ))}
       </div>
     );
-    return (
-      <div className="adm-animal-feeding-fields">
-        {renderFields(content[tab], [tab])}
-      </div>
-    );
+    return null;
   }
 
   async function save(event) {
@@ -522,9 +514,9 @@ export default function AnimalFeeding() {
     <div className="adm-animal-feeding">
       <header className="adm-animal-feeding-heading">
         <div>
-          <span className="adm-animal-feeding-kicker">OUR WORK / ANIMAL FEEDING</span>
-          <h1>Animal Feeding</h1>
-          <p>Manage page content, photographs and frequently asked questions.</p>
+          <span className="adm-animal-feeding-kicker">ANIMAL WELFARE / FEEDING &amp; NUTRITION</span>
+          <h1>Feeding &amp; Nutrition</h1>
+          <p>Manage the public page content, photographs, related media and frequently asked questions.</p>
         </div>
         <Link
           className="adm-animal-feeding-secondary"
@@ -586,7 +578,7 @@ export default function AnimalFeeding() {
                 {!success && !error && <p>
                   {dirty ? 'Unsaved changes' : 'All changes saved'}
                 </p>}
-                {content.updatedAt && <span className="adm-animal-feeding-hint">Last saved: {new Date(content.updatedAt).toLocaleString()}</span>}
+                {content.updatedAt && <span className="adm-animal-feeding-hint">Last saved: {new Date(content.updatedAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}</span>}
               </div>
               <div className="adm-animal-feeding-save-actions">
                 <button
