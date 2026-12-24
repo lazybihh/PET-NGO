@@ -8,6 +8,7 @@ import './About.css';
 
 const tabs = [
   ['banner', 'Banner'],
+  ['who', 'Who We Are'],
   ['introduction', 'Animal Welfare'],
   ['story', 'Human Welfare'],
   ['purpose', 'Mission & vision'],
@@ -239,9 +240,15 @@ export default function About() {
         </div>
         <div className="adm-about-fields">
           {content[section].paragraphs.map((paragraph, index) => (
-            <Field key={index} label={`Paragraph ${index + 1}`} value={paragraph} multiline maxLength={3000} onChange={value => change(next => { next[section].paragraphs[index] = value; })} />
+            <div key={index} className="adm-about-fields">
+              <Field label={`Paragraph ${index + 1}`} value={paragraph} multiline maxLength={3000} onChange={value => change(next => { next[section].paragraphs[index] = value; })} />
+              {content[section].paragraphs.length > 1 && <button type="button" className="adm-about-icon-button" aria-label={`Remove paragraph ${index + 1}`} onClick={() => change(next => { next[section].paragraphs.splice(index, 1); })}><Trash2 size={18} /></button>}
+            </div>
           ))}
-          {section === 'introduction' ? field(section, 'caption', 'Photograph caption', { required: false }) : field(section, 'buttonText', 'Human welfare link text', { maxLength: 100 })}
+          {content[section].paragraphs.length < 6 && <button type="button" className="adm-about-icon-button" aria-label="Add paragraph" onClick={() => change(next => { next[section].paragraphs.push(''); })}><Plus size={18} /></button>}
+          {field(section, 'caption', 'Photograph caption', { required: false })}
+          {field(section, 'buttonText', 'Button label', { maxLength: 100 })}
+          {content[section].points.map((point, index) => <Field key={index} label={`Service highlight ${index + 1}`} value={point} maxLength={100} onChange={value => change(next => { next[section].points[index] = value; })} />)}
         </div>
       </>
     );
@@ -257,6 +264,7 @@ export default function About() {
             <p className="adm-about-hint">The public banner keeps its current full-image layout, location and breadcrumb.</p>
           </div>
         );
+      case 'who':
       case 'introduction':
       case 'story':
         return textSection(tab);
@@ -282,7 +290,7 @@ export default function About() {
             {field('values', 'eyebrow', 'Section label', { maxLength: 80 })}
             {field('values', 'heading', 'Heading')}
             {field('values', 'highlightedText', 'Highlighted heading text', { required: false })}
-            {field('values', 'description', 'Introduction', { multiline: true, maxLength: 1000 })}
+
             <div className="adm-about-editor-grid">
               {content.values.items.map((item, index) => (
                 <section className="adm-about-subcard" key={item.key}>
@@ -320,9 +328,10 @@ export default function About() {
                   <div className="adm-about-fields">
                     <Field label="Full name" value={member.name} maxLength={120} required={member.verified} onChange={value => memberChange(member.id, 'name', value)} />
                     <Field label="Designation" value={member.designation} maxLength={120} required={member.verified} onChange={value => memberChange(member.id, 'designation', value)} />
+                    <Field label="Short biography" value={member.description || ""} multiline maxLength={1000} required={false} onChange={value => memberChange(member.id, "description", value)} />
                     <label className="adm-about-check">
-                      <input type="checkbox" checked={member.verified} onChange={event => memberChange(member.id, 'verified', event.target.checked)} />
-                      Verified and approved for public display
+                      <input type="checkbox" checked={member.verified} disabled={member.demo} onChange={event => memberChange(member.id, 'verified', event.target.checked)} />
+                      {member.demo ? "Demonstration profile — not publicly publishable" : "Verified and approved for public display"}
                     </label>
                   </div>
                   <ImageField label="Team photograph" current={member.image} file={files[`team:${member.id}`]} onSelect={file => selectFile(`team:${member.id}`, file)} onCancel={() => discardFile(`team:${member.id}`)} onClear={() => {
