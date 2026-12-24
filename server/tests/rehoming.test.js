@@ -104,6 +104,7 @@ test('Rehoming HTTP: independent content, private photos, workflow, minimal expo
     }],
     [Request, 'exists', async filter => rows.some(row => matches(row, filter))],
     [Adoption, 'exists', async () => null],
+    [Adoption, 'findOne', () => query([{key:'adoption',profileTemplates:[{id:'test-health',group:'health',label:'Test health',type:'shortText',options:[],value:''}]}],true)],
     [Animal, 'exists', async filter => { const row = animals.find(item => matches(item, filter)); return row ? { _id: row._id } : null; }],
     [Animal, 'findById', id => query(animals.filter(row => row._id === id), true)],
     [Animal, 'create', async data => {
@@ -217,6 +218,7 @@ test('Rehoming HTTP: independent content, private photos, workflow, minimal expo
     assert.equal(converted.data.animal.published,false);
     assert.equal(converted.data.animal.name,'Milo');
     assert.equal(converted.data.animal.images.length,1);
+    assert.equal(converted.data.animal.profileFields[0].id,'test-health');
     assert.equal(animals.length,1);
     assert.ok(!matches(animals[0],publicFilter));
     assert.ok(!JSON.stringify(animals[0]).includes('Private Owner'));
