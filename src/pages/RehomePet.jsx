@@ -195,9 +195,11 @@ function RehomeForm({ form, fill }) {
       {field('breed','breedLabel',120,{required:false})}
       {field('petAge','petAgeLabel',100)}
       {select('petGenderId','petGenderLabel')}
+      <h3 className="rehome-wide rehome-group">Health and behaviour</h3>
       {select('vaccinationId','vaccinationLabel')}
       {field('description','descriptionLabel',2000,{kind:'textarea'})}
       {field('careRequirements','careLabel',2000,{kind:'textarea',required:false})}
+      <h3 className="rehome-wide rehome-group">Photographs</h3>
       <div className="rehome-wide rehome-upload">
         <label htmlFor="rehome-photo">{fill(form.photoLabel)}</label>
         <PhotoPicker kind={'pet'} guideId="rehome-photo-guide" loading={photoLoading} count={photos.length}>
@@ -253,6 +255,22 @@ export default function RehomePet() {
   const { settings } = useSettings();
   const { content, error, retry } = useGetInvolved('rehome-pet');
   const fill = value => fillSettingsTokens(value, settings);
+  const [side, setSide] = useState(null);
+  useEffect(() => {
+    if (!side) return undefined;
+    const header = document.querySelector('header');
+    const fit = () => {
+      const top = (header?.getBoundingClientRect().height || 90) + 12;
+      side.style.setProperty('--top', `${top}px`);
+      side.classList.toggle('is-sticky', window.innerWidth >= 1024 && side.offsetHeight <= window.innerHeight - top - 16);
+    };
+    const observer = new ResizeObserver(fit);
+    observer.observe(side);
+    if (header) observer.observe(header);
+    window.addEventListener('resize', fit);
+    fit();
+    return () => { observer.disconnect(); window.removeEventListener('resize', fit); };
+  }, [side]);
 
   if (!content && !error) return <PageLoading />;
   if (!content) {
@@ -279,22 +297,26 @@ export default function RehomePet() {
           <span className="rehome-eyebrow">{fill(intro.label)}</span>
           <h1 className="rehome-page-title">{fill(intro.heading)}</h1>
           {intro.paragraphs.map((paragraph, index) => <MobileParagraph key={index}>{fill(paragraph)}</MobileParagraph>)}
-          <a className="rehome-button" href="#rehome-form">{fill(intro.buttonText)} <ArrowUpRight size={18} /></a>
+          <p className="rehome-notice">A request doesn’t guarantee acceptance. Keep caring for your pet until an arrangement is confirmed.</p>
         </div>
-        <aside className="rehome-urgent"><ShieldCheck size={28} /><h3>Keep your pet safe</h3><p>Wait for a confirmed arrangement. Never abandon your pet.</p></aside>
+        <svg className="rehome-draw" viewBox="0 0 220 150" aria-hidden="true"><path className="rehome-blob" d="M30 80C10 20 90-5 140 15s90 50 55 100S45 160 30 80Z"/><path d="M50 80l60-46 60 46M66 70v70h88V70M92 140c-6-24 0-32 10-37l-3-18 9 8h6l9-8-3 18q10 8 6 37M96 34c-8-14-30-4-18 10l18 16 18-16c12-14-10-24-18-10z"/><path className="rehome-leaf" d="M14 142q4-40 24-64M20 120q-18-2-18-18 18 0 18 18M27 101q18-1 21-17-19-1-21 17"/></svg>
       </div>
     </section>
     <section className="rehome-section" id="rehome-form">
       <div className="rehome-container rehome-form-layout">
         <RehomeForm form={content.form} fill={fill} />
-        <aside className="rehome-sidebar">
+        <aside ref={setSide} className="rehome-sidebar">
           <ShieldCheck size={34} aria-hidden="true" />
+          <h3>What happens next</h3>
+          <ol className="rehome-steps"><li>Send your pet’s details</li><li>The team reviews your request</li><li>We may discuss possible arrangements</li></ol>
+          <details><summary>More guidance</summary>
           {content.additional.sidebar.map((block, index) => <div key={block.id}>
             {index > 0 && <hr />}
             <h3>{fill(block.heading)}</h3>
             {block.text && <MobileParagraph>{fill(block.text)}</MobileParagraph>}
             {block.steps.length > 0 && <ol>{block.steps.map((step, i) => <li key={i}>{fill(step)}</li>)}</ol>}
           </div>)}
+          </details>
         </aside>
       </div>
     </section>
