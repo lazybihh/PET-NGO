@@ -175,15 +175,15 @@ function VolunteerForm({ form, fill }) {
       {errors.interests && <p id="vol-interests-error" className="vol-error" role="alert">{errors.interests}</p>}
     </fieldset>
     <div className="vol-fields">
-      <label htmlFor="vol-fullName">Full name
+      <label htmlFor="vol-fullName">{fill(form.fullNameLabel)}
         <input id="vol-fullName" name="fullName" autoComplete="name" type="text" maxLength={100} required value={values.fullName} onChange={set('fullName')} aria-invalid={errors.fullName ? 'true' : 'false'} aria-describedby={described('fullName')} />
         {errors.fullName && <small id="vol-fullName-error" className="vol-error" role="alert">{errors.fullName}</small>}
       </label>
-      <label htmlFor="vol-phone">Phone number
+      <label htmlFor="vol-phone">{fill(form.phoneLabel)}
         <input id="vol-phone" name="phone" type="tel" autoComplete="tel" inputMode="tel" maxLength={18} placeholder={fill(form.phonePlaceholder)} required value={values.phone} onChange={set('phone')} aria-invalid={errors.phone ? 'true' : 'false'} aria-describedby={described('phone', true)} />
         {errors.phone ? <small id="vol-phone-error" className="vol-error" role="alert">{errors.phone}</small> : form.phoneHelp && <small id="vol-phone-help" className="vol-help">{fill(form.phoneHelp)}</small>}
       </label>
-      <label htmlFor="vol-email">Email (optional)
+      <label htmlFor="vol-email">{fill(form.emailLabel)}
         <input id="vol-email" name="email" autoComplete="email" type="email" maxLength={254} value={values.email} onChange={set('email')} aria-invalid={errors.email ? 'true' : 'false'} aria-describedby={described('email')} />
         {errors.email && <small id="vol-email-error" className="vol-error" role="alert">{errors.email}</small>}
       </label>
