@@ -149,7 +149,7 @@ export default function Activities() {
     setMessage('');
   }
   function pageForm(source) {
-    return { heading: source.heading, intro: source.intro, metadata: clone(source.metadata) };
+    return { heading: source.heading, intro: source.intro, metadata: clone(source.metadata), pageCopy: clone(source.pageCopy || {}) };
   }
   function switchTab(next) {
     if (busy || (dirty && !window.confirm('Discard unsaved changes?'))) return;
@@ -349,13 +349,20 @@ export default function Activities() {
           </div>}
           {tab === 'page' && <>
             <div className={`${prefix}-panel`}><h2>Page introduction</h2><Field label="Heading" value={form.heading} onChange={value => setField('heading', value)} required maxLength={200} /><Field
-              label="Description"
+              label="Description (optional)"
               value={form.intro}
               onChange={value => setField('intro', value)}
-              required
               multiline
               maxLength={2000}
             /></div>
+            <div className={`${prefix}-panel`}><h2>Display text</h2>
+              <Field label="Section label" value={form.pageCopy.eyebrow} onChange={value => setField('pageCopy', { ...form.pageCopy, eyebrow: value })} required maxLength={120} />
+              <Field label="Featured label" value={form.pageCopy.featuredLabel} onChange={value => setField('pageCopy', { ...form.pageCopy, featuredLabel: value })} required maxLength={120} />
+              <Field label="Activity link label" value={form.pageCopy.cardLinkText} onChange={value => setField('pageCopy', { ...form.pageCopy, cardLinkText: value })} required maxLength={120} />
+              <Field label="Activity detail heading" value={form.pageCopy.detailHeading} onChange={value => setField('pageCopy', { ...form.pageCopy, detailHeading: value })} required maxLength={120} />
+              <Field label="Detail photograph gallery heading" value={form.pageCopy.galleryHeading} onChange={value => setField('pageCopy', { ...form.pageCopy, galleryHeading: value })} required maxLength={120} />
+              <Field label="Involvement heading" value={form.pageCopy.involvementHeading} onChange={value => setField('pageCopy', { ...form.pageCopy, involvementHeading: value })} required maxLength={120} />
+            </div>
             {!isGallery && <div className={`${prefix}-panel`}><h2>Search engine optimization</h2>
               <Field
                 label="Page title"
