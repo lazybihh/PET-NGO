@@ -1,8 +1,7 @@
-import MobileParagraph from '../components/MobileParagraph';
 import PageLoading from '../components/PageLoading';
 import { useEffect, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import { Camera, ChevronLeft, ChevronRight, Maximize2, X, ImageOff, Search } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { Camera, ChevronLeft, ChevronRight, Maximize2, X, Search, PawPrint } from 'lucide-react';
 import './Gallery.css';
 import { useMedia } from '../services/mediaService';
 
@@ -56,7 +55,7 @@ function PhotoViewer({ photos, initial, onClose, trigger }) {
           <button type="button" disabled={photos.length < 2} onClick={() => move(1)} aria-label="Next photograph"><ChevronRight /></button>
         </div>
         <div className="gal-viewer-bottom">
-          <div aria-live="polite"><strong>{photo.title}</strong><span>{photo.category}</span></div>
+          <div aria-live="polite"><strong>{photo.title}</strong><span>{photo.category}{photo.sample && ' · Representative image'}</span></div>
         </div>
       </div>
     </dialog>
@@ -72,70 +71,93 @@ export default function Gallery() {
 
 function GalleryContent({ data }) {
   const records = data.records;
-  const categories = ['All photos', ...data.categories.map(category => category.label)];
+  const categories = ['All', ...data.categories.map(category => category.label)];
   const [params, setParams] = useSearchParams();
   const category = categories.includes(params.get('category')) ? params.get('category') : categories[0];
   const query = params.get('q') || '';
   const [limit, setLimit] = useState(12);
-  const [failed, setFailed] = useState([]);
+  const [ratios, setRatios] = useState({});
   const [preview, setPreview] = useState(null);
+  const [width, setWidth] = useState(0);
+  const grid = useRef(null);
+  const requested = useRef(new Set());
   const filtered = records.filter(p => (category === categories[0] || p.category === category) && `${p.title} ${p.category}`.toLowerCase().includes(query.trim().toLowerCase()));
-  const shown = filtered.slice(0, limit);
-  function choose(value) {
+  const batch = filtered.slice(0, limit);
+
+  useEffect(() => {
+    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+    observer.observe(grid.current);
+    return () => observer.disconnect();
+  }, []);
+
+  /* Read each photograph's natural proportions before it is placed, so nothing jumps. 0 marks a failed file. */
+  useEffect(() => {
+    batch.forEach(({ src }) => {
+      if (requested.current.has(src)) return;
+      requested.current.add(src);
+      const image = new Image();
+      const save = ratio => setRatios(old => ({ ...old, [src]: ratio }));
+      image.onload = () => save(image.naturalHeight / image.naturalWidth || 0);
+      image.onerror = () => save(0);
+      image.src = src;
+    });
+  });
+
+  /* Place photographs in order, each into the shortest column, stopping at the first still loading. */
+  const pending = batch.findIndex(p => ratios[p.src] === undefined);
+  const ready = (pending < 0 ? batch : batch.slice(0, pending)).filter(p => ratios[p.src] > 0);
+  const gap = width < 600 ? 9 : 14;
+  const count = width >= 1100 ? 4 : width >= 700 ? 3 : width >= 270 ? 2 : 1;
+  const size = (width - gap * (count - 1)) / count;
+  const heights = Array(count).fill(0);
+  const placed = ready.map(photo => {
+    const column = heights.indexOf(Math.min(...heights));
+    const top = heights[column];
+    const height = size * ratios[photo.src];
+    heights[column] += height + gap;
+    return { photo, style: { left: column * (size + gap), top, width: size, height } };
+  });
+  /* A handful of photographs sits centred instead of leaving empty columns. */
+  const used = heights.filter(Boolean).length;
+  const offset = used && used < count ? (count - used) * (size + gap) / 2 : 0;
+
+  function update(key, value) {
     setLimit(12);
     setParams(old => {
       const next = new URLSearchParams(old);
-      if (value === categories[0]) next.delete('category'); else next.set('category', value);
+      if (value) next.set(key, value); else next.delete(key);
       return next;
     }, { replace: true });
-  }
-  function search(value) {
-    setLimit(12);
-    setParams(old => {
-      const next = new URLSearchParams(old);
-      if (value) next.set('q', value); else next.delete('q');
-      return next;
-    }, { replace: true });
-  }
-  function reset() {
-    setLimit(12);
-    setParams({}, { replace: true });
   }
   function open(photo, trigger) {
-    const photos = filtered.filter(p => !failed.includes(`${p.id}|${p.src}`));
+    const photos = filtered.filter(p => ratios[p.src] !== 0);
     setPreview({ photos, initial: photos.findIndex(p => p.id === photo.id), trigger });
   }
   return (
     <section className="gal-page" aria-labelledby="gal-title">
       <div className="gal-container">
-        <nav className="gal-crumb" aria-label="Breadcrumb"><Link to="/">Home</Link><ChevronRight size={16} aria-hidden="true"/><span aria-current="page">Gallery</span></nav>
-        <header className="gal-intro">
-          <div><span className="gal-eyebrow"><Camera size={18} aria-hidden="true"/> Through the lens</span><h1 id="gal-title">{data.heading}</h1></div>
-          <MobileParagraph>{data.intro}</MobileParagraph>
+        <header className="gal-head">
+          <Camera className="gal-camera" aria-hidden="true" />
+          <h1 id="gal-title">{data.heading}</h1>
+          <PawPrint className="gal-paw" aria-hidden="true" />
         </header>
-        <section className="gal-collection" aria-labelledby="gal-collection-title">
-          <div className="gal-heading"><h2 id="gal-collection-title">Photo collection</h2><div className="gal-search"><Search size={21} aria-hidden="true"/><input type="search" aria-label="Search photographs" placeholder="Search photographs…" value={query} onChange={e => search(e.target.value)}/>{query && <button type="button" aria-label="Clear search" onClick={() => search('')}><X size={18}/></button>}</div></div>
-          <div className="gal-filters" aria-label="Photo categories">
-            {categories.map(c => <button type="button" key={c} aria-pressed={category === c} onClick={() => choose(c)}>{c}</button>)}
+        <div className="gal-tools">
+          <div className="gal-search"><Search size={19} aria-hidden="true" /><input type="search" aria-label="Search photographs" placeholder="Search in gallery…" value={query} onChange={e => update('q', e.target.value)} /></div>
+          <div className="gal-filters" role="group" aria-label="Photo categories">
+            {categories.map(c => <button type="button" key={c} aria-pressed={category === c} onClick={() => update('category', c === categories[0] ? '' : c)}>{c}</button>)}
           </div>
-          <label className="gal-select">Category<select value={category} onChange={e => choose(e.target.value)}>{categories.map(c => <option key={c}>{c}</option>)}</select></label>
-          {records.some(photo => photo.sample) && <p className="gal-note">Representative images do not document verified Kind Pet Soul activities.{records.some(photo => !photo.sample) && " Example photographs are identified below."}</p>}
-          <div className="gal-results"><span aria-live="polite">{filtered.length} {filtered.length === 1 ? 'photograph' : 'photographs'} · {category}</span>{(query || category !== categories[0]) && <button type="button" onClick={reset}>Reset filters</button>}</div>
-          {!filtered.length && <div className="gal-empty"><Search size={28}/><h3>No matching photographs</h3><p>Try another search or choose a different category.</p><button type="button" onClick={reset}>Show all photographs</button></div>}
-          <div className="gal-grid">
-            {shown.map(photo => <figure key={photo.id} className={`gal-photo${photo.portrait ? ' gal-portrait' : ''}`}>
-              {failed.includes(`${photo.id}|${photo.src}`) ? <div className="gal-missing"><ImageOff aria-hidden="true"/> Photograph unavailable</div> :
-                <button type="button" className="gal-trigger" aria-label={`View photo: ${photo.title}`} onClick={e => open(photo, e.currentTarget)}>
-                  <img src={photo.src} alt={photo.alt || photo.title} loading="lazy" decoding="async" onError={() => setFailed(old => [...old, `${photo.id}|${photo.src}`])}/>
-                  <span className="gal-expand"><Maximize2 size={14} aria-hidden="true"/> View photo</span>
-                </button>}
-              <figcaption><span>{photo.category}{photo.sample && records.some(record => !record.sample) && ' · Example'}</span><h3>{photo.title}</h3></figcaption>
-            </figure>)}
-          </div>
-          <div className="gal-more"><span>Showing {shown.length} of {filtered.length} photographs</span>{shown.length < filtered.length && <button type="button" onClick={() => setLimit(n => n + 12)}>Load more photos</button>}</div>
-        </section>
+        </div>
+        <div ref={grid} className="gal-grid" style={{ height: Math.max(0, ...heights) - (ready.length ? gap : 0) }}>
+          {placed.map(({ photo, style }) => <button type="button" key={photo.id} className="gal-tile" style={{ ...style, left: style.left + offset }} aria-label={`View photo: ${photo.title}`} onClick={e => open(photo, e.currentTarget)}>
+            <img src={photo.src} alt={photo.alt || photo.title} loading="lazy" decoding="async" />
+            <span aria-hidden="true"><Maximize2 size={16} /></span>
+          </button>)}
+        </div>
+        {pending >= 0 && <p className="gal-status" role="status">Loading photographs…</p>}
+        {!filtered.length && <div className="gal-status"><p>No matching photographs.</p><button type="button" className="gal-button" onClick={() => { setLimit(12); setParams({}, { replace: true }); }}>Show all photographs</button></div>}
+        {limit < filtered.length && <div className="gal-status"><button type="button" className="gal-button" disabled={pending >= 0} onClick={() => setLimit(n => n + 12)}>Load more photos</button></div>}
       </div>
-      {preview && <PhotoViewer {...preview} onClose={() => setPreview(null)}/>}
+      {preview && <PhotoViewer {...preview} onClose={() => setPreview(null)} />}
     </section>
   );
 }
