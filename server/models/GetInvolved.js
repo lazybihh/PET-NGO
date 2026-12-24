@@ -292,6 +292,44 @@ getInvolvedDefaults['rehome-pet'] = {
   additional: { sidebar: [{ id: 'responsible-care', heading: 'Responsible rehoming', text: 'Keep your pet safe and cared for. Never abandon a pet. The team will assess the information and contact you when possible.', steps: [] }], faqs: { label: '', heading: '', items: [] } },
 };
 
+// Content introduced by the redesigned enquiry layouts. Existing page documents
+// receive only missing fields at read time; existing text, images and options remain intact.
+const reportSectionFields = {
+  locationHeading: 'Location and situation', photosHeading: 'Photographs', contactHeading: 'Contact details',
+};
+const enquiryFormDefaults = {
+  'report-animal': { ...reportSectionFields, detailsHeading: 'Animal details' },
+  'report-human': { ...reportSectionFields, detailsHeading: 'Report details', photoLabel: 'Location photographs (optional)' },
+  'rehome-pet': { detailsHeading: 'Pet details', careHeading: 'Health and behaviour', photosHeading: 'Photographs', contactHeading: 'Contact details' },
+  'donate-supplies': { categoryLabel: 'Supply category', categoryPlaceholder: 'Choose a category', unitPlaceholder: 'Choose a unit', categoryRequiredPlaceholder: 'Choose a category first', supplyRequiredPlaceholder: 'Choose a supply first' },
+};
+const reportFeatured = human => [
+  { id: 'safety', heading: 'Stay safe', text: human ? 'Keep yourself safe. In immediate danger, call 112.' : 'Keep your distance. Do not handle or treat a distressed animal.', steps: [] },
+  { id: 'report', heading: 'What to report', text: human ? 'A person who may need support.' : 'An injured, sick or at-risk animal.', steps: [] },
+  { id: 'share', heading: 'What to share', text: 'The exact place, a landmark, what you saw and your mobile number.', steps: [] },
+  { id: 'next', heading: 'After you submit', text: 'Keep your reference number. Sending a report does not guarantee a response or rescue.', steps: [] },
+];
+const enquiryFeaturedDefaults = {
+  'report-animal': reportFeatured(false),
+  'report-human': reportFeatured(true),
+  'rehome-pet': [{ id: 'next', heading: 'What happens next', text: '', steps: ['Send your pet’s details', 'The team reviews your request', 'We may discuss possible arrangements'] }],
+};
+for (const [type, fields] of Object.entries(enquiryFormDefaults)) Object.assign(getInvolvedDefaults[type].form, fields);
+for (const [type, blocks] of Object.entries(enquiryFeaturedDefaults)) getInvolvedDefaults[type].additional.featured = structuredClone(blocks);
+
+function completeEnquiryContent(doc, type = doc.key) {
+  const content = {
+    banner: doc.banner,
+    introduction: doc.introduction,
+    form: { ...enquiryFormDefaults[type], ...doc.form },
+    additional: { ...doc.additional },
+  };
+  if (enquiryFeaturedDefaults[type] && content.additional.featured === undefined) {
+    content.additional.featured = structuredClone(enquiryFeaturedDefaults[type]);
+  }
+  return content;
+}
+
 const getInvolvedSchema = new mongoose.Schema({
   key: { type: String, enum: pageKeys, required: true, unique: true, immutable: true },
   revision: { type: Number, default: 0, min: 0, required: true },
@@ -450,7 +488,7 @@ const formSpecs = {
 };
 
 // Strict structured plain-text validation. No HTML or arbitrary fields are accepted.
-export function validateGetInvolvedContent(type, input, allowedImages = new Set(getInvolvedImageUrls(getInvolvedDefaults[type]))) {
+export function validateGetInvolvedContent(type, input, allowedImages = new Set(getInvolvedImageUrls(getInvolvedDefaults[type])), existing = null) {
   if (!pageKeys.includes(type)) throw invalid('Unknown Get Involved page.');
   readKeys(input, ['banner', 'introduction', 'form', 'additional'], 'page content');
 
@@ -489,11 +527,16 @@ export function validateGetInvolvedContent(type, input, allowedImages = new Set(
     'request-help': ['assistanceTypes', 'recipientOptions', 'beneficiaryOptions', 'urgencyOptions'],
     'donate-supplies': ['supplyGroups', 'supplies', 'units', 'handoverOptions'],
   };
-  const allowedFormKeys = [...Object.keys(formSpecs[type]), ...optionFields[type]];
+  const addedFields = Object.fromEntries(Object.keys(enquiryFormDefaults[type] || {}).map(key => [key, 100]));
+  const fields = { ...formSpecs[type], ...addedFields };
+  const allowedFormKeys = [...Object.keys(fields), ...optionFields[type]];
   readKeys(input.form, allowedFormKeys, 'form');
   const form = {};
-  for (const [key, max] of Object.entries(formSpecs[type])) {
-    form[key] = readString(input.form[key], `${key} field`, max, !optionalFormFields.has(key));
+  for (const [key, max] of Object.entries(fields)) {
+    const value = Object.hasOwn(addedFields, key) && input.form[key] === undefined
+      ? existing?.form?.[key] ?? enquiryFormDefaults[type][key]
+      : input.form[key];
+    form[key] = readString(value, `${key} field`, max, !optionalFormFields.has(key));
   }
   if (type === 'volunteer') {
     form.interests = readOptions(input.form.interests, 'Volunteering interests');
@@ -528,11 +571,17 @@ export function validateGetInvolvedContent(type, input, allowedImages = new Set(
     }
   }
 
-  readKeys(input.additional, ['sidebar', 'faqs'], 'additional content');
+  readKeys(input.additional, ['sidebar', 'faqs', ...(enquiryFeaturedDefaults[type] ? ['featured'] : [])], 'additional content');
   const additional = {
     sidebar: readSidebar(input.additional.sidebar),
     faqs: readFaqs(input.additional.faqs),
   };
+  if (enquiryFeaturedDefaults[type]) {
+    const blocks = input.additional.featured === undefined
+      ? existing?.additional?.featured ?? enquiryFeaturedDefaults[type]
+      : input.additional.featured;
+    additional.featured = readSidebar(blocks);
+  }
   return { banner, introduction, form, additional };
 }
 
@@ -541,26 +590,19 @@ export function getInvolvedImageUrls(content) {
 }
 
 export function adminGetInvolvedContent(doc) {
-  const form = Array.isArray(doc.form.supplyGroups)
-    ? { ...doc.form, supplies: doc.form.supplies.map(item => ({ ...item, unitIds: supplyUnitIds(item, doc.form.units) })) }
-    : doc.form;
+  const content = completeEnquiryContent(doc);
+  if (Array.isArray(content.form.supplyGroups)) {
+    content.form.supplies = content.form.supplies.map(item => ({ ...item, unitIds: supplyUnitIds(item, content.form.units) }));
+  }
   return {
-    banner: doc.banner,
-    introduction: doc.introduction,
-    form,
-    additional: doc.additional,
+    ...content,
     revision: doc.revision,
     updatedAt: doc.updatedAt,
   };
 }
 
 export function publicGetInvolvedContent(doc) {
-  const content = structuredClone({
-    banner: doc.banner,
-    introduction: doc.introduction,
-    form: doc.form,
-    additional: doc.additional,
-  });
+  const content = structuredClone(completeEnquiryContent(doc));
   const publishOptions = items => (items || []).filter(item => item.active).map(({ id, label, groupId }) => ({ id, label, ...(groupId ? { groupId } : {}) }));
   for (const key of ['interests', 'availability', 'ageGroups', 'animalTypes', 'reportCategories', 'assistanceTypes', 'recipientOptions', 'beneficiaryOptions', 'urgencyOptions', 'units', 'handoverOptions', 'petGenders', 'vaccinations']) {
     if (Array.isArray(content.form[key])) content.form[key] = publishOptions(content.form[key]);
