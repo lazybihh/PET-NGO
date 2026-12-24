@@ -9,9 +9,9 @@ import {
   Utensils, RotateCcw, Siren, Phone, Quote, Pause, Play, Image as ImageIcon,
 } from 'lucide-react';
 
-import { useAnimals, adoptionImage } from '../services/adoptionService';
+import { useAnimals } from '../services/adoptionService';
 import './Home.css';
-import { useHome, selectHomeRecords } from '../services/homeService';
+import { useHome, resolveHomeImage as resolveImage, selectHomeAnimals, selectHomeGallery } from '../services/homeService';
 
 const workLinks = [{ to: '/animal-rescue' }, { to: '/animal-feeding' }, { to: '/human-welfare' }, { to: '/human-rescue' }];
 const welfareActions = {
@@ -29,14 +29,6 @@ const reviews = DEMO ? [
   ['Amit K.', 'Welfare supporter', 'People asking for help were spoken to with patience and respect.'],
 ].map(([name, category, text], id) => ({ id, name, category, text, demo: true })) : [];
 const INTERVAL = 5000;
-const AUTO_ANIMAL_LIMIT = 4;
-
-function resolveImage(file) {
-  if (!file) return '';
-  if (file.startsWith('/uploads/')) return adoptionImage(file);
-  if (file.startsWith('/images/') || /^https?:\/\//i.test(file)) return file;
-  return `/images/home/${file}`;
-}
 
 // The placeholder stays underneath until the photograph has loaded.
 function Photo({ file, alt, className = '', eager = false }) {
@@ -175,7 +167,8 @@ function HeroCarousel({ banners }) {
   );
 }
 
-function FlipCard({ animal }) {
+function FlipCard({ animal, profileButton }) {
+  const [failed, setFailed] = useState('');
   const [flipped, setFlipped] = useState(false);
   const front = useRef(null);
   const back = useRef(null);
@@ -204,10 +197,10 @@ function FlipCard({ animal }) {
         </div>
         <div className="hs-face hs-back" ref={back}>
           {/* Near-square photos fill the circle; very wide or tall ones stay whole. */}
-          <div className="hs-ring"><img src={resolveImage(animal.file)} alt="" loading="lazy" onLoad={e => { const r = e.currentTarget.naturalWidth / e.currentTarget.naturalHeight; e.currentTarget.classList.toggle('is-whole', r < 0.7 || r > 1.45); }} /></div>
+          <div className="hs-ring">{animal.file && failed !== animal.file ? <img src={resolveImage(animal.file)} alt="" loading="lazy" onError={()=>setFailed(animal.file)} onLoad={e => { const r = e.currentTarget.naturalWidth / e.currentTarget.naturalHeight; e.currentTarget.classList.toggle('is-whole', r < 0.7 || r > 1.45); }} /> : <PawPrint size={32} aria-hidden="true" />}</div>
           <h3>{animal.name}</h3>
           <p>{animal.summary}</p>
-          <Link className="home-button" to={animal.to} aria-label={`View ${animal.name}’s profile`}>View Profile</Link>
+          <Link className="home-button" to={animal.to} aria-label={`${profileButton}: ${animal.name}`}>{profileButton}</Link>
           <button type="button" className="hs-back-button" onClick={() => setFlipped(false)} aria-label={`Flip ${animal.name}’s card back`}><RotateCcw size={16} aria-hidden="true" /></button>
         </div>
       </div>
@@ -215,24 +208,27 @@ function FlipCard({ animal }) {
   );
 }
 
-function Adoption({ animals, content, photo, photoAlt, loading, error }) {
+function Adoption({ animals, content, homepage, loading, error }) {
+  const [failedPhoto, setFailedPhoto] = useState('');
+  const photo = homepage.adoptionImage;
+  const showPhoto = Boolean(photo && photo !== failedPhoto);
   return (
     <section className="hs-adoption" aria-labelledby="hs-adopt-title">
-      <div className={`home-container hs-adopt${photo ? '' : ' no-photo'}`}>
-        {photo && <div className="hs-adopt-art"><img src={resolveImage(photo)} alt={photoAlt} /></div>}
+      <div className={`home-container hs-adopt${showPhoto ? '' : ' no-photo'}`}>
+        {showPhoto && <div className="hs-adopt-art"><img src={resolveImage(photo)} alt={homepage.adoptionAlt} onError={()=>setFailedPhoto(photo)} /></div>}
         <div>
           <header className="hs-head">
             <div>
               <p className="hs-eyebrow">{content.eyebrow}</p>
               <h2 id="hs-adopt-title">{content.heading}</h2>
-              <p>Meet our lovely animals looking for a second chance at a happy life.</p>
+              {homepage.adoptionDescription && <p>{homepage.adoptionDescription}</p>}
             </div>
             <ButtonLink to="/adoption" variant="home-button-outline">{content.button}</ButtonLink>
           </header>
           {loading && <p role="status">Loading featured animals…</p>}
-          {error && <p role="alert">Featured animals are currently unavailable. Visit the adoption page to try again.</p>}
-          {!loading && !error && !animals.length && <p>No featured animals at the moment. Visit our adoption page for updates.</p>}
-          <ul className="hs-pets">{animals.map(animal => <FlipCard key={animal.id} animal={animal} />)}</ul>
+          {error && <p role="alert">{homepage.adoptionUnavailableMessage}</p>}
+          {!loading && !error && !animals.length && <p>{homepage.adoptionEmptyMessage}</p>}
+          <ul className="hs-pets">{animals.map(animal => <FlipCard key={animal.id} animal={animal} profileButton={homepage.adoptionProfileButton} />)}</ul>
         </div>
       </div>
     </section>
@@ -387,7 +383,7 @@ function Gallery({ first, all, content }) {
   useLayoutEffect(() => {
     const before = previous.current;
     previous.current = { active, src: shown[0] ? resolveImage(shown[0].src) : '' };
-    if (reduced || before.active === active || !grid.current) return;
+    if (reduced || before.active === active || !grid.current || !count) return;
     const tiles = [...grid.current.querySelectorAll(':scope > a')];
     const forward = active === (before.active + 1) % count;
     const timing = { duration: 700, easing: 'ease-in-out' };
@@ -406,7 +402,7 @@ function Gallery({ first, all, content }) {
     });
     // The outgoing feature photograph fades beneath the one replacing it.
     const old = cache.current.get(before.src);
-    if (!old?.naturalWidth) return;
+    if (!old?.naturalWidth || !tiles[0]) return;
     const ghost = new window.Image();
     ghost.src = before.src;
     ghost.alt = '';
@@ -420,6 +416,7 @@ function Gallery({ first, all, content }) {
     return () => ghost.remove();
   }, [active]);
 
+  if (!count) return null;
   const sample = item => !DEMO && item.sample;
   return (
     <section className="home-section home-gallery" aria-labelledby="home-gallery-title">
@@ -467,37 +464,19 @@ function HomeContent({ data }) {
   const { data: galleryMedia } = useMedia('gallery');
 
   // Uses the same data as Adoption and AnimalDetails.
-  const available = allAnimals.filter(animal => animal.status === 'available');
-  const animals = selectHomeRecords(available, featured.animals, AUTO_ANIMAL_LIMIT, animal => animal.featured)
+  const selectedAnimals = selectHomeAnimals(allAnimals, featured.animals);
+  const animals = selectedAnimals
     .map(animal => ({
       id: animal.id,
       sample: animal.sample,
       file: animal.images?.[0] || '',
       name: animal.name,
       meta: [animal.gender, animal.age].filter(Boolean).join(' • '),
-      summary: animal.summary || 'Explore this animal’s profile and care information.',
+      summary: animal.summary || homepage.adoptionSummaryFallback,
       to: `/adoption/${animal.slug}`,
     }));
 
-  // Automatic gallery picks skip photographs already on this page and alternate categories.
-  const used = new Set([
-    ...banners.map(b => b.file), homepage.adoptionImage,
-    data.work.animalPanelImage ?? "/images/home/animal-welfare-panel.jpg",
-    data.work.humanPanelImage ?? "/images/home/human-welfare-panel.jpg",
-    ...animals.map(animal => animal.file),
-  ].filter(Boolean).map(resolveImage));
-  let galleryPool = galleryMedia.records;
-  if (featured.gallery.automatic) {
-    const groups = {};
-    galleryPool.filter(item => !used.has(resolveImage(item.src)))
-      .forEach(item => { (groups[item.categoryId || item.category] ||= []).push(item); });
-    const lists = Object.values(groups);
-    galleryPool = [];
-    for (let i = 0; lists.some(list => i < list.length); i++) {
-      lists.forEach(list => { if (list[i]) galleryPool.push(list[i]); });
-    }
-  }
-  const gallery = selectHomeRecords(galleryPool, featured.gallery, 5);
+  const gallery = selectHomeGallery(galleryMedia.records, data, selectedAnimals, resolveImage);
 
   const panels = [
     { key: 'animal', title: homepage.animal.title, icon: PawPrint, items: work.slice(0, 2) },
@@ -547,7 +526,7 @@ function HomeContent({ data }) {
         </div>
       </section>
 
-      <Adoption animals={animals} content={featured.animals} photo={homepage.adoptionImage} photoAlt={homepage.adoptionAlt} loading={adoptionLoading} error={adoptionError} />
+      <Adoption animals={animals} content={featured.animals} homepage={homepage} loading={adoptionLoading} error={adoptionError} />
 
       {gallery.length > 0 && <Gallery first={gallery} all={galleryMedia.records} content={featured.gallery} />}
 
