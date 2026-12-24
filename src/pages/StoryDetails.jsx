@@ -149,7 +149,7 @@ function categoryStyle(category = '') {
   return { Icon, tone };
 }
 
-function StoryArticle({ story }) {
+function StoryArticle({ story, copy = {} }) {
   const { photoButton, viewer, hasPhoto } = useGallery();
   const [message, setMessage] = useState('');
   const [all, setAll] = useState(false);
@@ -205,7 +205,7 @@ function StoryArticle({ story }) {
             </div>
           </aside>}
           {visible.length > 0 && <section className="std-more">
-            <h2>Moments from the journey</h2>
+            <h2>{copy.galleryHeading || 'Moments from the journey'}</h2>
             <div className="std-gallery" data-count={Math.min(visible.length, 3)}>
               {(all ? visible : visible.slice(0, LIMIT)).map(image => {
                 const ratio = ratios[image.src] || 1.33;
@@ -233,7 +233,7 @@ export default function StoryDetails() {
   usePageMetadata(story ? { title: `${story.title} | ${settings.branding.name}`, description: story.summary, ogImage: story.coverImage || settings.metadata.ogImage } : settings.metadata);
   if (status === 'loading') return <PageLoading />;
   if (status !== 'ready') return <section className="std-page std-empty" role="status">Unable to load content. Please refresh to try again.</section>;
-  if (story) return <StoryArticle key={story.id} story={story} />;
+  if (story) return <StoryArticle copy={data.pageCopy} key={story.id} story={story} />;
   return (
     <section className="std-page std-empty">
       <h1>Story not found</h1>
