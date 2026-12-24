@@ -41,6 +41,7 @@ router.put('/admin/contact', requireAdmin, async (req, res) => {
     throw badRequest('All contact page sections are required.');
   }
   const fields = Object.fromEntries(contactSections.map(key => [key, body[key]]));
+  if (fields.help.rehomeTitle === undefined && existing.help.rehomeTitle !== undefined) fields.help = { ...fields.help, rehomeTitle: existing.help.rehomeTitle };
   const candidate = new Contact({ ...fields, key: 'contact', revision: body.revision });
   await candidate.validate();
   const validated = candidate.toObject();
