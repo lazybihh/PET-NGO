@@ -178,7 +178,6 @@ export default function AdminContactPage() {
             {field('channels', 'emailHint', 'Email channel description', { maxLength: 180 })}
             {field('channels', 'locationLabel', 'Location channel label', { maxLength: 80 })}
             {field('channels', 'locationHint', 'Visit information', { maxLength: 180 })}
-            {field('channels', 'socialHint', 'Social channel description', { maxLength: 180 })}
           </div>
         </div>;
       case 'form':
@@ -186,7 +185,6 @@ export default function AdminContactPage() {
           <div className="adm-cp-subcard">
             <h3>Form heading</h3>
             <div className="adm-cp-grid">
-              {field('form', 'label', 'Section label', { maxLength: 80 })}
               {field('form', 'heading', 'Form heading', { maxLength: 120 })}
             </div>
             {field('form', 'description', 'Form description', { multiline: true, maxLength: 1000, hint: tokenHint })}
@@ -237,10 +235,9 @@ export default function AdminContactPage() {
         </div>;
       case 'help':
         return <div className="adm-cp-fields">
-          {field('help', 'label', 'Section label', { maxLength: 80 })}
           {field('help', 'heading', 'Section heading', { maxLength: 120 })}
-          {field('help', 'description', 'Section description (optional)', { multiline: true, maxLength: 1000, required: false, hint: 'Leave empty to hide this paragraph.' })}
-          <p className="adm-cp-hint">Icons and destination links are fixed. Card titles and descriptions can be edited.</p>
+          <p className="adm-cp-hint">Icons and destination links are fixed. Card titles can be edited.</p>
+          {field('help', 'rehomeTitle', 'Rehome your pet link title', { maxLength: 120 })}
           {content.help.cards.map((card, index) => <div key={card.key} className="adm-cp-subcard">
             <div className="adm-cp-row">
               <h3>Card {String(index + 1).padStart(2, '0')}</h3>
@@ -248,7 +245,6 @@ export default function AdminContactPage() {
             </div>
             <div className="adm-cp-grid">
               <Field label="Card title" value={card.title} maxLength={120} onChange={value => change(next => { next.help.cards[index].title = value; })} />
-              <Field label="Card description" value={card.description} maxLength={500} onChange={value => change(next => { next.help.cards[index].description = value; })} />
             </div>
           </div>)}
         </div>;
