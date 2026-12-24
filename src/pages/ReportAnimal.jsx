@@ -3,7 +3,7 @@ import MobileParagraph from '../components/MobileParagraph';
 import PageLoading from '../components/PageLoading';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Phone, ShieldCheck } from 'lucide-react';
+import { ArrowUpRight, Phone, ShieldCheck, PawPrint, Heart, HeartHandshake } from 'lucide-react';
 import { useSettings, contactDetails, fillSettingsTokens } from '../services/settingsService';
 import { submitInvolvement, useGetInvolved } from '../services/getInvolvedService';
 import './ReportAnimal.css';
@@ -242,6 +242,7 @@ function AnimalReportForm({ form, fill, human }) {
         <textarea id="report-description" name="description" rows={4} maxLength={2000} required value={values.description} onChange={set('description')} aria-invalid={errors.description ? 'true' : 'false'} aria-describedby={described('description')} />
         {errors.description && <small id="report-description-error" className="report-error" role="alert">{errors.description}</small>}
       </label>
+      <h3 className="report-wide report-group">Photographs</h3>
       <div className="report-wide report-upload">
         <label htmlFor="report-photo">{human ? 'Location photographs (optional)' : fill(form.photoLabel || 'Photographs (optional)')}</label>
         <PhotoPicker kind={human ? 'human' : 'animal'} guideId="report-photo-guide" loading={photoLoading} count={photos.length}>
@@ -295,6 +296,22 @@ export default function ReportAnimal({ human = false }) {
   const contact = contactDetails(settings.contact);
   const { content, error, retry } = useGetInvolved(human ? 'report-human' : 'report-animal');
   const fill = value => fillSettingsTokens(value, settings);
+  const [side, setSide] = useState(null);
+  useEffect(() => {
+    if (!side) return undefined;
+    const header = document.querySelector('header');
+    const fit = () => {
+      const top = (header?.getBoundingClientRect().height || 90) + 12;
+      side.style.setProperty('--top', `${top}px`);
+      side.classList.toggle('is-sticky', window.innerWidth >= 1024 && side.offsetHeight <= window.innerHeight - top - 16);
+    };
+    const observer = new ResizeObserver(fit);
+    observer.observe(side);
+    if (header) observer.observe(header);
+    window.addEventListener('resize', fit);
+    fit();
+    return () => { observer.disconnect(); window.removeEventListener('resize', fit); };
+  }, [side]);
 
   if (!content && !error) return <PageLoading />;
   if (!content) {
@@ -311,7 +328,7 @@ export default function ReportAnimal({ human = false }) {
 
   const banner = content.banner;
   const intro = content.introduction;
-  return <main className="report-page">
+  return <main className={human ? "report-page is-human" : "report-page"}>
     <section className="report-hero">
       <div className="report-container">
         <nav aria-label="Breadcrumb" className="report-crumb"><Link to="/">Home</Link><span aria-hidden="true">/</span><span aria-current="page">{fill(banner.title)}</span></nav>
@@ -326,8 +343,8 @@ export default function ReportAnimal({ human = false }) {
           <span className="report-eyebrow">{fill(intro.label)}</span>
           <h1 className="report-page-title">{fill(intro.heading)}</h1>
           {intro.paragraphs.map((paragraph, index) => <MobileParagraph key={index}>{fill(paragraph)}</MobileParagraph>)}
-          <a className="report-button" href="#report-form">{fill(intro.buttonText)} <ArrowUpRight size={18} /></a>
         </div>
+        {human ? <svg className="report-draw" viewBox="0 0 220 150" aria-hidden="true"><path className="report-blob" d="M30 80C10 20 90-5 140 15s90 50 55 100S45 160 30 80Z"/><path d="M70 140v-30q4-22 24-22t22 22v30M94 82a14 14 0 1 0 .1 0M124 140v-24q4-20 22-20t20 20v24M146 90a13 13 0 1 0 .1 0M108 112q12 10 22 2M96 34c-8-14-30-4-18 10l18 16 18-16c12-14-10-24-18-10z"/><path className="report-leaf" d="M14 142q4-40 24-64M20 120q-18-2-18-18 18 0 18 18M27 101q18-1 21-17-19-1-21 17"/></svg> : <svg className="report-draw" viewBox="0 0 220 150" aria-hidden="true"><path className="report-blob" d="M30 80C10 20 90-5 140 15s90 50 55 100S45 160 30 80Z"/><path d="M110 66l48 16v26q-6 26-48 38-42-12-48-38V82zM110 94c-7-12-27-2-15 11l15 13 15-13c12-13-8-23-15-11zM96 34c-8-14-30-4-18 10l18 16 18-16c12-14-10-24-18-10z"/><path className="report-leaf" d="M14 142q4-40 24-64M20 120q-18-2-18-18 18 0 18 18M27 101q18-1 21-17-19-1-21 17"/></svg>}
         <aside className="report-urgent">
           <Phone size={28} aria-hidden="true" />
           <h3>{fill(intro.urgentHeading)}</h3>
@@ -339,14 +356,22 @@ export default function ReportAnimal({ human = false }) {
     <section className="report-section" id="report-form">
       <div className="report-container report-form-layout">
         <AnimalReportForm key={human ? "human" : "animal"} form={content.form} fill={fill} human={human} />
-        <aside className="report-sidebar">
-          <ShieldCheck size={34} aria-hidden="true" />
+        <aside ref={setSide} className="report-sidebar">
+          {[
+            [ShieldCheck, 'Stay safe', human ? 'Keep yourself safe. In immediate danger, call 112.' : 'Keep your distance. Do not handle or treat a distressed animal.'],
+            [PawPrint, 'What to report', human ? 'A person who may need support.' : 'An injured, sick or at-risk animal.'],
+            [Phone, 'What to share', 'The exact place, a landmark, what you saw and your mobile number.'],
+            [HeartHandshake, 'After you submit', 'Keep your reference number. Sending a report does not guarantee a response or rescue.'],
+          ].map(([Icon, title, text]) => <section className="report-tip" key={title}><Icon size={20} aria-hidden="true" /><div><h3>{title}</h3><p>{text}</p></div></section>)}
+          {!human && contact.phone && <p>Contact: <a href={contact.phoneLink}>{contact.phone}</a></p>}
+          <details><summary>More guidance</summary>
           {content.additional.sidebar.map((block, index) => <div key={block.id}>
             {index > 0 && <hr />}
             <h3>{fill(block.heading)}</h3>
             {block.text && <MobileParagraph>{fill(block.text)}</MobileParagraph>}
             {block.steps.length > 0 && <ol>{block.steps.map((step, i) => <li key={i}>{fill(step)}</li>)}</ol>}
           </div>)}
+          </details>
         </aside>
       </div>
     </section>
