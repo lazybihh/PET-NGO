@@ -1,30 +1,28 @@
 import MobileParagraph from '../components/MobileParagraph';
 import PageLoading from '../components/PageLoading';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useSettings, usePageMetadata } from '../services/settingsService';
+import { useEffect, useState, useLayoutEffect, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import {
-  ArrowUpRight, Search, ChevronLeft, ChevronRight, Image as ImageIcon, Maximize2, X
-} from 'lucide-react';
+import { Maximize2, X, ArrowUpRight, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Heart, Image as ImageIcon, Search } from 'lucide-react';
 import { formatMediaDate } from '../data/mediaData';
 import { useMedia } from '../services/mediaService';
-import { useSettings, usePageMetadata } from '../services/settingsService';
 import './Stories.css';
 
-function PhotoButton({ photo, onClick }) {
+function PhotoButton({ photo, onClick, onFailure }) {
   const [failed, setFailed] = useState(false);
   if (!photo.src || failed) {
     return <div className="sts-placeholder"><ImageIcon aria-hidden="true" /> Photograph unavailable</div>;
   }
   return (
     <button type="button" className="sts-photo-trigger" onClick={onClick}
-      aria-label={`View photo: ${photo.alt}`} data-portrait={photo.portrait}>
-      <img src={photo.src} alt={photo.alt} onError={() => setFailed(true)} />
-      <span className="sts-view-label"><Maximize2 size={14} aria-hidden="true" /> View photo</span>
+      aria-label={`View photo: ${photo.alt || 'Story photograph'}`}>
+      <img src={photo.src} alt={photo.alt} data-portrait={photo.portrait || undefined} onError={() => { setFailed(true); onFailure(photo.src); }} />
+      <span className="sts-view-label"><Maximize2 size={16} aria-hidden="true" /></span>
     </button>
   );
 }
 
-function PhotoPreview({ photos, initialIndex, onClose }) {
+function PhotoPreview({ photos, initialIndex, onClose, trigger, onFailure }) {
   const [index, setIndex] = useState(initialIndex);
   const [failed, setFailed] = useState(false);
   const dialog = useRef(null);
@@ -40,7 +38,7 @@ function PhotoPreview({ photos, initialIndex, onClose }) {
 
   useEffect(() => {
     const node = dialog.current;
-    const previous = document.activeElement;
+    const previous = trigger;
     const overflow = document.body.style.overflow;
     const rootOverflow = document.documentElement.style.overflow;
     document.documentElement.style.overflow = 'hidden';
@@ -52,7 +50,7 @@ function PhotoPreview({ photos, initialIndex, onClose }) {
       document.documentElement.style.overflow = rootOverflow;
       previous?.focus({ preventScroll: true });
     };
-  }, []);
+  }, [trigger]);
 
   function handleKey(event) {
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
@@ -82,11 +80,11 @@ function PhotoPreview({ photos, initialIndex, onClose }) {
           onTouchCancel={() => { touch.current = null; }}>
           {multiple && <button type="button" aria-label="Previous photo" onClick={() => move(-1)}><ChevronLeft /></button>}
           {failed ? <span>Photograph unavailable</span> :
-            <img key={photo.src} src={photo.src} alt={photo.alt} onError={() => setFailed(true)} />}
+            <img key={photo.src} src={photo.src} alt={photo.alt} onError={() => { setFailed(true); onFailure(photo.src); }} />}
           {multiple && <button type="button" aria-label="Next photo" onClick={() => move(1)}><ChevronRight /></button>}
         </div>
         <footer aria-live="polite">
-          <span>{photo.caption || photo.alt}</span>
+          <span>{failed ? 'Photograph unavailable' : photo.caption || photo.alt}</span>
           <span>{index + 1} / {photos.length}</span>
         </footer>
       </div>
@@ -94,74 +92,59 @@ function PhotoPreview({ photos, initialIndex, onClose }) {
   );
 }
 
-function cover(story) {
-  return {
-    src: story.coverImage,
-    alt: story.coverAlt,
-    caption: story.title,
-    sample: story.sample,
-    portrait: story.portrait
-  };
+function cover(item) {
+  return { src: item.coverImage, alt: item.coverAlt, caption: item.title, portrait: item.portrait };
 }
 
-const pageSize = 4;
+function useGallery() {
+  const [preview, setPreview] = useState(null);
+  const failures = useRef(new Set());
+  const onFailure = src => failures.current.add(src);
 
+  function photoButton(group, index) {
+    const photo = group[index];
+    function open(event) {
+      const photos = group.filter(p => p.src && !failures.current.has(p.src));
+      const initialIndex = photos.indexOf(photo);
+      if (initialIndex >= 0) setPreview({ photos, initialIndex, trigger: event.currentTarget });
+    }
+    return <PhotoButton key={photo.src} photo={photo} onClick={open} onFailure={onFailure} />;
+  }
 
-function Categories({ categories, value, onChange }) {
-  const [compact, setCompact] = useState(true);
-  const area = useRef(null);
-  const measure = useRef(null);
-
-  useLayoutEffect(() => {
-    const check = () => setCompact(measure.current.scrollWidth > area.current.clientWidth);
-    check();
-    const observer = new ResizeObserver(check);
-    observer.observe(area.current);
-    observer.observe(measure.current);
-    return () => observer.disconnect();
-  }, []);
-
-  return (
-    <div className="sts-category-area" ref={area}>
-      <div className="sts-measure" aria-hidden="true">
-        <div className="sts-tabs" ref={measure}>
-          {categories.map(c => <span key={c}>{c}</span>)}
-        </div>
-      </div>
-      {compact ? (
-        <select aria-label="Story category" value={value} onChange={e => onChange(e.target.value)}>
-          {categories.map(c => <option key={c} value={c}>{c === 'All' ? 'All categories' : c}</option>)}
-        </select>
-      ) : (
-        <div className="sts-tabs" role="group" aria-label="Story categories">
-          {categories.map(c => (
-            <button type="button" key={c} aria-pressed={value === c} onClick={() => onChange(c)}>
-              {c}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
+  const viewer = preview && (
+    <PhotoPreview {...preview} onFailure={onFailure} onClose={() => setPreview(null)} />
   );
+  return { photoButton, viewer };
 }
 
-function StoryRow({ story, featured, onOpen, mixed }) {
-  const Heading = featured ? 'h2' : 'h3';
+const PREVIEW = import.meta.env.DEV || import.meta.env.VITE_CLIENT_PREVIEW === 'true';
+const pageSize = 6;
+// Untouched seeded page copy is replaced by the shorter design copy; edited copy is shown as written.
+const DEFAULT_HEADING = 'Success Stories';
+const DEFAULT_INTRO = 'Explore stories of animal care, adoption and community support.';
+
+function tone(category = '') {
+  if (/human/i.test(category)) return 'blue';
+  if (/adopt|home/i.test(category)) return 'orange';
+  return 'green';
+}
+
+function StoryDate({ story }) {
+  const date = !story.sample && formatMediaDate(story.publishedAt);
+  return date ? <span className="sts-meta"><CalendarDays size={16} aria-hidden="true" />{date}</span> : null;
+}
+
+function StoryCard({ story, photo, label }) {
   const url = '/stories/' + story.slug;
   return (
-    <article className={featured ? 'sts-feature' : 'sts-card'}>
-      <PhotoButton key={story.coverImage} photo={cover(story)} onClick={onOpen} />
-      <div className="sts-copy">
-        <div className="sts-category">
-          {featured && <strong>Featured story</strong>}
-          {story.category}{story.sample && mixed && ' · Fiction'}
-        </div>
-        <Heading><Link to={url}>{story.title}</Link></Heading>
-        <MobileParagraph>{story.summary}</MobileParagraph>
-        <div className="sts-actions">
-          <Link className="sts-link" to={url}>Read story <ArrowUpRight size={19} /></Link>
-          {!story.sample && story.publishedAt && <span>{formatMediaDate(story.publishedAt)}</span>}
-        </div>
+    <article className="sts-card" data-tone={tone(story.category)}>
+      {photo}
+      <div className="sts-card-body">
+        <span className="sts-eyebrow">{story.category}{label}</span>
+        <h3><Link to={url}>{story.title}</Link></h3>
+        <StoryDate story={story} />
+        <p>{story.summary}</p>
+        <Link className="sts-read" to={url} aria-label={'Read story: ' + story.title}>Read story <ArrowUpRight size={19} aria-hidden="true" /></Link>
       </div>
     </article>
   );
@@ -172,30 +155,44 @@ export default function Stories() {
   const { settings } = useSettings();
   usePageMetadata(data.metadata ? { ...data.metadata, ogImage: data.metadata.ogImage || settings.metadata.ogImage } : settings.metadata);
   if (status === 'loading') return <PageLoading />;
-  if (status !== 'ready') return <section className="sts-page sts-container" role="status">{status === 'loading' ? 'Loading stories…' : 'Unable to load stories. Please refresh to try again.'}</section>;
+  if (status !== 'ready') return <section className="sts-page sts-container" role="status">Unable to load stories. Please refresh to try again.</section>;
   return <StoriesContent data={data} />;
 }
 
 function StoriesContent({ data }) {
-  const visibleStories = data.records;
+  const stories = data.records;
   const storyCategories = data.categories.map(category => category.label);
   const categories = ['All', ...storyCategories];
-  const canSort = new Set(visibleStories.map(s => Date.parse(s.publishedAt)).filter(Number.isFinite)).size > 1;
-
-  const [params, setParams] = useSearchParams();
-  const [preview, setPreview] = useState(null);
-  const list = useRef(null);
+  const canSort = new Set(stories.map(s => Date.parse(s.publishedAt)).filter(Number.isFinite)).size > 1;
+  const { photoButton, viewer } = useGallery();
+  const heading = useRef(null);
   const reposition = useRef(false);
+  const filterRef = useRef(null);
+  const measureRef = useRef(null);
+  const [compactCategories, setCompactCategories] = useState(true);
+  useLayoutEffect(() => {
+    const updateLayout = () => {
+      if (filterRef.current && measureRef.current) {
+        setCompactCategories(measureRef.current.getBoundingClientRect().width > filterRef.current.clientWidth);
+      }
+    };
+    updateLayout();
+    const observer = new ResizeObserver(updateLayout);
+    observer.observe(filterRef.current);
+    observer.observe(measureRef.current);
+    return () => observer.disconnect();
+  }, []);
+  const [params, setParams] = useSearchParams();
   const query = params.get('q') || '';
   const category = storyCategories.includes(params.get('category')) ? params.get('category') : 'All';
-  const oldest = canSort && params.get('sort') === 'oldest';
-  const active = query.trim() || category !== 'All' || oldest;
-  const pinned = !active && visibleStories.find(s => s.featured);
-  const filtered = visibleStories.filter(story => {
+  const sort = canSort && params.get('sort') === 'oldest' ? 'oldest' : 'newest';
+  const active = Boolean(query.trim() || category !== 'All' || sort !== 'newest');
+  const pinned = !active && stories.find(story => story.featured);
+  const filtered = stories.filter(story => {
     if (story === pinned || (category !== 'All' && category !== story.category)) return false;
     const fields = [
       story.title, story.summary, story.category, story.outcome, story.outcomeTitle,
-      ...story.content.flatMap(block => [block.heading, ...block.paragraphs])
+      ...(story.content || []).flatMap(block => [block.heading, ...(block.paragraphs || [])])
     ];
     return fields.join(' ').toLowerCase().includes(query.trim().toLowerCase());
   });
@@ -204,22 +201,25 @@ function StoriesContent({ data }) {
       const x = Date.parse(a.publishedAt);
       const y = Date.parse(b.publishedAt);
       if (!Number.isFinite(x) || !Number.isFinite(y)) return Number.isFinite(y) - Number.isFinite(x);
-      return oldest ? x - y : y - x;
+      return sort === 'oldest' ? x - y : y - x;
     });
   }
-
-  const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
-  const page = Math.min(pages, Math.max(1, parseInt(params.get('page'), 10) || 1));
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const page = Math.min(totalPages, Math.max(1, parseInt(params.get('page'), 10) || 1));
+  const featured = page === 1 && pinned;
   const start = (page - 1) * pageSize;
   const results = filtered.slice(start, start + pageSize);
-  const featured = page === 1 && pinned;
-  const photos = [featured, ...results].filter(s => s?.coverImage).map(cover);
+  const photos = (featured ? [featured, ...results] : results).map(cover);
+  const mixed = stories.some(story => !story.sample);
+  const label = story => !PREVIEW && story.sample && mixed ? ' · Fiction' : '';
 
   useLayoutEffect(() => {
-    if (reposition.current) {
-      list.current.scrollIntoView({ block: 'start', behavior: 'instant' });
-      reposition.current = false;
-    }
+    if (!reposition.current) return;
+    const top = document.querySelector('.nav-header')?.offsetHeight || 0;
+    const target = heading.current;
+    window.scrollBy({ top: target.getBoundingClientRect().top - top - 18, behavior: 'instant' });
+    if (reposition.current === 'page') target.focus({ preventScroll: true });
+    reposition.current = false;
   }, [params]);
 
   function update(key, value) {
@@ -227,77 +227,133 @@ function StoriesContent({ data }) {
     if (!value || value === 'All' || value === 'newest') next.delete(key);
     else next.set(key, value);
     if (key !== 'page') next.delete('page');
-    reposition.current = key === 'page' || Boolean(featured) || (!next.has('q') && !next.has('category'));
+    const showFeature = !next.get('q')?.trim() && !next.has('category') && !next.has('sort');
+    reposition.current = key === 'page' ? 'page' : Boolean(featured) !== showFeature;
     setParams(next, { replace: key === 'q' });
   }
 
   function reset() {
-    reposition.current = true;
+    reposition.current = 'page';
     setParams({});
-  }
-
-  function row(story) {
-    return (
-      <StoryRow mixed={visibleStories.some(other => !other.sample)} key={story.id} story={story} featured={story === featured}
-        onOpen={() => setPreview({ photos, initialIndex: photos.findIndex(p => p.src === story.coverImage) })} />
-    );
   }
 
   return (
     <div className="sts-page">
-      {preview && <PhotoPreview {...preview} onClose={() => setPreview(null)} />}
-      <div className="sts-container">
-        <nav className="sts-crumb" aria-label="Breadcrumb">
-          <Link to="/">Home</Link><ChevronRight size={16} /> Success Stories
-        </nav>
-        <header className="sts-intro">
-          <h1>{data.heading}</h1>
-          <p>{data.intro}{visibleStories.some(story => story.sample) && ' Fictional stories and representative photos do not document verified NGO cases.'}</p>
-        </header>
-        {featured && row(featured)}
-        <section className="sts-list" ref={list} aria-labelledby="sts-heading">
-          <div className="sts-list-heading">
-            <h2 id="sts-heading">{pinned ? 'More stories' : 'Explore stories'}</h2>
-            <div className="sts-count">
-              <span aria-live="polite">
-                {pages > 1 && `${start + 1}–${start + results.length} of `}
-                {filtered.length} {filtered.length === 1 ? 'story' : 'stories'}
-              </span>
-              {active && <button type="button" onClick={reset}>Reset filters</button>}
-            </div>
-          </div>
-          <div className="sts-toolbar">
+      {viewer}
+      <header className="sts-container sts-intro">
+        <span className="sts-kicker"><Heart size={14} aria-hidden="true" />OUR SUCCESSFUL STORIES</span>
+        <h1>{!data.heading || data.heading === DEFAULT_HEADING ? 'Every life has a story.' : data.heading}</h1>
+        {data.intro && data.intro !== DEFAULT_INTRO && <p>{data.intro}</p>}
+        {!PREVIEW && stories.some(story => story.sample) && <p className="sts-disclosure">Fictional stories and representative photos do not document verified NGO cases.</p>}
+      </header>
+      <section className="sts-container sts-list" aria-labelledby="sts-list-heading">
+        <div className="sts-list-top">
+          <h2 className="sts-hidden" id="sts-list-heading" ref={heading} tabIndex={-1}>All stories</h2>
+          <div className="sts-controls">
             <label className="sts-search">
-              <Search size={20} />
+              <Search size={20} aria-hidden="true" />
               <input type="search" aria-label="Search stories" placeholder="Search stories"
                 value={query} onChange={e => update('q', e.target.value)} />
             </label>
-            <Categories categories={categories} value={category} onChange={value => update('category', value)} />
             {canSort && (
-              <select aria-label="Sort by date" value={oldest ? 'oldest' : 'newest'}
-                onChange={e => update('sort', e.target.value)}>
-                <option value="newest">Newest first</option>
-                <option value="oldest">Oldest first</option>
-              </select>
+              <label className="sts-sort">
+                Sort by
+                <span className="sts-select-wrap">
+                  <select value={sort} onChange={e => update('sort', e.target.value)}>
+                    <option value="newest">Newest first</option>
+                    <option value="oldest">Oldest first</option>
+                  </select>
+                  <ChevronDown aria-hidden="true" />
+                </span>
+              </label>
             )}
           </div>
-          {results.map(row)}
-          {!results.length && (
-            <div className="sts-empty">
-              <h3>No stories found</h3>
-              <p>Try another search or category.</p>
-              <button type="button" onClick={reset}>Show all stories</button>
+        </div>
+        <div className="sts-category-area" ref={filterRef}>
+          <div className="sts-measure" aria-hidden="true">
+            <div className="sts-filters" ref={measureRef}>
+              {categories.map(cat => <span key={cat}>{cat}</span>)}
+            </div>
+          </div>
+          {compactCategories ? (
+            <label className="sts-category-select">
+              <span>Category</span>
+              <span className="sts-select-wrap">
+                <select value={category} onChange={e => update('category', e.target.value)}>
+                  {categories.map(cat => (
+                    <option key={cat} value={cat}>{cat === 'All' ? 'All categories' : cat}</option>
+                  ))}
+                </select>
+                <ChevronDown aria-hidden="true" />
+              </span>
+            </label>
+          ) : (
+            <div className="sts-filters" role="group" aria-label="Story categories">
+              {categories.map(cat => (
+                <button key={cat} type="button" aria-pressed={category === cat}
+                  onClick={() => update('category', cat)}>
+                  {cat}
+                </button>
+              ))}
             </div>
           )}
-          {pages > 1 && (
-            <nav className="sts-pagination" aria-label="Story pages">
-              <button type="button" disabled={page === 1} onClick={() => update('page', page - 1)}>Previous</button>
-              <span>Page {page} of {pages}</span>
-              <button type="button" disabled={page === pages} onClick={() => update('page', page + 1)}>Next</button>
-            </nav>
-          )}
+        </div>
+      {featured && (
+        <section className="sts-feature-section">
+          <div className="sts-feature">
+            {photoButton(photos, 0)}
+            <div>
+              <span className="sts-eyebrow" data-tone={tone(featured.category)}>Featured story · {featured.category}{label(featured)}</span>
+              <h2><Link to={'/stories/' + featured.slug}>{featured.title}</Link></h2>
+              <StoryDate story={featured} />
+              <MobileParagraph>{featured.summary}</MobileParagraph>
+              <Link className="sts-button" to={'/stories/' + featured.slug}>
+                Read story <ArrowUpRight size={19} aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
         </section>
-      </div>
+      )}
+        <div className="sts-results-bar">
+          <span role="status">
+            {totalPages > 1 && `${start + 1}–${start + results.length} of `}
+            {filtered.length} {pinned ? 'more ' : ''}{filtered.length === 1 ? 'story' : 'stories'}
+          </span>
+          {active && <button type="button" className="sts-clear" onClick={reset}>Reset filters</button>}
+        </div>
+        {results.length ? (
+          <div className="sts-grid">
+            {results.map((story, index) => (
+              <StoryCard key={story.id} story={story} label={label(story)} photo={photoButton(photos, featured ? index + 1 : index)} />
+            ))}
+          </div>
+        ) : !stories.length ? (
+          <div className="sts-empty">
+            <h3>No stories yet</h3>
+            <p>Please check back soon.</p>
+          </div>
+        ) : active && (
+          <div className="sts-empty">
+            <h3>No stories found</h3>
+            <p>Try another search or category.</p>
+            <button type="button" className="sts-button" onClick={reset}>Show all stories</button>
+          </div>
+        )}
+        {totalPages > 1 && (
+          <nav className="sts-pagination" aria-label="Story pages">
+            <button aria-label="Previous page" disabled={page === 1} onClick={() => update('page', page - 1)}>
+              <ChevronLeft />
+            </button>
+            {Array.from({ length: totalPages }, (_, i) => (
+              <button key={i} aria-current={page === i + 1 ? 'page' : undefined}
+                onClick={() => update('page', i + 1)}>{i + 1}</button>
+            ))}
+            <button aria-label="Next page" disabled={page === totalPages} onClick={() => update('page', page + 1)}>
+              <ChevronRight />
+            </button>
+          </nav>
+        )}
+      </section>
     </div>
   );
 }
