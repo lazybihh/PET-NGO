@@ -1,11 +1,10 @@
-import MobileParagraph from '../components/MobileParagraph';
 import PageLoading from '../components/PageLoading';
 import { getAnimalRescue } from '../services/animalRescueService';
 import { imageUrl } from '../services/api';
 import { useSettings, contactDetails, usePageMetadata } from '../services/settingsService';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, PawPrint, PhoneCall, ShieldCheck, HeartPulse, Sprout, MapPin, ClipboardCheck, HandHeart, Package, Heart, Maximize2, X, ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react';
+import { ArrowUpRight, PawPrint, PhoneCall, MapPin, Camera, ShieldCheck, HeartPulse, Sprout, Utensils, Droplets, Users, HandHeart, Package, Heart, Sun, CloudRain, Snowflake, Sparkles, Maximize2, X, ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react';
 import { useMedia } from '../services/mediaService';
 import { selectRelatedRecords } from '../data/mediaData';
 import './AnimalRescue.css';
@@ -171,7 +170,7 @@ export default function AnimalRescue() {
         : <p role="status">Loading…</p>}
     </section>
   );
-  const stories = selectRelatedRecords(media.records, data.related.recordIds);
+  const stories = selectRelatedRecords(media.records, data.related.recordIds).filter(r => import.meta.env.DEV || !r.sample);
   const photos = [
     data.photographs.photo1,
     data.photographs.photo2,
@@ -182,40 +181,6 @@ export default function AnimalRescue() {
   const allPhotos = [
     ...photos,
     ...stories.map(item => ({ src: imageUrl(item.coverImage), alt: item.coverAlt, caption: item.title }))
-  ];
-  const programmes = [
-    { icon: ShieldCheck, title: data.approach.cards[0].title, text: data.approach.cards[0].text },
-    { icon: HeartPulse, title: data.approach.cards[1].title, text: data.approach.cards[1].text },
-    { icon: Sprout, title: data.approach.cards[2].title, text: data.approach.cards[2].text }
-  ];
-  const steps = [
-    { icon: MapPin, title: data.journey.steps[0].title, text: data.journey.steps[0].text },
-    { icon: ClipboardCheck, title: data.journey.steps[1].title, text: data.journey.steps[1].text },
-    { icon: HeartPulse, title: data.journey.steps[2].title, text: data.journey.steps[2].text },
-    { icon: Sprout, title: data.journey.steps[3].title, text: data.journey.steps[3].text }
-  ];
-  const ways = [
-    {
-      icon: HandHeart,
-      title: data.involvement.cards[0].title,
-      text: data.involvement.cards[0].text,
-      link: '/volunteer',
-      action: data.involvement.cards[0].action
-    },
-    {
-      icon: Package,
-      title: data.involvement.cards[1].title,
-      text: data.involvement.cards[1].text,
-      link: '/donate-supplies?category=animal',
-      action: data.involvement.cards[1].action
-    },
-    {
-      icon: Heart,
-      title: data.involvement.cards[2].title,
-      text: data.involvement.cards[2].text,
-      link: '/donate',
-      action: data.involvement.cards[2].action
-    }
   ];
   const faqs = data.faq.items.map(({ question, answer }) => [question, answer]);
   const photo = (index, eager = false) => <RescuePhoto
@@ -246,280 +211,22 @@ export default function AnimalRescue() {
             <ChevronRight size={14} aria-hidden="true" />
             <span>Our Work</span>
             <ChevronRight size={14} aria-hidden="true" />
-            <span aria-current="page">Animal Rescue &amp; Care</span>
+            <span aria-current="page">Animal Rescue &amp; Recovery</span>
           </nav>
         </div>
       </header>
-      <section className="rescue-hero">
-        <div className="rescue-wrap">
-          <div className="rescue-hero-grid">
-            <div className="rescue-hero-copy">
-              <div className="rescue-eyebrow">
-                <PawPrint size={19} aria-hidden="true" />
-                {data.introduction.sectionLabel}
-              </div>
-              <h1>
-                {data.introduction.heading}
-                <span>
-                  {data.introduction.highlightedText}
-                </span>
-              </h1>
-              <div className="rescue-gold-rule" aria-hidden="true" />
-              <MobileParagraph>
-                {data.introduction.description}
-              </MobileParagraph>
-              <Link className="rescue-primary" to="/report-animal">
-                {data.introduction.buttonText}
-                <ArrowUpRight size={20} aria-hidden="true" />
-              </Link>
-            </div>
-            <figure className="rescue-hero-figure">
-              {photo(0, true)}
-              <figcaption>
-                <PawPrint size={17} aria-hidden="true" />
-                {data.introduction.caption}
-              </figcaption>
-            </figure>
-          </div>
-          <div className="rescue-assistance">
-            <span className="rescue-assistance-icon">
-              <PhoneCall size={27} aria-hidden="true" />
-            </span>
-            <div>
-              <h2>
-                {data.emergency.heading}
-              </h2>
-              <MobileParagraph>
-                {data.emergency.description}
-              </MobileParagraph>
-            </div>
-            <a href={contact.phoneLink}>
-              <span>
-                {contact.phone}
-              </span>
-              <ArrowUpRight size={18} aria-hidden="true" />
-            </a>
-          </div>
-        </div>
-      </section>
-
-      <section className="rescue-section rescue-wrap rescue-approach">
-        <div className="rescue-section-head">
-          <div>
-            <div className="rescue-eyebrow">
-              {data.approach.sectionLabel}
-            </div>
-            <h2>
-              {data.approach.heading}
-            </h2>
-          </div>
-          <MobileParagraph>
-            {data.approach.description}
-          </MobileParagraph>
-        </div>
-        <div className="rescue-programmes">
-          {programmes.map((item, i) => <article key={i}>
-            {photo(i + 1)}
-            <div className="rescue-programme-body">
-              <div className="rescue-programme-heading">
-                <span className="rescue-programme-icon">
-                  <item.icon size={25} aria-hidden="true" />
-                </span>
-                <span className="rescue-programme-number" aria-hidden="true">0{i + 1}</span>
-              </div>
-              <h3>
-                {item.title}
-              </h3>
-              <MobileParagraph>
-                {item.text}
-              </MobileParagraph>
-              <span className="rescue-programme-rule" aria-hidden="true" />
-            </div>
-          </article>)}
-        </div>
-      </section>
-
-      <section className="rescue-journey">
-        <div className="rescue-wrap">
-          <div className="rescue-section-head rescue-journey-head">
-            <div>
-              <div className="rescue-eyebrow">
-                {data.journey.sectionLabel}
-              </div>
-              <h2>
-                {data.journey.heading}
-              </h2>
-            </div>
-            <MobileParagraph className="rescue-journey-intro">
-              {data.journey.description}
-            </MobileParagraph>
-          </div>
-          <ol className="rescue-steps">
-            {steps.map((step, i) => <li key={i}>
-              <div className="rescue-step-top">
-                <span className="rescue-step-icon">
-                  <step.icon size={28} aria-hidden="true" />
-                </span>
-                <span className="rescue-step-number" aria-hidden="true">0{i + 1}</span>
-              </div>
-              <h3>
-                {step.title}
-              </h3>
-              <MobileParagraph>
-                {step.text}
-              </MobileParagraph>
-            </li>)}
-          </ol>
-        </div>
-      </section>
-
-      <section className="rescue-section rescue-wrap rescue-awareness">
-        <figure className="rescue-awareness-figure">
-          {photo(4)}
-          <figcaption>
-            <span className="rescue-awareness-caption-icon">
-              <PawPrint size={23} aria-hidden="true" />
-            </span>
-            <span>
-              {data.awareness.caption}
-            </span>
-            <span className="rescue-caption-index" aria-hidden="true">03 /</span>
-          </figcaption>
-        </figure>
-        <div className="rescue-awareness-copy">
-          <div className="rescue-eyebrow">
-            {data.awareness.sectionLabel}
-          </div>
-          <h2>
-            {data.awareness.heading}
-            <span>
-              {data.awareness.highlightedText}
-            </span>
-          </h2>
-          <MobileParagraph>
-            {data.awareness.description}
-          </MobileParagraph>
-          <ul>
-            {data.awareness.observations.map((text, i) => <li key={text}>
-              <span className="rescue-awareness-number" aria-hidden="true">0{i + 1}</span>
-              <span>
-                {text}
-              </span>
-              <ShieldCheck size={22} aria-hidden="true" />
-            </li>)}
-          </ul>
-          <div className="rescue-safety">
-            <ShieldCheck size={25} aria-hidden="true" />
-            <MobileParagraph>
-              {data.awareness.safetyText}
-            </MobileParagraph>
-          </div>
-          <Link className="rescue-primary rescue-awareness-action" to="/report-animal">
-            {data.awareness.buttonText}
-            <ArrowUpRight size={20} aria-hidden="true" />
-          </Link>
-        </div>
-      </section>
-
-      <section className="rescue-support">
-        <div className="rescue-wrap">
-          <div className="rescue-section-head">
-            <div>
-              <div className="rescue-eyebrow">
-                {data.involvement.sectionLabel}
-              </div>
-              <h2>
-                {data.involvement.heading}
-              </h2>
-            </div>
-            <MobileParagraph>
-              {data.involvement.description}
-            </MobileParagraph>
-          </div>
-          <div className="rescue-ways">
-            {ways.map((way, i) => <article className="rescue-way" key={i}>
-              <span className="rescue-way-icon">
-                <way.icon size={28} aria-hidden="true" />
-              </span>
-              <h3>
-                {way.title}
-              </h3>
-              <MobileParagraph>
-                {way.text}
-              </MobileParagraph>
-              <Link className="rescue-way-action" to={way.link}>
-                {way.action}
-                <span className="rescue-way-arrow">
-                  <ArrowUpRight size={18} aria-hidden="true" />
-                </span>
-              </Link>
-            </article>)}
-          </div>
-        </div>
-      </section>
-
-      {stories.length > 0 && <section className="rescue-section rescue-wrap rescue-story-section">
-        <div className="rescue-section-head">
-          <div>
-            <div className="rescue-eyebrow">
-              {data.related.sectionLabel}
-            </div>
-            <h2>
-              {stories.every(entry => entry.sample) ? 'Fictional recovery stories.' : data.related.heading}
-            </h2>
-          </div>
-          <Link className="rescue-outline" to="/stories">
-            {data.related.buttonText}
-            <ArrowUpRight size={18} aria-hidden="true" />
-          </Link>
-        </div>
-        <div className="rescue-stories">
-          {stories.map((story, i) => <article key={story.slug}>
-            {photo(photos.length + i)}
-            <div className="rescue-story-copy">
-              <span className="rescue-story-meta">
-                {story.category}
-                {story.sample && stories.some(other => !other.sample) && ' · Fiction'}
-              </span>
-              <h3>
-                <Link to={`/stories/${story.slug}`}>
-                  {story.title}
-                </Link>
-              </h3>
-              <MobileParagraph>
-                {story.summary}
-              </MobileParagraph>
-              <Link className="rescue-text-link rescue-story-action" to={`/stories/${story.slug}`}>
-                {data.related.cardButtonText}
-                <ArrowUpRight size={18} aria-hidden="true" />
-              </Link>
-            </div>
-          </article>)}
-        </div>
-      </section>}
-      <section className="rescue-faq">
-        <div className="rescue-wrap rescue-faq-grid">
-          <div>
-            <div className="rescue-eyebrow">
-              {data.faq.sectionLabel}
-            </div>
-            <h2>
-              {data.faq.heading}
-            </h2>
-          </div>
-          <div className="public-faq-grid">
-            {faqs.map(([question, answer], i) => <details key={i}>
-              <summary>
-                {question}
-                <ChevronDown size={21} aria-hidden="true" />
-              </summary>
-              <MobileParagraph>
-                {answer}
-              </MobileParagraph>
-            </details>)}
-          </div>
-        </div>
-      </section>
+      <section className="rescue-intro"><div className="rescue-wrap rescue-split">
+<div className="rescue-copy"><p className="rescue-eyebrow"><PawPrint size={16} aria-hidden="true" />Animal Rescue &amp; Recovery</p><h1>Every animal deserves <em>a second chance.</em></h1><p>Kind Pet Soul works for animals that are hurt, abandoned or vulnerable. Our focus is rescue, care and recovery, with neighbours and volunteers helping animals in need get attention and a safer path forward.</p><ul className="rescue-highlights"><li><span><ShieldCheck size={20} aria-hidden="true" /></span>Animal rescue</li><li><span><HeartPulse size={20} aria-hidden="true" /></span>Care and rehabilitation</li><li><span><Sprout size={20} aria-hidden="true" /></span>Recovery support</li></ul><Link className="rescue-btn" to="/report-animal">Report an Animal<ArrowUpRight size={18} aria-hidden="true" /></Link></div>
+<figure className="rescue-figure"><div className="rescue-frame">{photo(0, true)}</div><figcaption>{data.introduction.caption}</figcaption></figure></div></section>
+<section className="rescue-section rescue-tint"><div className="rescue-wrap"><div className="rescue-head"><div><p className="rescue-eyebrow"><PawPrint size={16} aria-hidden="true" />How we help</p><h2>Rescue, care and recovery</h2></div></div><div className="rescue-cards"><article>{photo(1)}<div><span className="rescue-icon"><ShieldCheck size={22} aria-hidden="true" /></span><h3>Rescue</h3><p>Responding to reports of animals that are injured, abandoned or at risk.</p></div></article><article>{photo(2)}<div><span className="rescue-icon"><HeartPulse size={22} aria-hidden="true" /></span><h3>Care</h3><p>Gentle handling and attention suited to each animal’s condition.</p></div></article><article>{photo(3)}<div><span className="rescue-icon"><Sprout size={22} aria-hidden="true" /></span><h3>Recovery</h3><p>Rehabilitation support that helps an animal rebuild strength and trust.</p></div></article></div><ol className="rescue-steps"><li><b>1</b><div><h3>Report</h3><p>Share the location and what you can see.</p></div></li><li><b>2</b><div><h3>Assessment</h3><p>The condition and next step are reviewed.</p></div></li><li><b>3</b><div><h3>Care</h3><p>Suitable help is arranged as resources allow.</p></div></li><li><b>4</b><div><h3>Recovery</h3><p>Support continues while the animal regains strength.</p></div></li></ol></div></section>
+<section className="rescue-section"><div className="rescue-wrap rescue-split rescue-report"><figure className="rescue-figure"><div className="rescue-frame">{photo(4)}</div></figure>
+<div className="rescue-copy"><p className="rescue-eyebrow"><PhoneCall size={16} aria-hidden="true" />Report and get help</p><h2>Found an animal <em>in need?</em></h2><p>Keep a safe distance from a frightened or injured animal and contact trained rescuers.</p><ul className="rescue-rows"><li><span><MapPin size={18} aria-hidden="true" /></span><div><h3>Where</h3><p>Exact location and a nearby landmark.</p></div></li><li><span><PawPrint size={18} aria-hidden="true" /></span><div><h3>What you see</h3><p>Type of animal and its visible condition.</p></div></li><li><span><Camera size={18} aria-hidden="true" /></span><div><h3>Photo or video</h3><p>Only if you can take it from a safe distance.</p></div></li></ul>
+<div className="rescue-contact">{contact.phone && <a href={contact.phoneLink}><PhoneCall size={20} aria-hidden="true" /><span><small>Call us</small>{contact.phone}</span></a>}<Link className="rescue-btn rescue-warm" to="/report-animal">Report an Animal<ArrowUpRight size={18} /></Link></div></div></div></section>
+{stories.length > 0 && <section className="rescue-section"><div className="rescue-wrap"><div className="rescue-head"><div><p className="rescue-eyebrow"><PawPrint size={16} aria-hidden="true" />Stories</p><h2>Recovery stories</h2></div><Link className="rescue-link" to="/stories">View all stories<ArrowUpRight size={16} /></Link></div>
+<div className="rescue-records" data-n={Math.min(stories.length, 3)}>{stories.map((r, i) => <article key={r.slug}>{photo(photos.length + i)}<div><span>{r.category}</span><h3><Link to={`/stories/${r.slug}`}>{r.title}</Link></h3><p>{r.summary}</p><Link className="rescue-link" to={`/stories/${r.slug}`}>{data.related.cardButtonText}<ArrowUpRight size={16} /></Link></div></article>)}</div></div></section>}
+<section className="rescue-support"><div className="rescue-wrap"><div><h2>Support our rescue work</h2><p>Your time, supplies or contribution helps animals on the way to recovery.</p></div><nav aria-label="Ways to help"><Link className="rescue-btn" to="/volunteer"><Users size={18} aria-hidden="true" />Volunteer</Link><Link className="rescue-ghost" to="/donate-supplies?category=animal"><Package size={18} aria-hidden="true" />Donate Supplies</Link><Link className="rescue-ghost" to="/donate"><Heart size={18} aria-hidden="true" />Donate Funds</Link></nav></div></section>
+<section className="rescue-section rescue-last"><div className="rescue-wrap rescue-faq"><div><p className="rescue-eyebrow"><PawPrint size={16} aria-hidden="true" />Good to know</p><h2>Frequently asked questions</h2></div>
+<div>{faqs.map(([q, a]) => <details key={q}><summary>{q}<ChevronDown size={20} aria-hidden="true" /></summary><p>{a}</p></details>)}</div></div></section>
       {preview !== null && <RescueViewer
         allPhotos={allPhotos}
         initial={preview}
