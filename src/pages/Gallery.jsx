@@ -1,3 +1,4 @@
+import { useSettings, usePageMetadata } from '../services/settingsService';
 import PageLoading from '../components/PageLoading';
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -64,6 +65,8 @@ function PhotoViewer({ photos, initial, onClose, trigger }) {
 
 export default function Gallery() {
   const { data, status } = useMedia('gallery');
+  const { settings } = useSettings();
+  usePageMetadata(data.metadata ? { ...data.metadata, ogImage: data.metadata.ogImage || settings.metadata.ogImage } : settings.metadata);
   if (status === 'loading') return <PageLoading />;
   if (status !== 'ready') return <section className="gal-page gal-container" role="status">{status === 'loading' ? 'Loading photographs…' : 'Unable to load photographs. Please refresh to try again.'}</section>;
   return <GalleryContent data={data} />;
@@ -139,10 +142,11 @@ function GalleryContent({ data }) {
         <header className="gal-head">
           <Camera className="gal-camera" aria-hidden="true" />
           <h1 id="gal-title">{data.heading}</h1>
+          {data.intro && (data.pageCopy || data.intro !== 'Explore the many ways care, companionship and community support can make a difference for animals and people.') && <p className="gal-intro-text">{data.intro}</p>}
           <PawPrint className="gal-paw" aria-hidden="true" />
         </header>
         <div className="gal-tools">
-          <div className="gal-search"><Search size={19} aria-hidden="true" /><input type="search" aria-label="Search photographs" placeholder="Search in gallery…" value={query} onChange={e => update('q', e.target.value)} /></div>
+          <div className="gal-search"><Search size={19} aria-hidden="true" /><input type="search" aria-label="Search photographs" placeholder={data.pageCopy?.searchPlaceholder || 'Search in gallery…'} value={query} onChange={e => update('q', e.target.value)} /></div>
           <div className="gal-filters" role="group" aria-label="Photo categories">
             {categories.map(c => <button type="button" key={c} aria-pressed={category === c} onClick={() => update('category', c === categories[0] ? '' : c)}>{c}</button>)}
           </div>
