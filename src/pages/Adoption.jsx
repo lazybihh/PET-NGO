@@ -73,7 +73,7 @@ export default function Adoption() {
       return next;
     }, { replace: true });
   }
-  const results = visibleAnimals.filter(a => query.trim().toLowerCase().split(/\s+/).every(term => [a.name, a.species, a.breed].filter(Boolean).join(' ').toLowerCase().includes(term)) && filters.slice(0, 3).every(([key]) => !params.get(key) || a[key] === params.get(key)) && (!params.get('care') || (params.get('care') === 'Not assessed'
+  const results = visibleAnimals.filter(a => query.trim().toLowerCase().split(/\s+/).every(term => [a.name, a.species, a.breed, a.gender].filter(Boolean).join(' ').toLowerCase().includes(term)) && filters.slice(0, 3).every(([key]) => !params.get(key) || a[key] === params.get(key)) && (!params.get('care') || (params.get('care') === 'Not assessed'
     ? a.specialCare == null
     : params.get('care') === 'Special care' ? a.specialCare === true : a.specialCare === false)) && (!params.get('compatibility') || (params.get('compatibility') === 'Not assessed'
       ? ['dogs', 'cats', 'children'].some(k => !['Yes', 'No'].includes(a.compatibility?.[k]))
@@ -145,7 +145,7 @@ export default function Adoption() {
                   type="search"
                   value={query}
                   onChange={e => change('q', e.target.value)}
-                  placeholder="Name, animal type or breed"
+                  placeholder="Name, animal type, breed or gender"
                 />
               </div></label>
               {filters.slice(0, 3).map(([key, label, options]) => <label key={key}>
