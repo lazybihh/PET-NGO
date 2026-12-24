@@ -340,7 +340,7 @@ export default function AdminTransparency() {
             <div>
               {success && <p className="adm-tp-success" role="status">{success}</p>}
               {error && <p className="adm-tp-error" role="alert">{error}</p>}
-              {!error && !success && <p>{dirty ? 'Unsaved changes. Save to publish them to the public page.' : 'No unsaved changes.'}</p>}
+              {!error && !success && <p>{dirty ? 'Unsaved changes. Save to publish them to the public page.' : record.hasUnpublishedChanges ? 'Saved draft differs from the public page. Review it and save to publish.' : 'No unsaved changes.'}</p>}
               {record.updatedAt && <span className="adm-tp-hint">Last saved: {new Date(record.updatedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' })}</span>}
             </div>
             <div className="adm-tp-save-actions">
@@ -352,7 +352,7 @@ export default function AdminTransparency() {
                 setSuccess('');
                 setAttempt(value => value + 1);
               }}>Discard changes</button>
-              <button type="submit" className="adm-tp-primary" disabled={!dirty || saving}><Save size={19} /> {saving ? 'Saving…' : 'Save changes'}</button>
+              <button type="submit" className="adm-tp-primary" disabled={(!dirty && !record.hasUnpublishedChanges) || saving}><Save size={19} /> {saving ? 'Saving…' : 'Save changes'}</button>
             </div>
           </div>
         </form>
