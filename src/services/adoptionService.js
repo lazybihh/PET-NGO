@@ -5,7 +5,7 @@ export const getAdoption = signal => api('/adoption', { signal, cache: 'no-store
 export const getAnimals = (signal, featured = false) => api(`/animals${featured ? '?featured=true' : ''}`, { signal, cache: 'no-store' });
 export const getAnimal = (slug, signal) => api(`/animals/${encodeURIComponent(slug)}`, { signal, cache: 'no-store' });
 export const getAdminAdoption = signal => api('/admin/adoption', { signal, cache: 'no-store' });
-export const getAdminAdoptionOptions = signal => api('/admin/adoption/options', { signal, cache: 'no-store' });
+export const getAdminAdoptionOptions = signal => api('/admin/adoption/options?templates=true', { signal, cache: 'no-store' });
 export const saveAdminAdoptionOptions = body => api('/admin/adoption/options', { method: 'PUT', body });
 export const getAdminAnimals = (params, signal) => api(`/admin/animals?${new URLSearchParams(params)}`, { signal, cache: 'no-store' });
 export const getAdminAnimal = (id, signal) => api(`/admin/animals/${id}`, { signal, cache: 'no-store' });
