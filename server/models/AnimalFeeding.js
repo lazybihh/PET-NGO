@@ -178,6 +178,110 @@ const defaults = {
   }
 };
 
+// Retain the original defaults to distinguish existing custom text from old seed copy.
+export const legacyDefaults = structuredClone(defaults);
+Object.assign(defaults.introduction, {
+  "sectionLabel": "Feeding & Nutrition",
+  "heading": "Every meal makes",
+  "heading2": "a difference.",
+  "description": "Kind Pet Soul cares about nourishment and clean water for vulnerable animals. Feeding done responsibly, with neighbours and volunteers taking part, supports their health while keeping shared spaces clean and considerate.",
+  "buttonText": "Donate Supplies"
+});
+Object.assign(defaults.essentials, {
+  "sectionLabel": "Essentials of care",
+  "heading": "What every animal needs",
+  "cards": [
+    {
+      "title": "Food and nutrition",
+      "text": "Suitable, fresh food helps animals keep up strength, especially when they are weak or recovering."
+    },
+    {
+      "title": "Clean drinking water",
+      "text": "Clean, reachable water matters all year and most of all in hot weather."
+    },
+    {
+      "title": "Safe surroundings",
+      "text": "Calm, clean spaces let animals eat and rest with less stress and conflict."
+    }
+  ]
+});
+Object.assign(defaults.responsible, {
+  "sectionLabel": "In the community",
+  "heading": "Responsible feeding",
+  "cards": [
+    {
+      "title": "Right place",
+      "text": "Use spots arranged with your RWA or local body, away from schools, hospitals, stations and gates."
+    },
+    {
+      "title": "Suitable food",
+      "text": "Offer fresh food suited to the animal, in sensible portions."
+    },
+    {
+      "title": "Clean up",
+      "text": "Remove leftovers and wash bowls."
+    },
+    {
+      "title": "Be considerate",
+      "text": "Talk with neighbours and keep paths and play areas clear."
+    }
+  ]
+});
+Object.assign(defaults.seasonal, {
+  "heading": "Care through the seasons",
+  "cards": [
+    {
+      "title": "Summer",
+      "text": "Refill clean water often and keep it in shade."
+    },
+    {
+      "title": "Monsoon",
+      "text": "Keep food dry and clear standing water."
+    },
+    {
+      "title": "Winter",
+      "text": "Help animals find dry, sheltered resting places."
+    }
+  ]
+});
+Object.assign(defaults.involvement, {
+  "heading": "Support our feeding work",
+  "description": "Help with supplies, time or funds for food and water."
+});
+Object.assign(defaults.related, {
+  "sectionLabel": "On the ground",
+  "heading": "Feeding activities",
+  "buttonText": "View all activities"
+});
+Object.assign(defaults.faq, {
+  "sectionLabel": "Good to know",
+  "heading": "Frequently asked questions"
+});
+['Suitable nutrition', 'Clean drinking water', 'Community care'].forEach((title, i) => { defaults.benefits.cards[i].title = title; });
+['Donate Supplies', 'Volunteer', 'Donate Funds'].forEach((title, i) => { defaults.involvement.cards[i].title = title; });
+
+// Project legacy records into the current layout without writing to the database.
+// After a successful admin save the marker prevents remapping deliberate edits.
+function currentLayout(previous, next, actual, upgrade) {
+  if (actual === undefined) return structuredClone(next);
+  if (Array.isArray(next)) {
+    // Fixed card slots are mapped by position; preserve existing custom content.
+    if (!Array.isArray(actual) || !Array.isArray(previous) || next.length !== previous.length || actual.length !== next.length) return structuredClone(actual);
+    return actual.map((item, i) => currentLayout(previous[i], next[i], item, upgrade));
+  }
+  if (next && typeof next === 'object') {
+    if (!actual || typeof actual !== 'object' || Array.isArray(actual)) return actual;
+    return Object.fromEntries(Object.entries(next).map(([key, value]) => [
+      key,
+      // Preserve list order and explicitly empty lists; do not reseed them.
+      key === 'items' || key === 'recordIds'
+        ? structuredClone(actual[key] ?? value)
+        : currentLayout(previous?.[key], value, actual[key], upgrade)
+    ]));
+  }
+  return upgrade && actual === previous ? next : actual;
+}
+
 const text = (maxlength = 180, required = true) => ({ type: String, trim: true, maxlength, required, ...(required ? {} : { default: '' }) });
 const image = () => ({ type: String, default: '', maxlength: 350 });
 const nested = fields => new mongoose.Schema(fields, { _id: false, strict: 'throw' });
@@ -191,13 +295,14 @@ function validRecordIds(ids) {
 const schema = new mongoose.Schema({
   key: { type: String, enum: ['animal-feeding'], default: 'animal-feeding', unique: true, required: true, immutable: true },
   revision: { type: Number, default: 0, min: 0, required: true },
+  redesignApplied: { type: Boolean, default: false },
   banner: { type: nested({ image: image(), alt: text(250, true) }), required: true },
   introduction: { type: nested({ caption: text(180, true), sectionLabel: text(180, true), heading: text(180, true), heading2: text(180, true), description: text(3000, true), description2: text(3000, true), buttonText: text(180, true) }), required: true },
   benefits: { type: nested({ sectionLabel: text(180, true), heading: text(180, true), cards: { type: [nested({ title: text(180, true), text: text(3000, true) })], validate: { validator: items => items.length === 3, message: 'Keep the existing cards slots.' } } }), required: true },
   essentials: { type: nested({ sectionLabel: text(180, true), heading: text(180, true), description: text(3000, true), cards: { type: [nested({ title: text(180, true), text: text(3000, true) })], validate: { validator: items => items.length === 3, message: 'Keep the existing cards slots.' } } }), required: true },
   responsible: { type: nested({ sectionLabel: text(180, true), heading: text(180, true), cards: { type: [nested({ title: text(180, true), text: text(3000, true) })], validate: { validator: items => items.length === 4, message: 'Keep the existing cards slots.' } } }), required: true },
   seasonal: { type: nested({ caption: text(180, true), sectionLabel: text(180, true), heading: text(180, true), cards: { type: [nested({ title: text(180, true), text: text(3000, true) })], validate: { validator: items => items.length === 3, message: 'Keep the existing cards slots.' } } }), required: true },
-  involvement: { type: nested({ sectionLabel: text(180, true), heading: text(180, true), cards: { type: [nested({ title: text(180, true), text: text(3000, true) })], validate: { validator: items => items.length === 3, message: 'Keep the existing cards slots.' } } }), required: true },
+  involvement: { type: nested({ sectionLabel: text(180, true), heading: text(180, true), description: { ...text(3000), default: defaults.involvement.description }, cards: { type: [nested({ title: text(180, true), text: text(3000, true) })], validate: { validator: items => items.length === 3, message: 'Keep the existing cards slots.' } } }), required: true },
   related: { type: nested({
     recordIds: {
       type: [String],
@@ -214,9 +319,10 @@ const AnimalFeeding = mongoose.model('AnimalFeeding', schema);
 export const sections = Object.keys(defaults);
 
 export function pageContent(document, admin = false) {
-  const data = Object.fromEntries(sections.map(key => [key, document[key]]));
-  // Existing documents predate this field. Preserve the original cards without reseeding content.
-  data.related = { ...data.related, recordIds: data.related?.recordIds ?? [...defaults.related.recordIds] };
+  const source = typeof document.toObject === 'function' ? document.toObject() : document;
+  const data = Object.fromEntries(sections.map(key => [
+    key, currentLayout(legacyDefaults[key], defaults[key], source[key], !source.redesignApplied)
+  ]));
   if (admin) {
     data.revision = document.revision;
     data.updatedAt = document.updatedAt;
@@ -244,7 +350,7 @@ export function validatePageContent(value) {
 
 export async function initializeAnimalFeeding() {
   await AnimalFeeding.init();
-  await AnimalFeeding.updateOne({ key: 'animal-feeding' }, { $setOnInsert: { ...defaults, key: 'animal-feeding', revision: 0, createdAt: new Date(), updatedAt: new Date() } }, { upsert: true, runValidators: true, setDefaultsOnInsert: true, timestamps: false });
+  await AnimalFeeding.updateOne({ key: 'animal-feeding' }, { $setOnInsert: { ...defaults, redesignApplied: true, key: 'animal-feeding', revision: 0, createdAt: new Date(), updatedAt: new Date() } }, { upsert: true, runValidators: true, setDefaultsOnInsert: true, timestamps: false });
 }
 
 export default AnimalFeeding;
