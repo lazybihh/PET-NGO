@@ -1,11 +1,10 @@
-import MobileParagraph from '../components/MobileParagraph';
 import PageLoading from '../components/PageLoading';
 import { getAnimalFeeding } from '../services/animalFeedingService';
 import { imageUrl } from '../services/api';
 import { useSettings, contactDetails, usePageMetadata } from '../services/settingsService';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, PawPrint, MapPin, ChevronRight, ChevronLeft, ChevronDown, Maximize2, X, Utensils, Droplets, HeartPulse, ShieldCheck, Sparkles, Users, Sun, CloudRain, Snowflake, Package, HandHeart } from 'lucide-react';
+import { ArrowUpRight, PawPrint, PhoneCall, MapPin, Camera, ShieldCheck, HeartPulse, Sprout, Utensils, Droplets, Users, HandHeart, Package, Heart, Sun, CloudRain, Snowflake, Sparkles, Maximize2, X, ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react';
 import { useMedia } from '../services/mediaService';
 import { selectRelatedRecords } from '../data/mediaData';
 import './AnimalFeeding.css';
@@ -176,7 +175,7 @@ export default function AnimalFeeding() {
         : <p role="status">Loading…</p>}
     </section>
   );
-  const activities = selectRelatedRecords(media.records, data.related.recordIds);
+  const activities = selectRelatedRecords(media.records, data.related.recordIds).filter(r => import.meta.env.DEV || !r.sample);
   const photos = [
     data.photographs.photo1,
     data.photographs.photo2,
@@ -187,27 +186,6 @@ export default function AnimalFeeding() {
   const allPhotos = [
     ...photos,
     ...activities.map(item => ({ src: imageUrl(item.coverImage), alt: item.coverAlt, caption: item.title }))
-  ];
-  const benefits = [
-    [Utensils, data.benefits.cards[0].title, data.benefits.cards[0].text],
-    [Droplets, data.benefits.cards[1].title, data.benefits.cards[1].text],
-    [HeartPulse, data.benefits.cards[2].title, data.benefits.cards[2].text]
-  ];
-  const principles = [
-    [ShieldCheck, data.responsible.cards[0].title, data.responsible.cards[0].text],
-    [Sparkles, data.responsible.cards[1].title, data.responsible.cards[1].text],
-    [Users, data.responsible.cards[2].title, data.responsible.cards[2].text],
-    [MapPin, data.responsible.cards[3].title, data.responsible.cards[3].text]
-  ];
-  const seasons = [
-    [Sun, data.seasonal.cards[0].title, data.seasonal.cards[0].text],
-    [CloudRain, data.seasonal.cards[1].title, data.seasonal.cards[1].text],
-    [Snowflake, data.seasonal.cards[2].title, data.seasonal.cards[2].text]
-  ];
-  const ways = [
-    [Package, data.involvement.cards[0].title, data.involvement.cards[0].text, '/donate-supplies?category=animal'],
-    [Users, data.involvement.cards[1].title, data.involvement.cards[1].text, '/volunteer'],
-    [HandHeart, data.involvement.cards[2].title, data.involvement.cards[2].text, '/donate']
   ];
   const faqs = data.faq.items.map(({ question, answer }) => [question, answer]);
   const photo = (index, eager = false) => <FeedingPhoto
@@ -238,241 +216,21 @@ export default function AnimalFeeding() {
             <ChevronRight size={14} />
             <span>Our Work</span>
             <ChevronRight size={14} />
-            <span aria-current="page">Animal Feeding</span>
+            <span aria-current="page">Feeding &amp; Nutrition</span>
           </nav>
         </div>
       </header>
-      <section className="feeding-hero">
-        <div className="feeding-wrap feeding-hero-grid">
-          <figure className="feeding-hero-figure">
-            {photo(0, true)}
-            <figcaption>
-              <PawPrint size={17} />
-              {data.introduction.caption}
-            </figcaption>
-          </figure>
-          <div className="feeding-hero-copy">
-            <div className="feeding-eyebrow">
-              <PawPrint size={19} />
-              {data.introduction.sectionLabel}
-            </div>
-            <h1>
-              {data.introduction.heading}
-              <br />
-              {data.introduction.heading2}
-            </h1>
-            <div className="feeding-gold-rule" />
-            <MobileParagraph>
-              {data.introduction.description}
-            </MobileParagraph>
-            <MobileParagraph>
-              {data.introduction.description2}
-            </MobileParagraph>
-            <Link className="feeding-primary" to="/donate-supplies?category=animal">
-              {data.introduction.buttonText}
-              <ArrowUpRight size={20} />
-            </Link>
-          </div>
-        </div>
-      </section>
-      <section className="feeding-section feeding-wrap">
-        <div className="feeding-eyebrow">
-          {data.benefits.sectionLabel}
-        </div>
-        <h2>
-          {data.benefits.heading}
-        </h2>
-        <div className="feeding-benefits">
-          {benefits.map(([Icon, title, text]) => <article key={title}>
-            <span className="feeding-round">
-              <Icon size={28} />
-            </span>
-            <h3>
-              {title}
-            </h3>
-            <MobileParagraph>
-              {text}
-            </MobileParagraph>
-          </article>)}
-        </div>
-      </section>
-      <section className="feeding-essentials">
-        <div className="feeding-wrap">
-          <div className="feeding-eyebrow">
-            {data.essentials.sectionLabel}
-          </div>
-          <h2>
-            {data.essentials.heading}
-          </h2>
-          <MobileParagraph className="feeding-essentials-intro">
-            {data.essentials.description}
-          </MobileParagraph>
-          <div className="feeding-pair">
-            {[
-              [1, Utensils, data.essentials.cards[0].title, data.essentials.cards[0].text],
-              [2, Droplets, data.essentials.cards[1].title, data.essentials.cards[1].text],
-              [4, HeartPulse, data.essentials.cards[2].title, data.essentials.cards[2].text]
-            ].map(([i, Icon, title, text], index) => <article key={i}>
-              {photo(i)}
-              <div className="feeding-care-body">
-                <div className="feeding-care-top">
-                  <span className="feeding-care-icon">
-                    <Icon size={25} aria-hidden="true" />
-                  </span>
-                  <span className="feeding-care-number" aria-hidden="true">
-                    {String(index + 1).padStart(2, '0')}
-                  </span>
-                </div>
-                <h3>
-                  {title}
-                </h3>
-                <MobileParagraph>
-                  {text}
-                </MobileParagraph>
-                <span className="feeding-care-rule" aria-hidden="true" />
-              </div>
-            </article>)}
-          </div>
-        </div>
-      </section>
-      <section className="feeding-responsible">
-        <div className="feeding-wrap">
-          <div className="feeding-eyebrow">
-            {data.responsible.sectionLabel}
-          </div>
-          <h2>
-            {data.responsible.heading}
-          </h2>
-          <div className="feeding-principles">
-            {principles.map(([Icon, title, text]) => <article key={title}>
-              <Icon size={30} />
-              <div>
-                <h3>
-                  {title}
-                </h3>
-                <MobileParagraph>
-                  {text}
-                </MobileParagraph>
-              </div>
-            </article>)}
-          </div>
-        </div>
-      </section>
-      <section className="feeding-section feeding-wrap feeding-season">
-        <figure>
-          {photo(3)}
-          <figcaption>
-            {data.seasonal.caption}
-          </figcaption>
-        </figure>
-        <div>
-          <div className="feeding-eyebrow">
-            {data.seasonal.sectionLabel}
-          </div>
-          <h2>
-            {data.seasonal.heading}
-          </h2>
-          <div className="feeding-season-list">
-            {seasons.map(([Icon, title, text]) => <article key={title}>
-              <Icon size={27} />
-              <div>
-                <h3>
-                  {title}
-                </h3>
-                <MobileParagraph>
-                  {text}
-                </MobileParagraph>
-              </div>
-            </article>)}
-          </div>
-        </div>
-      </section>
-      <section className="feeding-support">
-        <div className="feeding-wrap">
-          <div className="feeding-eyebrow">
-            {data.involvement.sectionLabel}
-          </div>
-          <h2>
-            {data.involvement.heading}
-          </h2>
-          <div className="feeding-actions">
-            {ways.map(([Icon, title, text, link]) => <Link key={link} to={link}>
-              <span className="feeding-round">
-                <Icon size={26} />
-              </span>
-              <div>
-                <h3>
-                  {title}
-                </h3>
-                <MobileParagraph>
-                  {text}
-                </MobileParagraph>
-              </div>
-              <ArrowUpRight size={22} />
-            </Link>)}
-          </div>
-        </div>
-      </section>
-      {activities.length > 0 && <section className="feeding-section feeding-wrap">
-        <div className="feeding-section-head">
-          <div>
-            <div className="feeding-eyebrow">
-              {data.related.sectionLabel}
-            </div>
-            <h2>
-              {activities.every(entry => entry.sample) ? 'Examples of feeding initiatives.' : data.related.heading}
-            </h2>
-          </div>
-          <Link className="feeding-text-link" to="/activities">
-            {data.related.buttonText}
-            <ArrowUpRight size={18} />
-          </Link>
-        </div>
-        <div className="feeding-activities">
-          {activities.map((item, index) => <article key={item.slug}>
-            {photo(photos.length + index)}
-            <div>
-              <span className="feeding-story-meta">
-                {item.category}
-                {item.sample && activities.some(other => !other.sample) && ' · Example'}
-              </span>
-              <h3>
-                <Link to={`/activities/${item.slug}`}>
-                  {item.title}
-                </Link>
-              </h3>
-              <MobileParagraph>
-                {item.summary}
-              </MobileParagraph>
-              <Link className="feeding-primary feeding-activity-button" to={`/activities/${item.slug}`}>
-                {data.related.cardButtonText}
-                <ArrowUpRight size={18} />
-              </Link>
-            </div>
-          </article>)}
-        </div>
-      </section>}
-      <section className="feeding-faq">
-        <div className="feeding-wrap">
-          <div className="feeding-eyebrow">
-            {data.faq.sectionLabel}
-          </div>
-          <h2>
-            {data.faq.heading}
-          </h2>
-          <div className="public-faq-grid">
-            {faqs.map(([q, a], i) => <details key={i}>
-              <summary>
-                {q}
-                <ChevronDown size={21} aria-hidden="true" />
-              </summary>
-              <MobileParagraph>
-                {a}
-              </MobileParagraph>
-            </details>)}
-          </div>
-        </div>
-      </section>
+      <section className="feeding-intro"><div className="feeding-wrap feeding-split">
+<div className="feeding-copy"><p className="feeding-eyebrow"><PawPrint size={16} aria-hidden="true" />Feeding &amp; Nutrition</p><h1>Every meal makes <em>a difference.</em></h1><p>Kind Pet Soul cares about nourishment and clean water for vulnerable animals. Feeding done responsibly, with neighbours and volunteers taking part, supports their health while keeping shared spaces clean and considerate.</p><ul className="feeding-highlights"><li><span><Utensils size={20} aria-hidden="true" /></span>Suitable nutrition</li><li><span><Droplets size={20} aria-hidden="true" /></span>Clean drinking water</li><li><span><Users size={20} aria-hidden="true" /></span>Community care</li></ul><Link className="feeding-btn" to="/donate-supplies?category=animal">Donate Supplies<ArrowUpRight size={18} aria-hidden="true" /></Link></div>
+<figure className="feeding-figure"><div className="feeding-frame">{photo(0, true)}</div><figcaption>{data.introduction.caption}</figcaption></figure></div></section>
+<section className="feeding-section feeding-tint"><div className="feeding-wrap"><div className="feeding-head"><div><p className="feeding-eyebrow"><PawPrint size={16} aria-hidden="true" />Essentials of care</p><h2>What every animal needs</h2></div></div><div className="feeding-cards"><article>{photo(1)}<div><span className="feeding-icon"><Utensils size={22} aria-hidden="true" /></span><h3>Food and nutrition</h3><p>Suitable, fresh food helps animals keep up strength, especially when they are weak or recovering.</p></div></article><article>{photo(2)}<div><span className="feeding-icon"><Droplets size={22} aria-hidden="true" /></span><h3>Clean drinking water</h3><p>Clean, reachable water matters all year and most of all in hot weather.</p></div></article><article>{photo(4)}<div><span className="feeding-icon"><ShieldCheck size={22} aria-hidden="true" /></span><h3>Safe surroundings</h3><p>Calm, clean spaces let animals eat and rest with less stress and conflict.</p></div></article></div></div></section>
+<section className="feeding-section feeding-dark"><div className="feeding-wrap feeding-care"><div><p className="feeding-eyebrow"><Users size={16} aria-hidden="true" />In the community</p><h2>Responsible feeding</h2><ul className="feeding-rows"><li><span><MapPin size={18} aria-hidden="true" /></span><div><h3>Right place</h3><p>Use spots arranged with your RWA or local body, away from schools, hospitals, stations and gates.</p></div></li><li><span><Utensils size={18} aria-hidden="true" /></span><div><h3>Suitable food</h3><p>Offer fresh food suited to the animal, in sensible portions.</p></div></li><li><span><Sparkles size={18} aria-hidden="true" /></span><div><h3>Clean up</h3><p>Remove leftovers and wash bowls.</p></div></li><li><span><Users size={18} aria-hidden="true" /></span><div><h3>Be considerate</h3><p>Talk with neighbours and keep paths and play areas clear.</p></div></li></ul></div>
+<div className="feeding-season"><h2>Care through the seasons</h2>{photo(3)}<ul><li className="feeding-summer"><Sun size={24} aria-hidden="true" /><div><h3>Summer</h3><p>Refill clean water often and keep it in shade.</p></div></li><li className="feeding-rain"><CloudRain size={24} aria-hidden="true" /><div><h3>Monsoon</h3><p>Keep food dry and clear standing water.</p></div></li><li className="feeding-winter"><Snowflake size={24} aria-hidden="true" /><div><h3>Winter</h3><p>Help animals find dry, sheltered resting places.</p></div></li></ul></div></div></section>
+{activities.length > 0 && <section className="feeding-section"><div className="feeding-wrap"><div className="feeding-head"><div><p className="feeding-eyebrow"><PawPrint size={16} aria-hidden="true" />On the ground</p><h2>Feeding activities</h2></div><Link className="feeding-link" to="/activities">View all activities<ArrowUpRight size={16} /></Link></div>
+<div className="feeding-records" data-n={Math.min(activities.length, 3)}>{activities.map((r, i) => <article key={r.slug}>{photo(photos.length + i)}<div><span>{r.category}</span><h3><Link to={`/activities/${r.slug}`}>{r.title}</Link></h3><p>{r.summary}</p><Link className="feeding-link" to={`/activities/${r.slug}`}>{data.related.cardButtonText}<ArrowUpRight size={16} /></Link></div></article>)}</div></div></section>}
+<section className="feeding-support"><div className="feeding-wrap"><div><h2>Support our feeding work</h2><p>Help with supplies, time or funds for food and water.</p></div><nav aria-label="Ways to help"><Link className="feeding-btn" to="/donate-supplies?category=animal"><Package size={18} aria-hidden="true" />Donate Supplies</Link><Link className="feeding-ghost" to="/volunteer"><Users size={18} aria-hidden="true" />Volunteer</Link><Link className="feeding-ghost" to="/donate"><Heart size={18} aria-hidden="true" />Donate Funds</Link></nav></div></section>
+<section className="feeding-section feeding-last"><div className="feeding-wrap feeding-faq"><div><p className="feeding-eyebrow"><PawPrint size={16} aria-hidden="true" />Good to know</p><h2>Frequently asked questions</h2></div>
+<div>{faqs.map(([q, a]) => <details key={q}><summary>{q}<ChevronDown size={20} aria-hidden="true" /></summary><p>{a}</p></details>)}</div></div></section>
       {preview !== null && <FeedingViewer
         allPhotos={allPhotos}
         initial={preview}
