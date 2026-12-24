@@ -1,11 +1,10 @@
-import MobileParagraph from '../components/MobileParagraph';
 import PageLoading from '../components/PageLoading';
 import { getHumanWelfare } from '../services/humanWelfareService';
 import { imageUrl } from '../services/api';
 import { useSettings, contactDetails, usePageMetadata } from '../services/settingsService';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, ArrowDown, MapPin, ChevronRight, ChevronLeft, ChevronDown, Maximize2, X, Utensils, Package, Users, HandHeart, ShieldCheck, Heart, Shirt, Home, ClipboardList, MessageCircle } from 'lucide-react';
+import { ArrowUpRight, MapPin, ChevronRight, ChevronLeft, ChevronDown, Maximize2, X, HandHeart, PhoneCall, ShieldCheck, HeartPulse, Sprout, ClipboardCheck, ClipboardList, MessageCircle, Utensils, Package, Users, Heart } from 'lucide-react';
 import { useMedia } from '../services/mediaService';
 import { selectRelatedRecords } from '../data/mediaData';
 import './HumanWelfare.css';
@@ -176,38 +175,22 @@ export default function HumanWelfare() {
         : <p role="status">Loading…</p>}
     </section>
   );
-  const activities = selectRelatedRecords(media.records, data.related.recordIds);
+  const activities = selectRelatedRecords(media.records, data.related.recordIds).filter(r => import.meta.env.DEV || !r.sample);
+  // Admin uploads take priority; otherwise use the selected bundled photograph.
   const photos = [
-    data.photographs.photo1,
-    data.photographs.photo2,
-    data.photographs.photo3,
-    data.photographs.photo4,
-    data.photographs.photo5
-  ].map(item => ({ ...item, src: imageUrl(item.src) }));
+    ['/images/request-help-intro.jpg', 'Volunteers hand out food packs to families'],
+    ['/images/home/human-welfare.jpg', 'A volunteer serves a meal to an elderly man'],
+    ['/images/donation-human-support.jpg', 'A volunteer gives a bag of provisions to an elderly woman'],
+    ['/images/donation-extra-support.jpg', 'Volunteers talk with a community group']
+  ].map(([src, alt], index) => {
+    const item = data.photographs['photo' + (index + 1)];
+    return item?.src?.startsWith('/uploads/')
+      ? { ...item, src: imageUrl(item.src) }
+      : { src, alt, caption: 'Representative image' };
+  });
   const allPhotos = [
     ...photos,
     ...activities.map(item => ({ src: imageUrl(item.coverImage), alt: item.coverAlt, caption: item.title }))
-  ];
-  const areas = [
-    [1, Utensils, data.assistance.cards[0].title, data.assistance.cards[0].text],
-    [2, Package, data.assistance.cards[1].title, data.assistance.cards[1].text],
-    [3, Users, data.assistance.cards[2].title, data.assistance.cards[2].text]
-  ];
-  const values = [
-    [ShieldCheck, data.dignity.cards[0].title, data.dignity.cards[0].text],
-    [Heart, data.dignity.cards[1].title, data.dignity.cards[1].text],
-    [Users, data.dignity.cards[2].title, data.dignity.cards[2].text]
-  ];
-  const steps = [
-    [ClipboardList, data.request.steps[0].title, data.request.steps[0].text],
-    [Users, data.request.steps[1].title, data.request.steps[1].text],
-    [MessageCircle, data.request.steps[2].title, data.request.steps[2].text]
-  ];
-  const supplies = [
-    [Package, data.giving.supplies[0].title],
-    [Shirt, data.giving.supplies[1].title],
-    [Home, data.giving.supplies[2].title],
-    [HandHeart, data.giving.supplies[3].title]
   ];
   const faqs = data.faq.items.map(({ question, answer }) => [
     question,
@@ -241,238 +224,19 @@ export default function HumanWelfare() {
             <ChevronRight aria-hidden="true" size={14} />
             <span>Our Work</span>
             <ChevronRight aria-hidden="true" size={14} />
-            <span aria-current="page">Human Welfare</span>
+            <span aria-current="page">Human Welfare &amp; Support</span>
           </nav>
         </div>
       </header>
-      <section className="welfare-hero">
-        <div className="welfare-wrap welfare-hero-grid">
-          <div className="welfare-hero-copy">
-            <div className="welfare-eyebrow">
-              <HandHeart aria-hidden="true" size={19} />
-              {data.introduction.sectionLabel}
-            </div>
-            <h1>
-              {data.introduction.heading}
-            </h1>
-            <div className="welfare-gold-rule" />
-            <MobileParagraph>
-              {data.introduction.description}
-            </MobileParagraph>
-            <MobileParagraph>
-              {data.introduction.description2}
-            </MobileParagraph>
-            <div className="welfare-buttons">
-              <a className="welfare-primary" href="#welfare-support-areas">
-                {data.introduction.buttonText}
-                <ArrowDown aria-hidden="true" size={20} />
-              </a>
-              <Link className="welfare-primary welfare-outline" to="/donate-supplies?category=human">
-                {data.giving.buttonText}
-                <ArrowUpRight aria-hidden="true" size={18} />
-              </Link>
-            </div>
-          </div>
-          <figure className="welfare-hero-figure">
-            {photo(0, true)}
-            <figcaption>
-              <HandHeart aria-hidden="true" size={17} />
-              {data.introduction.caption}
-            </figcaption>
-          </figure>
-        </div>
-      </section>
-      <section className="welfare-essentials" id="welfare-support-areas">
-        <div className="welfare-wrap">
-          <div className="welfare-area-heading">
-            <div>
-              <div className="welfare-eyebrow">
-                {data.assistance.sectionLabel}
-              </div>
-              <h2>
-                {data.assistance.heading}
-              </h2>
-            </div>
-            <MobileParagraph>
-              {data.assistance.description}
-            </MobileParagraph>
-          </div>
-          <div className="welfare-pair">
-            {areas.map(([i, Icon, title, text], index) => <article key={i}>
-              {photo(i)}
-              <div className="welfare-care-body">
-                <div className="welfare-care-top">
-                  <span className="welfare-care-icon">
-                    <Icon aria-hidden="true" size={25} />
-                  </span>
-                  <span className="welfare-care-number">0{index + 1}</span>
-                </div>
-                <h3>
-                  {title}
-                </h3>
-                <MobileParagraph>
-                  {text}
-                </MobileParagraph>
-                <span className="welfare-care-rule" />
-              </div>
-            </article>)}
-          </div>
-        </div>
-      </section>
-      <section className="welfare-dignity">
-        <div className="welfare-wrap welfare-dignity-grid">
-          <div className="welfare-dignity-copy">
-            <HandHeart aria-hidden="true" size={54} />
-            <div>
-              <div className="welfare-eyebrow">
-                {data.dignity.sectionLabel}
-              </div>
-              <h2>
-                {data.dignity.heading}
-              </h2>
-              <MobileParagraph>
-                {data.dignity.description}
-              </MobileParagraph>
-            </div>
-          </div>
-          <div className="welfare-values">
-            {values.map(([Icon, title, text]) => <article key={title}>
-              <Icon aria-hidden="true" size={32} />
-              <h3>
-                {title}
-              </h3>
-              <MobileParagraph>
-                {text}
-              </MobileParagraph>
-            </article>)}
-          </div>
-        </div>
-      </section>
-      <section className="welfare-section welfare-wrap">
-        <div className="welfare-request">
-          <div>
-            <div className="welfare-eyebrow">
-              {data.request.sectionLabel}
-            </div>
-            <h2>
-              {data.request.heading}
-            </h2>
-            <MobileParagraph>
-              {data.request.description}
-            </MobileParagraph>
-            <Link className="welfare-primary" to="/request-help">
-              {data.request.buttonText}
-              <ArrowUpRight aria-hidden="true" size={20} />
-            </Link>
-          </div>
-          <div className="welfare-steps">
-            {steps.map(([Icon, title, text], i) => <article key={title}>
-              <span className="welfare-round">
-                <Icon aria-hidden="true" size={25} />
-              </span>
-              <span className="welfare-care-number">0{i + 1}</span>
-              <h3>
-                {title}
-              </h3>
-              <MobileParagraph>
-                {text}
-              </MobileParagraph>
-            </article>)}
-          </div>
-        </div>
-      </section>
-      <section className="welfare-giving">
-        <div className="welfare-wrap welfare-giving-grid">
-          <figure>
-            {photo(4)}
-          </figure>
-          <div>
-            <div className="welfare-eyebrow">
-              {data.giving.sectionLabel}
-            </div>
-            <h2>
-              {data.giving.heading}
-            </h2>
-            <MobileParagraph>
-              {data.giving.description}
-            </MobileParagraph>
-            <ul className="welfare-supplies">
-              {supplies.map(([Icon, title]) => <li key={title}>
-                <span className="welfare-round">
-                  <Icon aria-hidden="true" size={22} />
-                </span>
-                {title}
-              </li>)}
-            </ul>
-            <div className="welfare-buttons">
-              <Link className="welfare-primary welfare-outline" to="/volunteer">
-                {data.giving.buttonText2}
-                <ArrowUpRight aria-hidden="true" size={18} />
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
-      {activities.length > 0 && <section className="welfare-section welfare-wrap">
-        <div className="welfare-section-head">
-          <div>
-            <div className="welfare-eyebrow">
-              {data.related.sectionLabel}
-            </div>
-            <h2>
-              {activities.every(entry => entry.sample) ? 'Examples of community support.' : data.related.heading}
-            </h2>
-          </div>
-          <Link className="welfare-text-link" to="/activities">
-            {data.related.buttonText}
-            <ArrowUpRight aria-hidden="true" size={18} />
-          </Link>
-        </div>
-        <div className="welfare-activities">
-          {activities.map((item, index) => <article key={item.slug}>
-            {photo(photos.length + index)}
-            <div>
-              <span className="welfare-story-meta">
-                {item.category}
-                {item.sample && activities.some(other => !other.sample) && ' · Example'}
-              </span>
-              <h3>
-                <Link to={`/activities/${item.slug}`}>
-                  {item.title}
-                </Link>
-              </h3>
-              <MobileParagraph>
-                {item.summary}
-              </MobileParagraph>
-              <Link className="welfare-primary welfare-activity-button" to={`/activities/${item.slug}`}>
-                {data.related.cardButtonText}
-                <ArrowUpRight aria-hidden="true" size={18} />
-              </Link>
-            </div>
-          </article>)}
-        </div>
-      </section>}
-      <section className="welfare-faq">
-        <div className="welfare-wrap">
-          <div className="welfare-eyebrow">
-            {data.faq.sectionLabel}
-          </div>
-          <h2>
-            {data.faq.heading}
-          </h2>
-          <div className="public-faq-grid">
-            {faqs.map(([q, a], i) => <details key={i}>
-              <summary>
-                {q}
-                <ChevronDown aria-hidden="true" size={21} />
-              </summary>
-              <MobileParagraph>
-                {a}
-              </MobileParagraph>
-            </details>)}
-          </div>
-        </div>
-      </section>
+      <section className="welfare-intro"><div className="welfare-wrap welfare-hero">
+<div className="welfare-copy"><p className="welfare-eyebrow"><HandHeart size={16} aria-hidden="true" />Human Welfare and Support</p><h1>Care with dignity <em>for every person.</em></h1><p>We aim to help people in need with food, essential supplies and community support, depending on what is available.</p><ul className="welfare-chips"><li><Utensils size={16} aria-hidden="true" />Food</li><li><Package size={16} aria-hidden="true" />Essentials</li><li><Users size={16} aria-hidden="true" />Community</li></ul><Link className="welfare-btn" to="/request-help">Request Assistance<ArrowUpRight size={18} aria-hidden="true" /></Link></div>
+<figure className="welfare-figure"><div className="welfare-frame">{photo(0, true)}</div><figcaption>Representative image</figcaption></figure></div></section>
+<section className="welfare-section welfare-tint"><div className="welfare-wrap"><p className="welfare-eyebrow"><Package size={16} aria-hidden="true" />Our areas of support</p><h2>Practical help, offered with respect</h2><div className="welfare-cards"><article>{photo(1)}<div><span className="welfare-icon"><Utensils size={22} aria-hidden="true" /></span><h3>Food assistance</h3><p>Help with meals or food items where resources allow.</p></div></article><article>{photo(2)}<div><span className="welfare-icon"><Package size={22} aria-hidden="true" /></span><h3>Essential supplies</h3><p>Useful items such as clothing and household basics, as available.</p></div></article><article>{photo(3)}<div><span className="welfare-icon"><Users size={22} aria-hidden="true" /></span><h3>Community support</h3><p>Connecting people with volunteers and local resources.</p></div></article></div></div></section>
+<section className="welfare-section welfare-dark"><div className="welfare-wrap welfare-flow"><div className="welfare-guide"><p className="welfare-eyebrow"><ClipboardList size={16} aria-hidden="true" />Need assistance?</p><h2>How to request support</h2><p>Your details are for reviewing your request. You will be treated with respect. Support is not guaranteed.</p><Link className="welfare-btn" to="/request-help">Request Assistance<ArrowUpRight size={18} aria-hidden="true" /></Link></div>
+<ol className="welfare-steps"><li><span className="welfare-icon"><ClipboardList size={22} aria-hidden="true" /><b>1</b></span><div><h3>Share your needs</h3><p>Tell us what help you need and how to reach you.</p></div></li><li><span className="welfare-icon"><Users size={22} aria-hidden="true" /><b>2</b></span><div><h3>Team review</h3><p>The team looks at your request and available resources.</p></div></li><li><span className="welfare-icon"><MessageCircle size={22} aria-hidden="true" /><b>3</b></span><div><h3>Next steps</h3><p>We discuss available support and what happens next.</p></div></li></ol></div></section>
+{activities.length > 0 && <section className="welfare-section"><div className="welfare-wrap"><div className="welfare-head"><div><p className="welfare-eyebrow"><Users size={16} aria-hidden="true" />Community activities</p><h2>Our work in the community</h2></div><Link className="welfare-link" to="/activities">All Activities<ArrowUpRight size={16} /></Link></div>
+<div className="welfare-records" data-n={Math.min(activities.length, 3)}>{activities.map((item, i) => <article key={item.slug}>{photo(photos.length + i)}<div><span>{item.category}</span><h3>{item.title}</h3><p>{item.summary}</p><Link className="welfare-link" to={`/activities/${item.slug}`} aria-label={`Explore activity: ${item.title}`}>Explore Activity<ArrowUpRight size={16} /></Link></div></article>)}</div></div></section>}
+<section className="welfare-section welfare-warm welfare-last"><div className="welfare-wrap welfare-two"><div className="welfare-side"><p className="welfare-eyebrow"><Heart size={16} aria-hidden="true" />Helpful information</p><h2>Ways to contribute</h2><nav aria-label="Ways to contribute"><Link className="welfare-row" to="/volunteer"><span className="welfare-icon"><Users size={20} aria-hidden="true" /></span><span><strong>Volunteer</strong><small>Share your time</small></span><ArrowUpRight size={18} aria-hidden="true" /></Link><Link className="welfare-row" to="/donate-supplies?category=human"><span className="welfare-icon"><Package size={20} aria-hidden="true" /></span><span><strong>Donate Supplies</strong><small>Give essential items</small></span><ArrowUpRight size={18} aria-hidden="true" /></Link><Link className="welfare-row" to="/donate"><span className="welfare-icon"><Heart size={20} aria-hidden="true" /></span><span><strong>Donate Funds</strong><small>Support the work</small></span><ArrowUpRight size={18} aria-hidden="true" /></Link></nav></div><div><h2>Frequently asked questions</h2>{faqs.map(([q, a], i) => <details key={i}><summary>{q}<ChevronDown size={20} aria-hidden="true" /></summary><p>{a}</p></details>)}</div></div></section>
       {preview !== null && <WelfareViewer
         allPhotos={allPhotos}
         initial={preview}
