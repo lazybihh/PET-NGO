@@ -81,25 +81,26 @@ const GUIDE = [
   [Users, 'Household agreement']
 ];
 
-function Rows({ title, Icon, rows, empty, tone }) {
+function Rows({ title, Icon, rows, empty, tone, exactValues = false }) {
   return <section className={`and-panel ${tone}`}>
     <h2><Icon size={24} aria-hidden="true" />{title}</h2>
     <dl>{rows.map((r, i) => {
       const unknown = r.unknown || !r.value || /^(unknown|not (sure|confirmed|assessed|known)|n\/a|-+)\.?$/i.test(String(r.value).trim());
-      return <div key={i}><dt>{r.label}</dt><dd className={unknown ? 'is-unknown' : ''}>{unknown ? empty : r.value}</dd></div>;
+      return <div key={i}><dt>{r.label}</dt><dd className={unknown ? 'is-unknown' : ''}>{exactValues ? (r.value || empty) : (unknown ? empty : r.value)}</dd></div>;
     })}</dl>
   </section>;
 }
 
 function Care({ animal }) {
-  const health = HEALTH.map(([label, key]) => ({ label, value: animal.health?.[key] })).concat(animal.customFields || []);
-  const home = HOME.map(([label, key]) => key === 'care' ? { label, value: animal.careRequirements }
+  const dynamic = Array.isArray(animal.profileFields);
+  const health = dynamic ? animal.profileFields.filter(field=>field.group==='health') : HEALTH.map(([label, key]) => ({ label, value: animal.health?.[key] })).concat(animal.customFields || []);
+  const home = dynamic ? animal.profileFields.filter(field=>field.group==='compatibility') : HOME.map(([label, key]) => key === 'care' ? { label, value: animal.careRequirements }
     : key === 'specialCare' ? { label, value: animal.specialCareLabel, unknown: animal.specialCareMeaning === 'unknown' }
     : { label, value: animal.compatibilityLabels?.[key] || animal.compatibility?.[key], unknown: animal.compatibilityMeanings?.[key] === 'unknown' });
-  return <section className="and-container and-info">
+  return <section className={`and-container and-info and-info--${1 + Number(health.length > 0) + Number(home.length > 0)}`}>
     <div><h2>About {animal.name}</h2><p>{animal.description || animal.summary || 'Ask our team about this animal.'}</p></div>
-    <Rows title="Health & care" Icon={Stethoscope} rows={health} empty="Not confirmed" tone="mint" />
-    <Rows title="The right home" Icon={House} rows={home} empty="Not assessed" tone="peach" />
+    {health.length>0 && <Rows title="Health & care" Icon={Stethoscope} rows={health} exactValues={dynamic} empty="Not confirmed" tone="mint" />}
+    {home.length>0 && <Rows title="The right home" Icon={House} rows={home} exactValues={dynamic} empty="Not assessed" tone="peach" />}
   </section>;
 }
 
