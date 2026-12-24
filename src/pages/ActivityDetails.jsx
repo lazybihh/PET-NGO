@@ -2,7 +2,7 @@ import PageLoading from '../components/PageLoading';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
-  PawPrint, Maximize2, X, ChevronLeft, ArrowLeft, ChevronRight, CalendarDays, MapPin, Image as ImageIcon, Share2
+  PawPrint, HeartHandshake, Utensils, Leaf, GraduationCap, Stethoscope, CalendarHeart, Maximize2, X, ChevronLeft, ArrowLeft, ChevronRight, CalendarDays, MapPin, Image as ImageIcon, Share2
 } from 'lucide-react';
 import { formatMediaDate } from '../data/mediaData';
 import { useMedia } from '../services/mediaService';
@@ -130,6 +130,20 @@ function useGallery() {
 const PREVIEW = import.meta.env.DEV || import.meta.env.VITE_CLIENT_PREVIEW === 'true';
 const LIMIT = 9;
 
+// Categories are administrator-editable, so match on keywords; unknown names get the default.
+const CATEGORY_STYLES = [
+  [/feed|food|meal|ration/i, Utensils, 'orange'],
+  [/human|people|elder|child|women/i, HeartHandshake, 'blue'],
+  [/health|medical|vaccin/i, Stethoscope, 'green'],
+  [/animal|rescue|adopt|pet|dog|cat\b/i, PawPrint, 'green'],
+  [/environment|plant|tree|clean/i, Leaf, 'green'],
+  [/educat|school|aware/i, GraduationCap, 'blue'],
+];
+function categoryStyle(category = '') {
+  const [, Icon, tone] = CATEGORY_STYLES.find(([pattern]) => pattern.test(category)) || [null, CalendarHeart, 'green'];
+  return { Icon, tone };
+}
+
 function ActivityArticle({ item }) {
   const { photoButton, viewer, hasPhoto } = useGallery();
   const [message, setMessage] = useState('');
@@ -141,6 +155,7 @@ function ActivityArticle({ item }) {
   const photos = [cover(item), ...extra];
   const visible = extra.filter(hasPhoto);
   const date = formatMediaDate(item.eventDate);
+  const { Icon: CategoryIcon, tone } = categoryStyle(item.category);
 
   async function share() {
     setMessage('');
@@ -159,12 +174,12 @@ function ActivityArticle({ item }) {
         <Link className="atd-back" to="/activities"><ArrowLeft size={17} /> Back to activities</Link>
         <article className="atd-story">
           <header>
-            <span className="atd-eyebrow"><PawPrint size={17} aria-hidden="true" />{item.category}</span>
+            <button type="button" className="atd-share" onClick={share}><Share2 size={16} aria-hidden="true" /> Share</button>
+            <span className="atd-eyebrow" data-tone={tone}><CategoryIcon size={18} aria-hidden="true" />{item.category}</span>
             <h1>{item.title}</h1>
             <div className="atd-meta">
               {date ? <span><CalendarDays size={17} />{date}</span> : formatMediaDate(item.publishedAt) && <span><CalendarDays size={17} />Published {formatMediaDate(item.publishedAt)}</span>}
               {item.location && <span><MapPin size={17} />{item.location}</span>}
-              <button type="button" onClick={share}><Share2 size={16} /> Share</button>
             </div>
             <p role="status" className="atd-message">{message}</p>
           </header>
@@ -182,7 +197,7 @@ function ActivityArticle({ item }) {
             <div className="atd-gallery">
               {(all ? visible : visible.slice(0, LIMIT)).map(image => {
                 const ratio = ratios[image.src] || 1.33;
-                return <figure key={image.src} style={{ flex: `${ratio} 1 ${ratio * 170}px`, maxWidth: ratio * 270 }}
+                return <figure key={image.src} style={{ '--ratio': ratio }}
                   onLoadCapture={e => { const r = e.target.naturalWidth / e.target.naturalHeight; setRatios(old => ({ ...old, [image.src]: r })); }}>
                   {photoButton(photos, photos.indexOf(image))}
                 </figure>;
