@@ -211,7 +211,7 @@ export default function Donate() {
       </div>
     </section>
     <section className="don-trust" aria-label="Payment information"><div className="don-container">
-      <div><ShieldCheck aria-hidden="true" /><div><h2>Payment confirmation</h2><p>Success is shown only after the payment is verified.</p></div></div>
+      <div><ShieldCheck aria-hidden="true" /><div><h2>Payment confirmation</h2><p>You’ll get a confirmation once your payment is verified.</p></div></div>
       <div><Info aria-hidden="true" /><div><h2>Receipts and records</h2><p>Download your receipt from a verified donation’s result page.</p><p className="don-links"><Link to="/transparency">Transparency</Link><Link to="/privacy-policy">Privacy</Link><Link to="/terms">Terms</Link></p></div></div>
       <div><Phone aria-hidden="true" /><div><h2>Need assistance?</h2><p className="don-links"><a href={contact.phoneLink}>{contact.phone}</a><a href={contact.emailLink}>{contact.email}</a></p></div></div>
     </div></section>
