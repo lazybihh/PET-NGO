@@ -856,6 +856,43 @@ export const defaults = {
   }
 };
 
+// The redesign uses short headings and optional introductory copy. Keep legacy
+// saved custom text, and introduce only the fields belonging to each layout.
+export const mediaPageCopyDefaults = {
+  activities: { eyebrow: 'OUR ACTIVITIES', featuredLabel: 'Featured', cardLinkText: 'View activity', detailHeading: 'About this activity', galleryHeading: 'More from the day', involvementHeading: 'How visitors can help' },
+  stories: { eyebrow: 'OUR SUCCESSFUL STORIES', featuredLabel: 'Featured story', cardLinkText: 'Read story', galleryHeading: 'Moments from the journey' },
+  gallery: { searchPlaceholder: 'Search in gallery…' },
+};
+const legacyIntros = Object.fromEntries(Object.entries(defaults).map(([kind, data]) => [kind, data.intro]));
+for (const [kind, data] of Object.entries(defaults)) {
+  data.intro = '';
+  data.pageCopy = { ...mediaPageCopyDefaults[kind] };
+}
+defaults.stories.heading = 'Every life has a story.';
+
+export function validateMediaPageCopy(kind, input, existing = {}) {
+  const fields = mediaPageCopyDefaults[kind];
+  if (!fields || (input !== undefined && (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).some(key => !Object.hasOwn(fields, key))))) {
+    throw Object.assign(new Error('Invalid page display text.'), { status: 400 });
+  }
+  const result = {};
+  for (const [key, fallback] of Object.entries(fields)) {
+    const value = input?.[key] === undefined ? existing?.[key] ?? fallback : input[key];
+    if (typeof value !== 'string' || !value.trim() || value.length > 120) throw Object.assign(new Error(`Invalid display text: ${key}.`), { status: 400 });
+    result[key] = value.trim();
+  }
+  return result;
+}
+function pagePresentation(data) {
+  const legacy = data.pageCopy === undefined;
+  const kind = data.key;
+  return {
+    heading: legacy && kind === 'stories' && data.heading === 'Success Stories' ? defaults.stories.heading : data.heading,
+    intro: legacy && kind && data.intro === legacyIntros[kind] ? '' : data.intro,
+    pageCopy: kind ? validateMediaPageCopy(kind, data.pageCopy) : (data.pageCopy || {}),
+  };
+}
+
 export const kinds = ['activities', 'stories', 'gallery'];
 export const mediaDemoMode = () => process.env.MEDIA_DEMO_MODE === undefined
   ? process.env.NODE_ENV !== 'production'
@@ -904,7 +941,8 @@ const metadataSchema = new mongoose.Schema({ title: text(200, true), description
 const mediaSchema = new mongoose.Schema({
   key: { type: String, enum: kinds, unique: true, required: true },
   heading: text(200, true),
-  intro: text(2000, true),
+  intro: text(2000),
+  pageCopy: { type: mongoose.Schema.Types.Mixed },
   metadata: { type: metadataSchema, required: true },
   categories: { type: [categorySchema], required: true },
   records: { type: [recordSchema], required: true },
@@ -928,16 +966,15 @@ export function publicRecord(record, categories) {
 }
 export function publicMedia(data, demo = mediaDemoMode()) {
   return {
-    heading: data.heading,
-    intro: data.intro,
+    ...pagePresentation(data),
     metadata: data.metadata,
     categories: data.categories,
     records: data.records.filter(record => record.published && (demo || !record.sample)).map(record => publicRecord(record, data.categories)),
   };
 }
 export function editableMedia(data) {
-  const { heading, intro, metadata, categories, records, revision, updatedAt } = data;
-  return { heading, intro, metadata, categories, records, revision, updatedAt };
+  const { metadata, categories, records, revision, updatedAt } = data;
+  return { ...pagePresentation(data), metadata, categories, records, revision, updatedAt };
 }
 
 function invalid(message) { throw Object.assign(new Error(message), { status: 400 }); }
@@ -964,6 +1001,7 @@ export function applyCategories(data, categories) {
 
 export function validateMedia(data, kind) {
   applyCategories(data, data.categories);
+  data.pageCopy = validateMediaPageCopy(kind, data.pageCopy);
   if (data.records.length > 1000) invalid('This collection has reached its 1,000-record limit.');
   const ids = new Set();
   const slugs = new Set();
