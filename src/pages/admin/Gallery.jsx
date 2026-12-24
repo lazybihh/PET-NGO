@@ -149,7 +149,7 @@ export default function Gallery() {
     setMessage('');
   }
   function pageForm(source) {
-    return { heading: source.heading, intro: source.intro, metadata: clone(source.metadata) };
+    return { heading: source.heading, intro: source.intro, metadata: clone(source.metadata), pageCopy: clone(source.pageCopy || {}) };
   }
   function switchTab(next) {
     if (busy || (dirty && !window.confirm('Discard unsaved changes?'))) return;
@@ -349,14 +349,16 @@ export default function Gallery() {
           </div>}
           {tab === 'page' && <>
             <div className={`${prefix}-panel`}><h2>Page introduction</h2><Field label="Heading" value={form.heading} onChange={value => setField('heading', value)} required maxLength={200} /><Field
-              label="Description"
+              label="Description (optional)"
               value={form.intro}
               onChange={value => setField('intro', value)}
-              required
               multiline
               maxLength={2000}
             /></div>
-            {!isGallery && <div className={`${prefix}-panel`}><h2>Search engine optimization</h2>
+            <div className={`${prefix}-panel`}><h2>Display text</h2>
+              <Field label="Search field placeholder" value={form.pageCopy.searchPlaceholder} onChange={value => setField('pageCopy', { ...form.pageCopy, searchPlaceholder: value })} required maxLength={120} />
+            </div>
+            <div className={`${prefix}-panel`}><h2>Search engine optimization</h2>
               <Field
                 label="Page title"
                 value={form.metadata.title}
@@ -379,7 +381,7 @@ export default function Gallery() {
                 onSelect={file => chooseFile('ogImage', file)}
                 onRemove={() => { clearFile('ogImage'); setField('metadata', { ...form.metadata, ogImage: '' }); }}
               />
-            </div>}
+            </div>
           </>}
           {tab === 'records' && form && <>
             <div className={`${prefix}-panel`}>
@@ -420,7 +422,7 @@ export default function Gallery() {
                   onChange={event => { const checked = event.target.checked; if (checked || window.confirm('Confirm that this record and its photographs are verified NGO content before removing example status.')) setField('sample', checked); }}
                 /> Example content</label>
                 {!isGallery && <label><input type="checkbox" checked={form.featured} onChange={event => setField('featured', event.target.checked)} /> Featured</label>}
-                {(isStory || isGallery) && <label><input type="checkbox" checked={form.portrait} onChange={event => setField('portrait', event.target.checked)} /> Portrait layout</label>}
+
               </div>
               {!isGallery && <div className={`${prefix}-grid`}>
                 {!isStory && <><Field label="Location" value={form.location} onChange={value => setField('location', value)} /><Field
