@@ -6,9 +6,9 @@ import { requireAdmin } from '../middleware/auth.js';
 import { storeImage, deleteImage, badRequest, uploadRoot } from '../middleware/upload.js';
 
 const router = Router();
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024, files: 17, fields: 1, fieldSize: 128 * 1024, parts: 19 } });
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024, files: 18, fields: 1, fieldSize: 128 * 1024, parts: 20 } });
 const current = () => Home.findOne({ key: 'home' }).lean();
-const slots = data => new Map([
+const slots = raw => { const data = raw.homepage ? raw : { ...raw, homepage: pageContent(raw).homepage }; return new Map([
   ...data.banners.map((banner, index) => [`banner${index}`, [banner, 'file']]),
   ['intro', [data.introduction, 'image']],
   ['inset', [data.introduction, 'inset']],
@@ -16,9 +16,10 @@ const slots = data => new Map([
   ['animalPanel', [data.work, 'animalPanelImage']],
   ['humanPanel', [data.work, 'humanPanelImage']],
   ['ogImage', [data.metadata, 'ogImage']],
-]);
+  ['adoptionImage', [data.homepage, 'adoptionImage']],
+]); };
 const references = data => new Set([...slots(data).values()].map(([item, key]) => item[key]).filter(Boolean));
-const fields = [...Array.from({ length: 8 }, (_, i) => `banner${i}`), 'intro', 'inset', 'work0', 'work1', 'work2', 'work3', 'animalPanel', 'humanPanel', 'ogImage'];
+const fields = [...Array.from({ length: 8 }, (_, i) => `banner${i}`), 'intro', 'inset', 'work0', 'work1', 'work2', 'work3', 'animalPanel', 'humanPanel', 'ogImage', 'adoptionImage'];
 
 export async function serveHomeImage(req, res) {
   const { filename } = req.params;
@@ -51,7 +52,9 @@ router.put('/admin/home', requireAdmin, upload.fields(fields.map(name => ({ name
   if (!validateHome(content)) throw badRequest('Check the Home fields and selection limits.');
   const candidate = new Home(content);
   await candidate.validate();
-  const clean = pageContent(candidate.toObject());
+  const { revision, updatedAt, ...clean } = pageContent(candidate.toObject(), true);
+  // Release the obsolete alias only when it points to the migrated adoption image.
+  if (old.introduction?.image?.startsWith("/uploads/home/") && old.introduction.image === pageContent(old, true).homepage.adoptionImage && clean.introduction.image === old.introduction.image) clean.introduction.image = "";
   const targets = slots(clean);
   const allowed = new Set([...references(old), ...references(defaults)]);
   for (const [slot, [item, key]] of targets) {
@@ -80,6 +83,10 @@ router.put('/admin/home', requireAdmin, upload.fields(fields.map(name => ({ name
     res.set('Cache-Control', 'no-store').json(pageContent(saved, true));
   } catch (error) {
     if (!attempted) await Promise.all(created.map(url => deleteImage(url, 'home')));
+    else {
+      // An ambiguous write may have committed. Never delete its images without a successful read.
+      try { const latest = await current(); if (latest) { const retained = references(latest); await Promise.all(created.filter(url => !retained.has(url)).map(url => deleteImage(url, 'home'))); } } catch { /* retain files when database state is unknown */ }
+    }
     throw error;
   }
 });
