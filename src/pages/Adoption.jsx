@@ -73,7 +73,7 @@ export default function Adoption() {
       return next;
     }, { replace: true });
   }
-  const results = visibleAnimals.filter(a => a.name.toLowerCase().includes(query.trim().toLowerCase()) && filters.slice(0, 3).every(([key]) => !params.get(key) || a[key] === params.get(key)) && (!params.get('care') || (params.get('care') === 'Not assessed'
+  const results = visibleAnimals.filter(a => query.trim().toLowerCase().split(/\s+/).every(term => [a.name, a.species, a.breed].filter(Boolean).join(' ').toLowerCase().includes(term)) && filters.slice(0, 3).every(([key]) => !params.get(key) || a[key] === params.get(key)) && (!params.get('care') || (params.get('care') === 'Not assessed'
     ? a.specialCare == null
     : params.get('care') === 'Special care' ? a.specialCare === true : a.specialCare === false)) && (!params.get('compatibility') || (params.get('compatibility') === 'Not assessed'
       ? ['dogs', 'cats', 'children'].some(k => !['Yes', 'No'].includes(a.compatibility?.[k]))
@@ -139,13 +139,13 @@ export default function Adoption() {
           <h1 className="adp-companion">Find your new companion</h1>
           <div className="adp-filters">
             <div className="adp-filter-grid">
-              <label>Search by name<div className="adp-search">
+              <label>Search animals<div className="adp-search">
                 <Search size={20} />
                 <input
                   type="search"
                   value={query}
                   onChange={e => change('q', e.target.value)}
-                  placeholder="Search animals"
+                  placeholder="Name, animal type or breed"
                 />
               </div></label>
               {filters.slice(0, 3).map(([key, label, options]) => <label key={key}>
@@ -291,9 +291,6 @@ export default function Adoption() {
               );
             })}
           </div>
-          <p className="adp-note">
-            {content.process.note}
-          </p>
         </div>
       </section>
       <section className="adp-section adp-faq">
