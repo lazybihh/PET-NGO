@@ -7,6 +7,7 @@ import { upload, storeAboutImage, deleteAboutImage, badRequest, uploadRoot } fro
 const router = Router();
 const current = () => About.findOne({ key: 'about' }).lean();
 const slots = data => new Map([
+  ['who', [data.who, 'image']],
   ['banner', [data.banner, 'image']],
   ['introduction', [data.introduction, 'image']],
   ['story', [data.story, 'image']],
@@ -67,9 +68,15 @@ router.put('/admin/about', requireAdmin, upload.any(), async (req, res) => {
   if (sections.some(key => !fields[key] || typeof fields[key] !== 'object' || Array.isArray(fields[key])) ||
       !Array.isArray(fields.team.members) || !Array.isArray(fields.values.items) ||
       fields.team.members.some(member => !member || typeof member.verified !== 'boolean' ||
+        (member.demo !== undefined && typeof member.demo !== 'boolean') ||
         typeof member.id !== 'string' || typeof member.name !== 'string' ||
         typeof member.designation !== 'string' || !Number.isInteger(member.order))) {
     throw badRequest('Invalid About Us sections or team profiles.');
+  }
+  for (const member of fields.team.members) {
+    const old = existing.team.members.find(item => item.id === member.id);
+    if (old?.demo && !member.demo) throw badRequest('Create a separate verified profile instead of publishing a demonstration member.');
+    if (member.demo && member.verified) throw badRequest('Demonstration members cannot be published.');
   }
   const candidate = new About({ ...fields, revision: incoming.revision });
   await candidate.validate();
