@@ -48,11 +48,12 @@ router.put('/admin/human-rescue', requireAdmin, upload.fields(uploadFields), asy
   if (Object.keys(incoming).some(key => !sections.includes(key) && !['revision', 'updatedAt'].includes(key))) throw badRequest('Unknown page fields.');
   const fields = Object.fromEntries(sections.map(key => [key, incoming[key]]));
   if (!validatePageContent(fields)) throw badRequest('Check all required content fields and card slots.');
-  const candidate = new HumanRescue({ ...fields, revision: incoming.revision });
+  const candidate = new HumanRescue({ ...fields, redesignApplied: true, revision: incoming.revision });
   await candidate.validate();
   const clean = pageContent(candidate.toObject());
   const nextSlots = slots(clean);
-  const previousSlots = slots(existing);
+  // Compare the exact image paths delivered to the editor, including migrated bundled defaults.
+  const previousSlots = slots(pageContent(existing));
   for (const [slot, [object, key]] of nextSlots) {
     const [oldObject, oldKey] = previousSlots.get(slot);
     if (object[key] !== oldObject[oldKey] && !(slot === 'ogImage' && object[key] === '')) throw badRequest('Use the upload control to replace an image.');
@@ -69,7 +70,7 @@ router.put('/admin/human-rescue', requireAdmin, upload.fields(uploadFields), asy
     }
     updateAttempted = true;
     const saved = await HumanRescue.findOneAndUpdate({ key: moduleName, revision: existing.revision }, {
-      $set: clean, $inc: { revision: 1 },
+      $set: { ...clean, redesignApplied: true }, $inc: { revision: 1 },
     }, { new: true, runValidators: true }).lean();
     if (!saved) {
       for (const url of created) await deleteImage(url, moduleName);
