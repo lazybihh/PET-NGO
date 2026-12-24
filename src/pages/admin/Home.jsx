@@ -8,7 +8,7 @@ import { imageUrl } from '../../services/api';
 import { useAdminNavigationGuard } from './AdminLayout';
 import './Home.css';
 
-const tabs = ['Hero', 'Strip & Adoption', 'Our Work', 'Featured Content', 'SEO'];
+const tabs = ['Hero', 'Compassion Strip', 'Welfare Panels', 'Adoption', 'Gallery', 'SEO'];
 const limits = { animals: 4, activities: 2, gallery: 5 };
 const names = { animals: 'Animal profiles', activities: 'Activities', gallery: 'Gallery photographs' };
 const destinations = { animals: '/admin/adoption', activities: '/admin/activities', gallery: '/admin/gallery' };
@@ -98,7 +98,7 @@ async function allAnimals(signal) {
   return items;
 }
 
-function FeaturedEditor({ content, change }) {
+function FeaturedEditor({ content, change, kind: selectedKind }) {
   const [records, setRecords] = useState({});
   const [status, setStatus] = useState('loading');
   const [attempt, setAttempt] = useState(0);
@@ -106,12 +106,11 @@ function FeaturedEditor({ content, change }) {
     const controller = new AbortController();
     Promise.all([
       allAnimals(controller.signal),
-      getAdminMedia('activities', controller.signal),
       getAdminMedia('gallery', controller.signal),
-    ]).then(([animals, activities, gallery]) => {
+    ]).then(([animals, gallery]) => {
       if (controller.signal.aborted) return;
       const decorate = media => media.records.map(record => ({ ...record, category: media.categories.find(category => category.id === record.categoryId)?.label || 'Other' }));
-      setRecords({ animals, activities: decorate(activities), gallery: decorate(gallery) });
+      setRecords({ animals, gallery: decorate(gallery) });
       setStatus('ready');
     }).catch(() => { if (!controller.signal.aborted) setStatus('error'); });
     return () => controller.abort();
@@ -120,7 +119,7 @@ function FeaturedEditor({ content, change }) {
   return <>
     {status === 'loading' && <p role="status">Loading shared records…</p>}
     {status === 'error' && <p role="alert">Shared records could not be loaded. Selections are preserved. <button type="button" onClick={() => { setStatus('loading'); setAttempt(n => n + 1); }}>Retry</button></p>}
-    {['animals', 'gallery'].map(kind => {
+    {[selectedKind].map(kind => {
       const selection = content[kind];
       const options = records[kind] || [];
       const autoRecords = selectHomeRecords(options.filter(record => record.published && !record.archived), { automatic: true }, limits[kind], record => kind !== 'animals' || (record.featured && record.status === 'available'));
@@ -241,19 +240,16 @@ export default function Home() {
           </div>)}
           <button type="button" disabled={content.banners.length >= 8} onClick={() => change(['banners'], [...content.banners, { id: crypto.randomUUID(), file: '', tag: '' }])}><Plus size={18} /> Add banner</button>
         </section>}
-        {tab === 'Strip & Adoption' && <section className="adm-home-panel"><h2>Compassion strip and adoption photograph</h2><div className="adm-home-grid">{fields({ eyebrow: content.introduction.eyebrow, description: content.introduction.description, heading: content.introduction.heading, highlight: content.introduction.highlight, imageAlt: content.introduction.imageAlt }, ['introduction'])}</div>{imageField('Large adoption photograph', ['introduction', 'image'], 'intro', content.introduction.image)}</section>}
-        {tab === 'Our Work' && <>
-          <section className="adm-home-panel"><h2>Our Work</h2><div className="adm-home-grid">{fields(content.work, ['work'], ['animalPanelImage', 'humanPanelImage'])}</div>
-            <h3>Homepage welfare panel images</h3>
-            <p>Recommended ratio: 12:5. Removing an image restores the corresponding card photograph.</p>
-            <div className="adm-home-grid">
-              {imageField('Animal Welfare panel', ['work', 'animalPanelImage'], 'animalPanel', content.work.animalPanelImage)}
-              {imageField('Human Welfare panel', ['work', 'humanPanelImage'], 'humanPanel', content.work.humanPanelImage)}
-            </div>
-            {content.work.cards.map((card, index) => <div className="adm-home-panel" key={index}><h3>{['Animal Rescue & Care', 'Animal Feeding', 'Human Welfare', 'Human Rescue'][index]}</h3><div className="adm-home-grid">{fields(card, ['work', 'cards', index], ['image'])}</div></div>)}
-          </section>
-        </>}
-        {tab === 'Featured Content' && <FeaturedEditor content={content.featured} change={(path, value) => change(['featured', ...path], value)} />}
+        {tab === 'Compassion Strip' && <section className="adm-home-panel"><h2>Compassion strip</h2><div className="adm-home-grid">{fields(content.introduction, ['introduction'], ['description2','button','badge','image','imageAlt','inset','insetAlt'])}<Field name="callLabel" value={content.homepage.callLabel} onChange={value => change(['homepage','callLabel'], value)} /></div>
+          {content.homepage.figures.map((figure,index) => <div className="adm-home-panel" key={index}><h3>Statistic {index+1}</h3>{fields(figure,['homepage','figures',index])}<label className="adm-home-check"><input type="checkbox" checked={figure.verified} onChange={e => change(['homepage','figures',index,'verified'],e.target.checked)} /> Verified figure — publish publicly only after confirmation</label></div>)}
+        </section>}
+        {tab === 'Welfare Panels' && <section className="adm-home-panel"><h2>Welfare panels</h2><Field name="heading" value={content.work.heading} onChange={value => change(['work','heading'],value)} />
+          {['animal','human'].map((kind,index) => <div className="adm-home-panel" key={kind}><h3>{kind === 'animal' ? 'Animal welfare' : 'Human welfare'}</h3>{fields(content.homepage[kind],['homepage',kind])}{imageField('Panel photograph',['work',`${kind}PanelImage`],`${kind}Panel`,content.work[`${kind}PanelImage`],false)}
+          {[index*2,index*2+1].map(i => <Field key={i} name="title" value={content.work.cards[i].title} onChange={value => change(['work','cards',i,'title'],value)} />)}
+          {content.homepage[kind].labels.map((label,i) => <label className="adm-home-field" key={i}><span>{(kind === "animal" ? ["Report an Animal", "Volunteer", "Donate Supplies", "Rehome Your Pet", "Donate Funds"] : ["Report a Human in Need", "Request Help", "Volunteer", "Donate Supplies", "Donate Funds"])[i]} button label</span><input maxLength={200} value={label} onChange={e => change(['homepage',kind,'labels',i],e.target.value)} /></label>)} </div>)}
+        </section>}
+        {tab === 'Adoption' && <><section className="adm-home-panel"><h2>Adoption photograph</h2>{imageField('Large adoption photograph',['homepage','adoptionImage'],'adoptionImage',content.homepage.adoptionImage)}<Field name="imageAlt" value={content.homepage.adoptionAlt} onChange={value => change(['homepage','adoptionAlt'],value)} /></section><FeaturedEditor kind="animals" content={content.featured} change={(path,value) => change(['featured',...path],value)} /></>}
+        {tab === 'Gallery' && <FeaturedEditor kind="gallery" content={content.featured} change={(path,value) => change(['featured',...path],value)} />}
         {tab === 'SEO' && <section className="adm-home-panel"><h2>Search & sharing</h2>{fields(content.metadata, ['metadata'], ['ogImage'])}{imageField('Social sharing image', ['metadata', 'ogImage'], 'ogImage', content.metadata.ogImage)}</section>}
       </fieldset>
       <div className="adm-home-save">
