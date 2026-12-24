@@ -2,9 +2,8 @@ import MobileParagraph from '../components/MobileParagraph';
 import PageLoading from '../components/PageLoading';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowUpRight, ChevronDown, Image as ImageIcon, ShieldCheck } from 'lucide-react';
+import { ArrowUpRight, ChevronDown, ShieldCheck } from 'lucide-react';
 import { useSettings, fillSettingsTokens } from '../services/settingsService';
-import { imageUrl } from '../services/api';
 import { submitInvolvement, useGetInvolved } from '../services/getInvolvedService';
 import './DonateSupplies.css';
 
@@ -242,9 +241,24 @@ export default function DonateSupplies() {
   const initialCategory = searchParams.get('category') || '';
   const { settings } = useSettings();
   const { content, error, retry } = useGetInvolved('donate-supplies');
-  const [imageReady, setImageReady] = useState(false);
-  const [imageFailed, setImageFailed] = useState(false);
   const fill = value => fillSettingsTokens(value, settings);
+  const [side, setSide] = useState(null);
+  useEffect(() => {
+    if (!side) return undefined;
+    const header = document.querySelector('header');
+    const fit = () => {
+      const top = (header?.getBoundingClientRect().height || 90) + 12;
+      side.style.setProperty('--top', `${top}px`);
+      side.classList.toggle('is-sticky', window.innerWidth >= 1024 && side.offsetHeight <= window.innerHeight - top - 16);
+    };
+    const observer = new ResizeObserver(fit);
+    observer.observe(side);
+    if (header) observer.observe(header);
+    window.addEventListener('resize', fit);
+    fit();
+    return () => { observer.disconnect(); window.removeEventListener('resize', fit); };
+  }, [side]);
+
 
   if (!content && !error) return <PageLoading />;
   if (!content) {
@@ -259,36 +273,27 @@ export default function DonateSupplies() {
     </main>;
   }
 
-  const introImage = content.introduction.image ? imageUrl(content.introduction.image) : '';
   const banner = content.banner;
   const intro = content.introduction;
   const testimonials = content.additional.faqs;
   return <main className="supplies-page">
     <section className="supplies-hero">
-      <img width="1920" height="427" src={imageUrl(banner.image)} alt={banner.alt} />
-      <div className="supplies-container supplies-hero-inner">
-        <h1 className="supplies-sr">{fill(banner.title)}</h1>
-        <nav aria-label="Breadcrumb" className="supplies-crumb"><Link to="/">Home</Link><span>›</span><span>{fill(banner.title)}</span></nav>
-      </div>
-    </section>
-    <section className="supplies-section">
-      <div className="supplies-container supplies-intro">
-        <div>
-          <span className="supplies-eyebrow">{fill(intro.label)}</span>
-          <h2>{fill(intro.heading)}</h2>
-          {intro.paragraphs.map((paragraph, index) => <MobileParagraph key={index}>{fill(paragraph)}</MobileParagraph>)}
-          <a className="supplies-button" href="#supplies-form">{fill(intro.buttonText)} <ArrowUpRight size={18} /></a>
-        </div>
-        <div className="supplies-photo">
-          {(!imageReady || imageFailed || !introImage) && <div className="supplies-placeholder"><ImageIcon size={36} />{imageFailed && <span>Photograph unavailable</span>}</div>}
-          {introImage && !imageFailed && <img key={introImage} src={introImage} alt={intro.imageAlt} hidden={!imageReady} onLoad={() => setImageReady(true)} onError={() => setImageFailed(true)} />}
+      <div className="supplies-container">
+        <nav aria-label="Breadcrumb" className="supplies-crumb"><Link to="/">Home</Link><span aria-hidden="true">/</span><span aria-current="page">{fill(banner.title)}</span></nav>
+        <div className="supplies-intro">
+          <div>
+            <span className="supplies-eyebrow">{fill(intro.label)}</span>
+            <h1>{fill(intro.heading)}</h1>
+            {intro.paragraphs.map((paragraph, index) => <MobileParagraph key={index}>{fill(paragraph)}</MobileParagraph>)}
+          </div>
+          <svg className="supplies-draw" viewBox="0 0 220 150" aria-hidden="true"><path className="supplies-blob" d="M30 80C10 20 90-5 140 15s90 50 55 100S45 160 30 80Z"/><path d="M62 82h96v58H62zM62 82l-14-20h48l14 20 14-20h48l-14 20M110 82v58M110 34c-7-12-27-2-15 11l15 13 15-13c12-13-8-23-15-11z"/><path className="supplies-leaf" d="M14 142q4-40 24-64M20 120q-18-2-18-18 18 0 18 18M27 101q18-1 21-17-19-1-21 17"/></svg>
         </div>
       </div>
     </section>
     <section className="supplies-section supplies-ivory" id="supplies-form">
       <div className="supplies-container supplies-form-layout">
         <DonateSuppliesForm key={initialCategory} form={content.form} fill={fill} initialCategory={initialCategory} />
-        <aside className="supplies-sidebar">
+        <aside ref={setSide} className="supplies-sidebar">
           <ShieldCheck size={34} aria-hidden="true" />
           {content.additional.sidebar.map((block, index) => <div key={block.id}>
             {index > 0 && <hr />}
