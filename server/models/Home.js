@@ -44,6 +44,7 @@ export const defaults = {
       { title: 'Donate Funds', text: 'Support our welfare initiatives.' },
     ],
   },
+  homepage: { callLabel: "Call our team", figures: [{ value: "250+", label: "Animals rescued", verified: false }, { value: "800+", label: "People supported", verified: false }], animal: { title: "Animal Welfare", description: "", alt: "Animal welfare, representative image", labels: ["Report an Animal", "Volunteer", "Donate Supplies", "Rehome Your Pet", "Donate Funds"] }, human: { title: "Human Welfare", description: "", alt: "Human welfare, representative image", labels: ["Report a Human in Need", "Request Help", "Volunteer", "Donate Supplies", "Donate Funds"] }, adoptionImage: "/images/pet-fix.png", adoptionAlt: "Rottweiler sitting and smiling" },
   metadata: {
     title: 'Kind Pet Soul | Animal & Human Welfare',
     description: 'Discover Kind Pet Soul and its work in animal rescue, human rescue, responsible adoption and community welfare in Rohtak, Haryana.',
@@ -68,12 +69,30 @@ const schema = new mongoose.Schema({
   work: nested({ eyebrow: text(200), heading: text(200), description: text(), button: text(200), animalPanelImage: { ...text(500), default: defaults.work.animalPanelImage }, humanPanelImage: { ...text(500), default: defaults.work.humanPanelImage }, cards: [card] }),
   featured: nested({ animals: selection(), activities: selection({ exampleHeading: text(200) }), gallery: selection() }),
   involvement: nested({ eyebrow: text(200), heading: text(200), cards: [simpleCard] }),
+  homepage: nested({ callLabel: text(200), figures: [nested({ value: text(40), label: text(200), verified: Boolean })], animal: nested({ title: text(200), description: text(), alt: text(250), labels: [String] }), human: nested({ title: text(200), description: text(), alt: text(250), labels: [String] }), adoptionImage: text(500), adoptionAlt: text(250) }),
   metadata: nested({ title: text(120), description: text(320), ogImage: text(500) }),
 }, { timestamps: true, strict: 'throw' });
 
 export const Home = mongoose.model('Home', schema);
+export function homepageContent(doc) {
+  const merge = (base, stored) => Object.fromEntries(Object.entries(base).map(([key, fallback]) => {
+    const entry = stored?.[key];
+    return [key, Array.isArray(fallback) ? (Array.isArray(entry) ? fallback.map((item, i) => typeof item === 'object' ? merge(item, entry[i]) : entry[i] ?? item) : structuredClone(fallback)) : typeof fallback === 'object' ? merge(fallback, entry) : entry ?? fallback];
+  }));
+  const value = merge(defaults.homepage, doc.homepage);
+  if (doc.homepage?.adoptionImage == null && doc.introduction?.image?.startsWith('/uploads/home/')) {
+    value.adoptionImage = doc.introduction.image;
+    value.adoptionAlt = doc.introduction.imageAlt || value.adoptionAlt;
+  }
+  for (const [kind, index] of [['animal', 0], ['human', 2]]) {
+    if (doc.homepage?.[kind]?.description == null) value[kind].description = doc.work?.cards?.[index]?.text ?? '';
+  }
+  return value;
+}
+
 export const pageContent = (doc, admin = false) => ({
   ...Object.fromEntries(sections.map(key => [key, doc[key]])),
+  homepage: (() => { const value = homepageContent(doc); if (!admin) value.figures = value.figures.map(figure => figure.verified ? figure : { value: "", label: "", verified: false }); return value; })(),
   work: { ...doc.work, animalPanelImage: doc.work?.animalPanelImage ?? defaults.work.animalPanelImage, humanPanelImage: doc.work?.humanPanelImage ?? defaults.work.humanPanelImage },
   ...(admin ? { revision: doc.revision, updatedAt: doc.updatedAt } : {}),
 });
@@ -92,6 +111,7 @@ export function validateHome(value) {
       new Set(value.banners.map(b => b.id)).size !== value.banners.length ||
       value.banners.some(b => !/^[a-zA-Z0-9-]{1,80}$/.test(b.id))) return false;
   if (value.actions.length !== 4 || value.work.cards.length !== 4 || value.involvement.cards.length !== 3) return false;
+  if (value.homepage.figures.length !== 2 || value.homepage.animal.labels.length !== 5 || value.homepage.human.labels.length !== 5 || [value.homepage.animal, value.homepage.human].some(panel => panel.labels.some(label => !label.trim() || label.length > 200))) return false;
   if (!value.metadata.title.trim() || !value.metadata.description.trim()) return false;
   return Object.entries(limits).every(([kind, limit]) => {
     const { ids } = value.featured[kind];
