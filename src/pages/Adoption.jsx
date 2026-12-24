@@ -133,45 +133,10 @@ export default function Adoption() {
       </header>
       <section className="adp-section adp-listing">
         <div className="adp-container">
-          <div className="adp-intro">
-            <div className="adp-intro-copy">
-              <span className="adp-eyebrow">
-                {content.introduction.eyebrow}
-              </span>
-              <h1>
-                {content.introduction.heading}{' '}
-                <em>
-                  {content.introduction.highlightedText}
-                </em>
-              </h1>
-              <MobileParagraph>
-                {content.introduction.description}
-              </MobileParagraph>
-            </div>
-            <figure className="adp-intro-art">
-              <Leaf className="adp-leaf--left" />
-              <Leaf className="adp-leaf--right" />
-              <img src="/images/home/about.jpg" width="588" height="392" alt="Representative image of animal care" onError={e => { e.currentTarget.closest('figure').hidden = true; }} />
-              <PawPrint className="adp-intro-paw" aria-hidden="true" />
-              <figcaption>Representative image</figcaption>
-            </figure>
-          </div>
-          <div className="adp-rehome">
-            <span className="adp-rehome-icon" aria-hidden="true"><House size={38} /><PawPrint size={17} /></span>
-            <div>
-              <h2>Rehome Your Pet</h2>
-              <p>Need help finding a responsible new home for your pet?</p>
-            </div>
-            <Link className="adp-button adp-button--orange" to="/rehome-pet">Rehome Your Pet <ArrowUpRight size={18} aria-hidden="true" /></Link>
-            <Leaf className="adp-leaf--panel" />
-          </div>
           <span className="adp-eyebrow">
             {content.listing.eyebrow}
           </span>
-          <h2 className="adp-companion">
-            {content.listing.heading}
-            <PawPrint aria-hidden="true" />
-          </h2>
+          <h1 className="adp-companion">Find your new companion</h1>
           <div className="adp-filters">
             <div className="adp-filter-grid">
               <label>Search by name<div className="adp-search">
@@ -214,7 +179,7 @@ export default function Adoption() {
             <div className="adp-active">
               {filters.filter(([key]) => params.get(key)).map(([key, label]) => <button key={key} type="button" onClick={() => change(key, '')}>{label}: {params.get(key)} ×</button>)}
             </div>
-            {visibleAnimals.some(animal => animal.sample) && (
+            {!(import.meta.env.DEV || import.meta.env.VITE_CLIENT_PREVIEW === 'true') && visibleAnimals.some(animal => animal.sample) && (
               <p className="adp-demo-note"><PawPrint size={15} aria-hidden="true" />{visibleAnimals.every(animal => animal.sample)
                 ? 'Example profiles only: not available for adoption'
                 : 'Example profiles are labelled and not available for adoption'}</p>
@@ -222,10 +187,6 @@ export default function Adoption() {
           </div>
           <div className="adp-grid">
             {results.slice((page - 1) * PER_PAGE, page * PER_PAGE).map((a, index) => {
-              const details = ['dogs', 'cats', 'children']
-                .filter(key => a.compatibilityMeanings?.[key] !== 'unknown')
-                .map(key => `${key[0].toUpperCase()}${key.slice(1)}: ${a.compatibilityLabels?.[key] || a.compatibility?.[key]}`);
-              if (a.specialCareMeaning && a.specialCareMeaning !== 'unknown') details.push(`Special care: ${a.specialCareLabel}`);
               return <article className={`adp-card adp-tone-${index % 3}`} key={a.id}>
               <Photo animal={a} />
               <div className="adp-card-edge" aria-hidden="true">
@@ -237,7 +198,7 @@ export default function Adoption() {
                   <h3>
                     {a.name}
                   </h3>
-                  {(!a.sample || visibleAnimals.some(animal => !animal.sample)) && (
+                  {!(a.sample && (import.meta.env.DEV || import.meta.env.VITE_CLIENT_PREVIEW === 'true')) && (!a.sample || visibleAnimals.some(animal => !animal.sample)) && (
                     <span className={`adp-status${a.status === 'pending' ? ' adp-status--pending' : ''}`}>
                       {a.sample ? 'Example profile' : a.status === 'pending' ? 'Adoption pending' : 'Available'}
                     </span>
@@ -250,11 +211,7 @@ export default function Adoption() {
                   <span>·</span>
                   {a.gender}
                 </p>
-                {a.summary && <p className="adp-summary">
-                  {a.summary}
-                </p>}
-                {details.length > 0 && <p className="adp-meta">{details.join(' · ')}</p>}
-                <Link className="adp-card-link" to={`/adoption/${a.slug}`} state={{ returnSearch: params.toString() }}>Meet {a.name}<ArrowUpRight size={20} /></Link>
+                <Link className="adp-card-link" to={`/adoption/${a.slug}`} state={{ returnSearch: params.toString() }} aria-label={`View ${a.name}'s profile`}>View profile<ArrowUpRight size={20} /></Link>
               </div>
               </article>;
             })}
@@ -295,6 +252,16 @@ export default function Adoption() {
             </button>)}
             <button disabled={page === pages} onClick={() => goPage(page + 1)}>Next</button>
           </nav>}
+          <div className="adp-rehome">
+            <span className="adp-rehome-icon" aria-hidden="true"><House size={38} /><PawPrint size={17} /></span>
+            <div>
+              <h2>Rehome Your Pet</h2>
+              <p>Need help finding a responsible new home for your pet?</p>
+            </div>
+            <Link className="adp-button adp-button--orange" to="/rehome-pet">Rehome Your Pet <ArrowUpRight size={18} aria-hidden="true" /></Link>
+            <Leaf className="adp-leaf--panel" />
+          </div>
+
         </div>
       </section>
       <section className="adp-section">
@@ -305,7 +272,7 @@ export default function Adoption() {
           <h2>
             {content.process.heading}
           </h2>
-          <div className="adp-steps">
+          <div className="adp-steps adp-journey">
             {content.process.steps.map(({ title, description }, i) => {
               const Icon = stepIcons[i];
               return (
