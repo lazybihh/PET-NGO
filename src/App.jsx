@@ -30,7 +30,7 @@ import Transparency from "./pages/Transparency";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
 import Terms from "./pages/Terms";
 import {
-  PanelsTopLeft, HeartHandshake, PawPrint, Users,
+  PanelsTopLeft, HeartHandshake, PawPrint, FileText,
   Images, HandCoins, Inbox, Settings
 } from "lucide-react";
 import AdminLayout from "./pages/admin/AdminLayout";
@@ -80,38 +80,24 @@ const adminGroups = [
     Icon: PanelsTopLeft,
     children: [
       { title: 'Home', path: '/admin/home', Component: AdminHome },
-      { title: 'About Us', path: '/admin/about', Component: AdminAbout },
-      { title: 'Contact Page', path: '/admin/contact-page', Component: AdminContactPage }
+      { title: 'About Us', path: '/admin/about', Component: AdminAbout }
     ]
   },
   {
     title: 'Our Work',
     Icon: HeartHandshake,
     children: [
-      { title: 'Animal Rescue & Care', path: '/admin/animal-rescue', Component: AdminAnimalRescue },
-      { title: 'Human Rescue', path: '/admin/human-rescue', Component: AdminHumanRescue },
-      { title: 'Animal Feeding', path: '/admin/animal-feeding', Component: AdminAnimalFeeding },
-      { title: 'Human Welfare', path: '/admin/human-welfare', Component: AdminHumanWelfare }
+      { title: 'Animal Rescue & Recovery', subsection: 'Animal Welfare', path: '/admin/animal-rescue', Component: AdminAnimalRescue },
+      { title: 'Feeding & Nutrition', subsection: 'Animal Welfare', path: '/admin/animal-feeding', Component: AdminAnimalFeeding },
+      { title: 'Human Welfare', subsection: 'Human Welfare', path: '/admin/human-welfare', Component: AdminHumanWelfare },
+      { title: 'Human Rescue', subsection: 'Human Welfare', path: '/admin/human-rescue', Component: AdminHumanRescue }
     ]
   },
   {
     title: 'Adoption',
     Icon: PawPrint,
     children: [
-      { title: 'Animal Profiles', path: '/admin/adoption', Component: AdminAdoption },
-      { title: 'Adoption Applications', path: '/admin/adoption/applications', Component: AdoptionApplications }
-    ]
-  },
-  {
-    title: 'Get Involved',
-    Icon: Users,
-    children: [
-      { title: 'Rehome Your Pet', path: '/admin/rehome-pet', Component: AdminRehomePet },
-      { title: 'Volunteer', path: '/admin/volunteer', Component: AdminVolunteer },
-      { title: 'Report an Animal', path: '/admin/report-animal', Component: AdminReportAnimal },
-      { title: 'Report Human Rescue', path: '/admin/report-human', Component: AdminReportHuman },
-      { title: 'Request Help', path: '/admin/request-help', Component: AdminRequestHelp },
-      { title: 'Donate Supplies', path: '/admin/donate-supplies', Component: AdminDonateSupplies }
+      { title: 'Animal Profiles', path: '/admin/adoption', Component: AdminAdoption }
     ]
   },
   {
@@ -132,10 +118,24 @@ const adminGroups = [
     ]
   },
   {
+    title: 'Enquiry Pages',
+    Icon: FileText,
+    children: [
+      { title: 'Contact Page', path: '/admin/contact-page', Component: AdminContactPage },
+      { title: 'Rehome Your Pet', path: '/admin/rehome-pet', Component: AdminRehomePet },
+      { title: 'Volunteer', path: '/admin/volunteer', Component: AdminVolunteer },
+      { title: 'Report an Animal', path: '/admin/report-animal', Component: AdminReportAnimal },
+      { title: 'Report Human Rescue', path: '/admin/report-human', Component: AdminReportHuman },
+      { title: 'Request Help', path: '/admin/request-help', Component: AdminRequestHelp },
+      { title: 'Donate Supplies', path: '/admin/donate-supplies', Component: AdminDonateSupplies }
+    ]
+  },
+  {
     title: 'Enquiries',
     Icon: Inbox,
     children: [
       { title: 'Contact Enquiries', path: '/admin/contact', Component: ContactEnquiries },
+      { title: 'Adoption Applications', path: '/admin/adoption/applications', Component: AdoptionApplications },
       { title: 'Volunteer Applications', path: '/admin/volunteer-applications', Component: VolunteerApplications },
       { title: 'Animal Reports', path: '/admin/animal-reports', Component: AnimalReports },
       { title: 'Rehoming Requests', path: '/admin/rehoming-requests', Component: RehomingRequests },
