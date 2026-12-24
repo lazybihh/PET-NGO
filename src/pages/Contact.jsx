@@ -5,7 +5,7 @@ import {
 } from '../services/settingsService';
 import { Fragment, createElement, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Phone, Mail, MapPin, ArrowUpRight, PawPrint, HeartHandshake, Users, Heart, Send } from 'lucide-react';
+import { Phone, Mail, MapPin, ArrowUpRight, PawPrint, HeartHandshake, Users, Heart, Send, Home } from 'lucide-react';
 import { submitEnquiry, useContact } from '../services/contactService';
 import './Contact.css';
 
@@ -125,9 +125,8 @@ function ContactForm({ form, fill }) {
   });
 
   return <form className="ct-form" noValidate onSubmit={submit}>
-    <span className="ct-eyebrow">{fill(form.label)}</span>
-    <h2>{fill(form.heading)}</h2>
-    <MobileParagraph className="ct-lead">{fill(form.description)}</MobileParagraph>
+    <h2>Send us a message</h2>
+    <p className="ct-small">All fields are required.</p>
     <div className="ct-fields">
       <Field id="ct-name" label={fill(form.nameLabel)} error={errors.name} hint={fill(form.nameHelp)}>
         <input id="ct-name" name="name" autoComplete="name" maxLength={100} required value={values.name} onChange={set('name')} {...aria('name')}/>
@@ -170,6 +169,22 @@ export default function Contact() {
   const contact = contactDetails(settings.contact);
   const { content, loading, error, retry } = useContact();
   const fill = value => fillSettingsTokens(value, settings);
+  const [side, setSide] = useState(null);
+  useEffect(() => {
+    if (!side) return undefined;
+    const header = document.querySelector('header');
+    const fit = () => {
+      const top = (header?.getBoundingClientRect().height || 90) + 12;
+      side.style.setProperty('--top', `${top}px`);
+      side.classList.toggle('is-sticky', window.innerWidth >= 1024 && side.offsetHeight <= window.innerHeight - top - 16);
+    };
+    const observer = new ResizeObserver(fit);
+    observer.observe(side);
+    if (header) observer.observe(header);
+    window.addEventListener('resize', fit);
+    fit();
+    return () => { observer.disconnect(); window.removeEventListener('resize', fit); };
+  }, [side]);
 
   if (!content && !error) return <PageLoading />;
   if (!content) {
@@ -208,12 +223,12 @@ export default function Contact() {
     { Icon: Phone, label: fill(content.channels.callLabel), value: contact.phone, href: contact.phoneLink, hint: fill(content.channels.callHint) },
     { Icon: Mail, label: fill(content.channels.emailLabel), value: contact.email, href: contact.emailLink, hint: fill(content.channels.emailHint) },
     { Icon: MapPin, label: fill(content.channels.locationLabel), value: contact.address, hint: fill(content.channels.locationHint) },
-    ...socialChannels,
   ];
   const urgentParts = (content.urgent.message || '').split('{phone}');
   return <div className="ct-page">
     <section className="ct-intro">
       <div className="ct-container">
+        <svg className="ct-draw" viewBox="0 0 220 150" aria-hidden="true"><path className="ct-blob" d="M30 80C10 20 90-5 140 15s90 50 55 100S45 160 30 80Z"/><path d="M140 140v-42q-2-12 8-20l-2-24q14-6 22 6l18 8q8 8-2 13l-18 3q16 22 10 56M82 140c-8-30 0-44 14-50l-4-24 13 11h9l13-11-4 24q14 12 8 50M62 140h150M96 34c-8-14-30-4-18 10l18 16 18-16c12-14-10-24-18-10z"/><path className="ct-leaf" d="M14 142q4-40 24-64M20 120q-18-2-18-18 18 0 18 18M27 101q18-1 21-17-19-1-21 17"/></svg>
         <nav className="ct-crumb" aria-label="Breadcrumb"><Link to="/">Home</Link><span>›</span><span>Contact</span></nav>
         <span className="ct-eyebrow">{fill(content.introduction.label)}</span>
         <h1>{fill(content.introduction.heading)}{content.introduction.highlightedText && <> <em>{fill(content.introduction.highlightedText)}</em></>}</h1>
@@ -237,20 +252,22 @@ export default function Contact() {
     <section className="ct-section ct-main">
       <div className="ct-container ct-layout">
         <ContactForm form={content.form} fill={fill}/>
-        <aside className="ct-aside" aria-label="Other ways we can help">
-          <span className="ct-eyebrow">{fill(content.help.label)}</span>
-          <h2>{fill(content.help.heading)}</h2>
-          {content.help.description && <MobileParagraph className="ct-aside-desc">{fill(content.help.description)}</MobileParagraph>}
+        <aside ref={setSide} className="ct-aside" aria-label="Other ways we can help">
+          <h2>How can we help?</h2>
           {content.help.cards.map(card => {
             const link = helpCardContent[card.key];
             if (!link) return null;
             const { Icon, to } = link;
             return <Link key={card.key} className="ct-help" to={to}>
               <span className="ct-help-icon"><Icon size={22}/></span>
-              <span className="ct-help-text"><strong>{fill(card.title)}</strong><span>{fill(card.description)}</span></span>
+              <span className="ct-help-text"><strong>{fill(card.title)}</strong></span>
               <ArrowUpRight size={20}/>
             </Link>;
           })}
+          <Link className="ct-help" to="/rehome-pet"><span className="ct-help-icon"><Home size={22}/></span><span className="ct-help-text"><strong>Rehome your pet</strong></span><ArrowUpRight size={20}/></Link>
+          {socialChannels.length > 0 && <ul className="ct-social" aria-label="Social media">
+            {socialChannels.map(({ Icon, label, href }) => <li key={href}><a href={href} target="_blank" rel="noreferrer" aria-label={label} title={label}>{createElement(Icon, { size: 20 })}</a></li>)}
+          </ul>}
           <p className="ct-urgent">
             <strong>{fill(content.urgent.heading)}</strong>{' '}
             {urgentParts.map((part, index) => <Fragment key={index}>
