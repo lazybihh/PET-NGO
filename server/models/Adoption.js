@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { animalProfileFields, publicProfileFields } from './adoptionProfileFields.js';
 
 const text = (maxlength = 180, required = true) => ({ type: String, trim: true, maxlength, required, ...(required ? {} : { default: '' }) });
 const nested = fields => new mongoose.Schema(fields, { _id: false, strict: 'throw' });
@@ -56,6 +57,12 @@ const customField = nested({
   active: { type: Boolean, required: true },
   options: { type: [customOption], default: [] },
 });
+const profileField = nested({
+  id: text(64), group: { type: String, enum: ['health','compatibility'], required: true },
+  label: text(100), type: { type: String, enum: ['shortText','longText','dropdown'], required: true },
+  options: { type: [nested({ id: text(64), label: text(100) })], default: [] },
+  value: text(3000, false),
+});
 const schema = new mongoose.Schema({
   key: { type: String, enum: ['adoption'], default: 'adoption', unique: true, immutable: true },
   revision: { type: Number, default: 0, min: 0 },
@@ -63,6 +70,7 @@ const schema = new mongoose.Schema({
   animalRevision: { type: Number, default: 0, min: 0 },
   optionSets: { type: nested(optionSetFields), default: defaultOptions },
   fieldDefinitions: { type: [customField], default: () => [] },
+  profileTemplates: { type: [profileField], default: undefined },
   banner: { type: nested({ image: image(), alt: text(250) }), required: true },
   introduction: { type: nested({ eyebrow: text(), heading: text(), highlightedText: text(180, false), description: text(3000) }), required: true },
   listing: { type: nested({ eyebrow: text(), heading: text() }), required: true },
@@ -274,6 +282,7 @@ const animalSchema = new mongoose.Schema({
   compatibility: { type: nested(Object.fromEntries(['dogs', 'cats', 'children'].map(key => [key, { type: String, default: 'not-assessed' }]))), default: () => ({}) },
   specialCare: { type: String, default: 'not-assessed' },
   customFields: { type: mongoose.Schema.Types.Mixed, default: () => ({}) },
+  profileFields: { type: [profileField], default: undefined },
   images: { type: [image()], validate: bounded(5), default: [] },
   sample: { type: Boolean, default: false, immutable: true },
   published: { type: Boolean, default: false },
@@ -424,6 +433,14 @@ export function animalContent(doc, admin = false, optionSets = animalOptionDefau
   const fields = [...animalFields, 'slug', 'status', 'sample'];
   if (admin) fields.push('archived', 'revision', 'createdAt', 'updatedAt', 'approvedApplication');
   const content = { id: String(doc._id), ...Object.fromEntries(fields.map(key => [key, doc[key]])), sample: doc.sample === true };
+  // A saved snapshot is authoritative, including an empty array. Never expose
+  // historical fixed values that the administrator has removed from the profile.
+  if (Array.isArray(doc.profileFields)) {
+    for (const key of ['health','compatibility','specialCare','customFields','careRequirements']) delete content[key];
+    const snapshot = animalProfileFields(doc, optionSets, fieldDefinitions);
+    content.profileFields = admin ? snapshot : publicProfileFields(snapshot);
+    return content;
+  }
   const selected = Object.fromEntries(['dogs', 'cats', 'children'].map(key => [key, optionForValue(key, doc.compatibility?.[key], optionSets[key] || animalOptionDefaults[key])]));
   const careOption = optionForValue('specialCare', doc.specialCare, optionSets.specialCare || animalOptionDefaults.specialCare);
   if (admin) {
@@ -449,6 +466,9 @@ export function animalContent(doc, admin = false, optionSets = animalOptionDefau
       return [{ id: field.id, label: field.label, type: field.type, value: displayValue }];
     });
   }
+  const snapshot = animalProfileFields(doc, optionSets, fieldDefinitions);
+  const fixed = new Set(['vaccination','sterilisation','deworming','medical-needs','dogs','cats','children','special-care','care-requirements']);
+  content.profileFields = admin ? snapshot : publicProfileFields(snapshot.filter(field=>fixed.has(field.id) || field.value));
   return content;
 }
 export async function initializeAdoption() {
