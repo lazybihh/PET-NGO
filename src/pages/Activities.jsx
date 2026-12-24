@@ -17,7 +17,7 @@ function PhotoButton({ photo, onClick, onFailure }) {
     <button type="button" className="act-photo-trigger" onClick={onClick}
       aria-label={`View photo: ${photo.alt || 'Activity photograph'}`}>
       <img src={photo.src} alt={photo.alt} onError={() => { setFailed(true); onFailure(photo.src); }} />
-      <span className="act-view-label"><Maximize2 size={14} aria-hidden="true" /> View photo</span>
+      <span className="act-view-label"><Maximize2 size={16} aria-hidden="true" /></span>
     </button>
   );
 }
@@ -128,13 +128,16 @@ function Metadata({ item }) {
   );
 }
 
+// Human-focused categories take the blue accent.
+const tone = category => /human/i.test(category || '') ? 'blue' : undefined;
+
 function ActivityCard({ item, photo, mixed }) {
   const url = '/activities/' + item.slug;
   return (
     <article className="act-card">
       {photo}
       <div className="act-card-body">
-        <span className="act-eyebrow">{item.category}{!PREVIEW && item.sample && mixed && ' · Example'}</span>
+        <span className="act-eyebrow" data-tone={tone(item.category)}>{item.category}{!PREVIEW && item.sample && mixed && ' · Example'}</span>
         <h3><Link to={url}>{item.title}</Link></h3>
         <Metadata item={item} />
         <p>{item.summary}</p>
@@ -238,7 +241,7 @@ function ActivitiesContent({ data }) {
     <div className="act-page">
       {viewer}
       <header className="act-container act-intro">
-        <span className="act-kicker">Compassion in action</span>
+        <span className="act-kicker">OUR ACTIVITIES</span>
         <h1>{data.heading}</h1>
         {!PREVIEW && visibleActivities.some(item => item.sample) && <p>Examples and representative photos do not document verified NGO events.</p>}
       </header>
@@ -299,7 +302,7 @@ function ActivitiesContent({ data }) {
           <div className="act-feature">
             {photoButton(photos, 0)}
             <div>
-              <span className="act-eyebrow">Featured · {featured.category}{!PREVIEW && featured.sample && visibleActivities.some(other => !other.sample) && ' · Example'}</span>
+              <span className="act-eyebrow" data-tone={tone(featured.category)}>Featured · {featured.category}{!PREVIEW && featured.sample && visibleActivities.some(other => !other.sample) && ' · Example'}</span>
               <h2><Link to={'/activities/' + featured.slug}>{featured.title}</Link></h2>
               <MobileParagraph>{featured.summary}</MobileParagraph>
               <Metadata item={featured} />
