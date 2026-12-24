@@ -54,7 +54,7 @@ function OptionGroup({ title, hint, items, onChange, placeholder = 'Select an op
   </div>;
 }
 
-function SidebarEditor({ blocks, onChange }) {
+function SidebarEditor({ blocks, onChange, title = 'More guidance blocks and steps' }) {
   const update = (index, patch) => onChange(blocks.map((block, i) => i === index ? { ...block, ...patch } : block));
   const move = (index, delta) => { const next = [...blocks]; [next[index], next[index + delta]] = [next[index + delta], next[index]]; onChange(next); };
   const remove = index => {
@@ -67,7 +67,7 @@ function SidebarEditor({ blocks, onChange }) {
     onChange([...blocks, { id: `block-${crypto.randomUUID().slice(0, 8)}`, heading: 'New block', text: '', steps: [] }]);
   };
   return <>
-    <div className="adm-human-rep-row"><h3>Sidebar blocks and steps ({blocks.length})</h3><button type="button" onClick={add} disabled={blocks.length >= 8}><Plus size={17} /> Add block</button></div>
+    <div className="adm-human-rep-row"><h3>{title} ({blocks.length})</h3><button type="button" onClick={add} disabled={blocks.length >= 8}><Plus size={17} /> Add block</button></div>
     {blocks.map((block, index) => <div className="adm-human-rep-subcard" key={block.id}>
       <div className="adm-human-rep-row"><code>{block.id}</code><div className="adm-human-rep-controls">
         <button type="button" aria-label="Move block up" disabled={index === 0} onClick={() => move(index, -1)}><ArrowUp size={17} /></button>
@@ -128,7 +128,7 @@ export default function AdminReportHuman() {
     busy.current = true; setSaving(true); setError(''); setSuccess('');
     try {
       const payload = structuredClone(content);
-      payload.additional.sidebar.forEach(block => { block.steps = (block.steps || []).map(step => String(step).trim()).filter(Boolean); });
+      [...payload.additional.sidebar, ...(payload.additional.featured || [])].forEach(block => { block.steps = (block.steps || []).map(step => String(step).trim()).filter(Boolean); });
       payload.introduction.paragraphs = payload.introduction.paragraphs.map(paragraph => String(paragraph).trim());
       const result = await updateGetInvolved(type, payload);
       setContent(result); setSaved(structuredClone(result));
@@ -171,7 +171,7 @@ export default function AdminReportHuman() {
                 {content.introduction.paragraphs.length > 1 && <button type="button" className="adm-human-rep-danger" aria-label={`Remove paragraph ${index + 1}`} onClick={() => { if (window.confirm('Remove this paragraph?')) change(next => { next.introduction.paragraphs.splice(index, 1); }); }}><Trash2 size={17} /></button>}
               </div>)}
             </div>
-            {field('introduction', 'buttonText', 'Introduction button label', { maxLength: 80, hint: 'Existing mobile behaviour keeps this link available.' })}
+
             <div className="adm-human-rep-subcard">
               <h3>Urgent contact card</h3>
               <p className="adm-human-rep-hint">The human rescue emergency number is fixed at 112. The emergency warning on the public page cannot be removed.</p>
@@ -185,6 +185,16 @@ export default function AdminReportHuman() {
               <h3>Form heading</h3>
               <div className="adm-human-rep-grid">{field('form', 'label', 'Section label', { maxLength: 80 })}{field('form', 'heading', 'Form heading', { maxLength: 120 })}</div>
               {field('form', 'description', 'Form description', { multiline: true, maxLength: 1500, hint: tokenHint })}
+            </div>
+            <div className="adm-human-rep-subcard">
+              <h3>Form section headings</h3>
+              <div className="adm-human-rep-grid">
+                {field('form', 'detailsHeading', 'Details section heading', { maxLength: 100 })}
+                {field('form', 'photosHeading', 'Photographs section heading', { maxLength: 100 })}
+                {field('form', 'contactHeading', 'Contact section heading', { maxLength: 100 })}
+                {field('form', 'locationHeading', 'Location and situation section heading', { maxLength: 100 })}
+                {field('form', 'photoLabel', 'Location photographs field label', { maxLength: 100 })}
+              </div>
             </div>
             <div className="adm-human-rep-subcard">
               <h3>Field labels, placeholders and help text</h3>
@@ -213,6 +223,7 @@ export default function AdminReportHuman() {
           </div>}
 
           {tab === 'additional' && <div className="adm-human-rep-fields">
+            <SidebarEditor title="Visible guidance cards" blocks={content.additional.featured || []} onChange={blocks => patch('additional', 'featured', blocks)} />
             <SidebarEditor blocks={content.additional.sidebar} onChange={blocks => patch('additional', 'sidebar', blocks)} />
 
           </div>}
