@@ -1,6 +1,6 @@
 import { useSettings } from '../../services/settingsService';
 import { imageUrl } from '../../services/api';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { LayoutDashboard, PawPrint, ChevronDown, X, LogOut, LockKeyhole } from 'lucide-react';
 import './AdminSidebar.css';
@@ -100,31 +100,29 @@ export default function AdminSidebar({
                 />
               </button>
               <div className="adm-side-children" id={id} hidden={!expanded}>
-                {children.map(child => child.Component
-                  ? (
-                    <Link
-                      key={child.path}
-                      to={child.path}
-                      onClick={onClose}
-                      className={`adm-side-child${activeItem?.path === child.path ? ' adm-side-child--active' : ''}`}
-                      aria-current={activeItem?.path === child.path ? 'page' : undefined}
-                    >
-                      {child.title}
-                      {notifications[child.path] > 0 && <i className="adm-side-notification" title={`${notifications[child.path]} items need attention`} aria-label={`${notifications[child.path]} items need attention`} />}
-                    </Link>
-                  )
-                  : (
-                    <button
-                      type="button"
-                      className="adm-side-child"
-                      disabled
-                      key={child.path}
-                      title="Module unavailable"
-                    >
-                      {child.title}
-                      <LockKeyhole size={12} aria-hidden="true" />
-                    </button>
-                  ))}
+                {children.map((child, childIndex) => (
+                  <Fragment key={child.path}>
+                    {child.subsection && child.subsection !== children[childIndex - 1]?.subsection && (
+                      <span className="adm-side-subsection">{child.subsection}</span>
+                    )}
+                    {child.Component ? (
+                      <Link
+                        to={child.path}
+                        onClick={onClose}
+                        className={`adm-side-child${activeItem?.path === child.path ? ' adm-side-child--active' : ''}`}
+                        aria-current={activeItem?.path === child.path ? 'page' : undefined}
+                      >
+                        {child.title}
+                        {notifications[child.path] > 0 && <i className="adm-side-notification" title={`${notifications[child.path]} items need attention`} aria-label={`${notifications[child.path]} items need attention`} />}
+                      </Link>
+                    ) : (
+                      <button type="button" className="adm-side-child" disabled title="Module unavailable">
+                        {child.title}
+                        <LockKeyhole size={12} aria-hidden="true" />
+                      </button>
+                    )}
+                  </Fragment>
+                ))}
               </div>
             </div>
           );
