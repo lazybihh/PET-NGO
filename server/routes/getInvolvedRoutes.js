@@ -95,7 +95,7 @@ router.put('/admin/get-involved/:type', requireAdmin, upload.fields([{ name: 'ba
     banner: incoming.banner, introduction: incoming.introduction, form: incoming.form, additional: incoming.additional,
   };
   const allowedImages = new Set([...getInvolvedImageUrls(existing), ...getInvolvedImageUrls(getInvolvedDefaults[type])]);
-  const clean = validateGetInvolvedContent(type, content, allowedImages);
+  const clean = validateGetInvolvedContent(type, content, allowedImages, existing);
   const files = req.files || {};
   if (type === 'rehome-pet' && files.intro?.[0] && !clean.introduction.imageAlt) throw badRequest('Introduction image alt text is required.');
   const created = [];
