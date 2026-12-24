@@ -131,7 +131,7 @@ function Metadata({ item }) {
 // Human-focused categories take the blue accent.
 const tone = category => /human/i.test(category || '') ? 'blue' : undefined;
 
-function ActivityCard({ item, photo, mixed }) {
+function ActivityCard({ item, photo, mixed, linkText }) {
   const url = '/activities/' + item.slug;
   return (
     <article className="act-card">
@@ -141,7 +141,7 @@ function ActivityCard({ item, photo, mixed }) {
         <h3><Link to={url}>{item.title}</Link></h3>
         <Metadata item={item} />
         <p>{item.summary}</p>
-        <Link className="act-read" to={url}>View activity <ArrowUpRight size={19} /></Link>
+        <Link className="act-read" to={url}>{linkText} <ArrowUpRight size={19} /></Link>
       </div>
     </article>
   );
@@ -163,6 +163,8 @@ export default function Activities() {
 
 function ActivitiesContent({ data }) {
   const visibleActivities = data.records;
+  const copy = data.pageCopy || {};
+  const cardLinkText = copy.cardLinkText || 'View activity';
   const activityCategories = data.categories.map(category => category.label);
   const categories = ['All', ...activityCategories];
   const canSort = new Set(visibleActivities.map(activityDate).filter(Number.isFinite)).size > 1;
@@ -241,8 +243,9 @@ function ActivitiesContent({ data }) {
     <div className="act-page">
       {viewer}
       <header className="act-container act-intro">
-        <span className="act-kicker">OUR ACTIVITIES</span>
+        <span className="act-kicker">{copy.eyebrow || 'OUR ACTIVITIES'}</span>
         <h1>{data.heading}</h1>
+        {data.intro && (data.pageCopy || data.intro !== 'Explore how neighbours and volunteers can support animals and families in Rohtak.') && <p>{data.intro}</p>}
         {!PREVIEW && visibleActivities.some(item => item.sample) && <p>Examples and representative photos do not document verified NGO events.</p>}
       </header>
       <section className="act-container act-list" aria-labelledby="act-list-heading">
@@ -302,12 +305,12 @@ function ActivitiesContent({ data }) {
           <div className="act-feature">
             {photoButton(photos, 0)}
             <div>
-              <span className="act-eyebrow" data-tone={tone(featured.category)}>Featured · {featured.category}{!PREVIEW && featured.sample && visibleActivities.some(other => !other.sample) && ' · Example'}</span>
+              <span className="act-eyebrow" data-tone={tone(featured.category)}>{copy.featuredLabel || 'Featured'} · {featured.category}{!PREVIEW && featured.sample && visibleActivities.some(other => !other.sample) && ' · Example'}</span>
               <h2><Link to={'/activities/' + featured.slug}>{featured.title}</Link></h2>
               <MobileParagraph>{featured.summary}</MobileParagraph>
               <Metadata item={featured} />
               <Link className="act-button" to={'/activities/' + featured.slug}>
-                View activity <ArrowUpRight size={19} />
+                {cardLinkText} <ArrowUpRight size={19} />
               </Link>
             </div>
           </div>
@@ -323,7 +326,7 @@ function ActivitiesContent({ data }) {
         {results.length ? (
           <div className="act-grid">
             {results.map((item, index) => (
-              <ActivityCard key={item.id} mixed={visibleActivities.some(other => !other.sample)} item={item} photo={photoButton(photos, featured ? index + 1 : index)} />
+              <ActivityCard linkText={cardLinkText} key={item.id} mixed={visibleActivities.some(other => !other.sample)} item={item} photo={photoButton(photos, featured ? index + 1 : index)} />
             ))}
           </div>
         ) : (
