@@ -28,13 +28,6 @@ const reviews = DEMO ? [
   ['Anonymous', 'Supply contributor', 'Dropping off blankets was easy, and I was told where they were needed.'],
   ['Amit K.', 'Welfare supporter', 'People asking for help were spoken to with patience and respect.'],
 ].map(([name, category, text], id) => ({ id, name, category, text, demo: true })) : [];
-// SAMPLE FIGURES, NOT REAL DATA. They show only in local development (npm run dev)
-// and are left out of the production build. Enter verified numbers and set
-// SHOW_FIGURES to true before publishing them.
-const figures = [
-  ['250+', 'Animals rescued', PawPrint],
-  ['800+', 'People supported', Users],
-];
 const INTERVAL = 5000;
 const AUTO_ANIMAL_LIMIT = 4;
 
@@ -466,7 +459,7 @@ export default function Home() {
 }
 
 function HomeContent({ data }) {
-  const { banners, introduction, featured } = data;
+  const { banners, introduction, featured, homepage } = data;
   const work = data.work.cards.map((card, index) => ({ ...card, ...workLinks[index] }));
   const { settings } = useSettings();
   const { items: allAnimals, loading: adoptionLoading, error: adoptionError } = useAnimals();
@@ -488,7 +481,7 @@ function HomeContent({ data }) {
 
   // Automatic gallery picks skip photographs already on this page and alternate categories.
   const used = new Set([
-    ...banners.map(b => b.file), introduction.image,
+    ...banners.map(b => b.file), homepage.adoptionImage,
     data.work.animalPanelImage ?? "/images/home/animal-welfare-panel.jpg",
     data.work.humanPanelImage ?? "/images/home/human-welfare-panel.jpg",
     ...animals.map(animal => animal.file),
@@ -507,8 +500,8 @@ function HomeContent({ data }) {
   const gallery = selectHomeRecords(galleryPool, featured.gallery, 5);
 
   const panels = [
-    { key: 'animal', title: 'Animal Welfare', icon: PawPrint, items: work.slice(0, 2) },
-    { key: 'human', title: 'Human Welfare', icon: Users, items: work.slice(2, 4) },
+    { key: 'animal', title: homepage.animal.title, icon: PawPrint, items: work.slice(0, 2) },
+    { key: 'human', title: homepage.human.title, icon: Users, items: work.slice(2, 4) },
   ];
 
   return (
@@ -523,10 +516,10 @@ function HomeContent({ data }) {
             <h1 id="home-title">{introduction.heading} {introduction.highlight}</h1>
             <p className="hs-lead">{introduction.description?.replaceAll('{location}', contact.location)}</p>
           </div>
-          {DEMO && figures.map(([value, label, Icon]) => (
-            <p className="hs-stat" key={label}><Icon size={22} aria-hidden="true" /><strong>{value}</strong><span>{label}</span></p>
-          ))}
-          {contact.phone && <a className="hs-call" href={contact.phoneLink}><Phone size={20} aria-hidden="true" /><strong>{contact.phone}</strong><span>Call our team</span></a>}
+          {homepage.figures.map(({ value, label, verified }, index) => { const Icon = [PawPrint, Users][index]; return verified && value && (
+            <p className="hs-stat" key={index}><Icon size={22} aria-hidden="true" /><strong>{value}</strong><span>{label}</span></p>
+          ); })}
+          {contact.phone && <a className="hs-call" href={contact.phoneLink}><Phone size={20} aria-hidden="true" /><strong>{contact.phone}</strong><span>{homepage.callLabel}</span></a>}
         </div>
       </section>
 
@@ -535,13 +528,13 @@ function HomeContent({ data }) {
           <h2 id="hs-welfare-title" className="hs-sr">{data.work.heading}</h2>
           <div className="hs-welfare">
             {panels.map(({ key, title, icon: Icon, items }) => {
-              const [[primaryTo, primaryLabel, PrimaryIcon], ...secondary] = welfareActions[key];
+              const [[primaryTo, primaryLabel, PrimaryIcon], ...secondary] = welfareActions[key].map(([to, label, Icon], index) => [to, homepage[key].labels[index] || label, Icon]);
               return (
                 <article className={`hs-panel hs-${key}`} key={key}>
-                  <Photo file={data.work[`${key}PanelImage`] ?? `/images/home/${key}-welfare-panel.jpg`} alt={`${title}, representative image`} className="hs-panel-photo" />
+                  <Photo file={data.work[`${key}PanelImage`] ?? `/images/home/${key}-welfare-panel.jpg`} alt={homepage[key].alt} className="hs-panel-photo" />
                   <div>
                     <h3><Icon size={24} aria-hidden="true" />{title}</h3>
-                    <p>{items[0]?.text}</p>
+                    <p>{homepage[key].description}</p>
                     <nav aria-label={`${title} services`}>{items.map((card, i) => { const ServiceIcon = key === 'animal' ? [PawPrint, Utensils][i] : [HandHeart, Users][i]; return <Link key={card.to} to={card.to}><ServiceIcon size={18} aria-hidden="true" /><span>{card.title}</span><ArrowRight className="hs-arrow" size={15} aria-hidden="true" /></Link>; })}</nav>
                     <Link className="hs-primary" to={primaryTo}><PrimaryIcon size={18} aria-hidden="true" />{primaryLabel}<ArrowRight className="hs-arrow" size={16} aria-hidden="true" /></Link>
                     <ul>{secondary.map(([to, label, ActionIcon]) => <li key={to}><Link to={to}><ActionIcon size={17} aria-hidden="true" /><span>{label}</span><ArrowRight className="hs-arrow" size={14} aria-hidden="true" /></Link></li>)}</ul>
@@ -554,7 +547,7 @@ function HomeContent({ data }) {
         </div>
       </section>
 
-      <Adoption animals={animals} content={featured.animals} photo={introduction.image?.startsWith('/uploads/') ? introduction.image : '/images/pet-fix.png'} photoAlt={introduction.image?.startsWith('/uploads/') ? introduction.imageAlt : 'Rottweiler sitting and smiling'} loading={adoptionLoading} error={adoptionError} />
+      <Adoption animals={animals} content={featured.animals} photo={homepage.adoptionImage} photoAlt={homepage.adoptionAlt} loading={adoptionLoading} error={adoptionError} />
 
       {gallery.length > 0 && <Gallery first={gallery} all={galleryMedia.records} content={featured.gallery} />}
 
