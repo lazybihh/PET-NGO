@@ -75,3 +75,5 @@
 .gal-status{text-align:center;margin:20px 0 0}
 @media(max-width:600px){.gal-search{flex-basis:100%}.gal-filters button{padding:0 14px}.gal-tile{border-radius:11px}.gal-paw{right:4%}}
 @media(prefers-reduced-motion:reduce){.gal-page *{transition:none!important}}
+
+.gal-intro-text{max-width:740px;margin:12px auto 0;line-height:1.6;font-size:clamp(15px,1.5vw,18px);overflow-wrap:anywhere}
