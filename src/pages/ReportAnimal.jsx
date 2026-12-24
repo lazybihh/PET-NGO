@@ -200,7 +200,7 @@ function AnimalReportForm({ form, fill, human }) {
     <h2>{fill(form.heading)}</h2>
     <MobileParagraph>{fill(form.description)}</MobileParagraph>
     <div className="report-fields">
-      <h3 className="report-wide report-group">01 — {human ? "Report details" : "Animal details"}</h3>
+      <h3 className="report-wide report-group">01 — {fill(form.detailsHeading || (human ? "Report details" : "Animal details"))}</h3>
       {!human && <><label htmlFor="report-animalTypeId">{fill(form.animalTypeLabel)}
         <select id="report-animalTypeId" name="animalTypeId" required value={values.animalTypeId} onChange={set('animalTypeId')} aria-invalid={errors.animalTypeId ? 'true' : 'false'} aria-describedby={described('animalTypeId')}>
           <option value="">{fill(form.animalTypePlaceholder)}</option>
@@ -225,7 +225,7 @@ function AnimalReportForm({ form, fill, human }) {
         {errors.animalCount && <small id="report-animalCount-error" className="report-error" role="alert">{errors.animalCount}</small>}
       </label>
       }
-      <h3 className="report-wide report-group">02 — Location and situation</h3>
+      <h3 className="report-wide report-group">02 — {fill(form.locationHeading || 'Location and situation')}</h3>
       <label htmlFor="report-locality">{fill(form.localityLabel)}
         <input id="report-locality" name="locality" type="text" autoComplete="address-level2" maxLength={150} required value={values.locality} onChange={set('locality')} aria-invalid={errors.locality ? 'true' : 'false'} aria-describedby={described('locality')} />
         {errors.locality && <small id="report-locality-error" className="report-error" role="alert">{errors.locality}</small>}
@@ -242,9 +242,9 @@ function AnimalReportForm({ form, fill, human }) {
         <textarea id="report-description" name="description" rows={4} maxLength={2000} required value={values.description} onChange={set('description')} aria-invalid={errors.description ? 'true' : 'false'} aria-describedby={described('description')} />
         {errors.description && <small id="report-description-error" className="report-error" role="alert">{errors.description}</small>}
       </label>
-      <h3 className="report-wide report-group">Photographs</h3>
+      <h3 className="report-wide report-group">{fill(form.photosHeading || 'Photographs')}</h3>
       <div className="report-wide report-upload">
-        <label htmlFor="report-photo">{human ? 'Location photographs (optional)' : fill(form.photoLabel || 'Photographs (optional)')}</label>
+        <label htmlFor="report-photo">{fill(form.photoLabel || (human ? 'Location photographs (optional)' : 'Photographs (optional)'))}</label>
         <PhotoPicker kind={human ? 'human' : 'animal'} guideId="report-photo-guide" loading={photoLoading} count={photos.length}>
           <input id="report-photo" name="photo" ref={uploadRef} type="file" multiple accept="image/jpeg,image/png" onChange={handlePhoto} disabled={photoLoading || status === 'submitting' || photos.length >= 3} aria-invalid={Boolean(photoError || errors.photo) ? 'true' : 'false'} aria-describedby={photoError || errors.photo ? 'report-photo-guide report-photo-error' : 'report-photo-guide'} />
         </PhotoPicker>
@@ -261,7 +261,7 @@ function AnimalReportForm({ form, fill, human }) {
         </div>}
         {photos.length > 0 && <button type="button" disabled={status === 'submitting'} onClick={clearPhotos}>Remove all photographs</button>}
       </div>
-      <h3 className="report-wide report-group">03 — Contact details</h3>
+      <h3 className="report-wide report-group">03 — {fill(form.contactHeading || 'Contact details')}</h3>
       <label htmlFor="report-fullName">{fill(form.fullNameLabel)}
         <input id="report-fullName" name="fullName" autoComplete="name" type="text" maxLength={100} required value={values.fullName} onChange={set('fullName')} aria-invalid={errors.fullName ? 'true' : 'false'} aria-describedby={described('fullName')} />
         {errors.fullName && <small id="report-fullName-error" className="report-error" role="alert">{errors.fullName}</small>}
@@ -357,12 +357,15 @@ export default function ReportAnimal({ human = false }) {
       <div className="report-container report-form-layout">
         <AnimalReportForm key={human ? "human" : "animal"} form={content.form} fill={fill} human={human} />
         <aside ref={setSide} className="report-sidebar">
-          {[
-            [ShieldCheck, 'Stay safe', human ? 'Keep yourself safe. In immediate danger, call 112.' : 'Keep your distance. Do not handle or treat a distressed animal.'],
-            [PawPrint, 'What to report', human ? 'A person who may need support.' : 'An injured, sick or at-risk animal.'],
-            [Phone, 'What to share', 'The exact place, a landmark, what you saw and your mobile number.'],
-            [HeartHandshake, 'After you submit', 'Keep your reference number. Sending a report does not guarantee a response or rescue.'],
-          ].map(([Icon, title, text]) => <section className="report-tip" key={title}><Icon size={20} aria-hidden="true" /><div><h3>{title}</h3><p>{text}</p></div></section>)}
+          {(content.additional.featured || [
+            { id: 'safety', heading: 'Stay safe', text: human ? 'Keep yourself safe. In immediate danger, call 112.' : 'Keep your distance. Do not handle or treat a distressed animal.', steps: [] },
+            { id: 'report', heading: 'What to report', text: human ? 'A person who may need support.' : 'An injured, sick or at-risk animal.', steps: [] },
+            { id: 'share', heading: 'What to share', text: 'The exact place, a landmark, what you saw and your mobile number.', steps: [] },
+            { id: 'next', heading: 'After you submit', text: 'Keep your reference number. Sending a report does not guarantee a response or rescue.', steps: [] },
+          ]).map(block => {
+            const Icon = new Map([['safety', ShieldCheck], ['report', PawPrint], ['share', Phone], ['next', HeartHandshake]]).get(block.id) || HeartHandshake;
+            return <section className="report-tip" key={block.id}><Icon size={20} aria-hidden="true" /><div><h3>{fill(block.heading)}</h3>{block.text && <p>{fill(block.text)}</p>}{block.steps.length > 0 && <ol>{block.steps.map((step, index) => <li key={index}>{fill(step)}</li>)}</ol>}</div></section>;
+          })}
           {!human && contact.phone && <p>Contact: <a href={contact.phoneLink}>{contact.phone}</a></p>}
           <details><summary>More guidance</summary>
           {content.additional.sidebar.map((block, index) => <div key={block.id}>
