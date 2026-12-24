@@ -189,17 +189,17 @@ function RehomeForm({ form, fill }) {
     <h2>{fill(form.heading)}</h2><MobileParagraph>{fill(form.description)}</MobileParagraph>
     <fieldset disabled={status === 'submitting'} className="rehome-form-fields">
     <div className="rehome-fields">
-      <h3 className="rehome-wide rehome-group">Pet details</h3>
+      <h3 className="rehome-wide rehome-group">{fill(form.detailsHeading || 'Pet details')}</h3>
       {field('petName','petNameLabel',100)}
       {select('animalTypeId','animalTypeLabel')}
       {field('breed','breedLabel',120,{required:false})}
       {field('petAge','petAgeLabel',100)}
       {select('petGenderId','petGenderLabel')}
-      <h3 className="rehome-wide rehome-group">Health and behaviour</h3>
+      <h3 className="rehome-wide rehome-group">{fill(form.careHeading || 'Health and behaviour')}</h3>
       {select('vaccinationId','vaccinationLabel')}
       {field('description','descriptionLabel',2000,{kind:'textarea'})}
       {field('careRequirements','careLabel',2000,{kind:'textarea',required:false})}
-      <h3 className="rehome-wide rehome-group">Photographs</h3>
+      <h3 className="rehome-wide rehome-group">{fill(form.photosHeading || 'Photographs')}</h3>
       <div className="rehome-wide rehome-upload">
         <label htmlFor="rehome-photo">{fill(form.photoLabel)}</label>
         <PhotoPicker kind={'pet'} guideId="rehome-photo-guide" loading={photoLoading} count={photos.length}>
@@ -218,7 +218,7 @@ function RehomeForm({ form, fill }) {
         </div>}
         {photos.length > 0 && <button type="button" disabled={status === 'submitting'} onClick={clearPhotos}>Remove all photographs</button>}
       </div>
-      <h3 className="rehome-wide rehome-group">Contact details</h3>
+      <h3 className="rehome-wide rehome-group">{fill(form.contactHeading || 'Contact details')}</h3>
       <label htmlFor="rehome-fullName">{fill(form.fullNameLabel)}
         <input id="rehome-fullName" name="fullName" autoComplete="name" type="text" maxLength={100} required value={values.fullName} onChange={set('fullName')} aria-invalid={errors.fullName ? 'true' : 'false'} aria-describedby={described('fullName')} />
         {errors.fullName && <small id="rehome-fullName-error" className="rehome-error" role="alert">{errors.fullName}</small>}
@@ -307,8 +307,11 @@ export default function RehomePet() {
         <RehomeForm form={content.form} fill={fill} />
         <aside ref={setSide} className="rehome-sidebar">
           <ShieldCheck size={34} aria-hidden="true" />
-          <h3>What happens next</h3>
-          <ol className="rehome-steps"><li>Send your pet’s details</li><li>The team reviews your request</li><li>We may discuss possible arrangements</li></ol>
+          {(content.additional.featured || [{ id: 'next', heading: 'What happens next', text: '', steps: ['Send your pet’s details', 'The team reviews your request', 'We may discuss possible arrangements'] }]).map(block => <div key={block.id}>
+            <h3>{fill(block.heading)}</h3>
+            {block.text && <MobileParagraph>{fill(block.text)}</MobileParagraph>}
+            {block.steps.length > 0 && <ol className="rehome-steps">{block.steps.map((step, index) => <li key={index}>{fill(step)}</li>)}</ol>}
+          </div>)}
           <details><summary>More guidance</summary>
           {content.additional.sidebar.map((block, index) => <div key={block.id}>
             {index > 0 && <hr />}
