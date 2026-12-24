@@ -4,15 +4,10 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowUpRight, ArrowRight, PawPrint, Utensils, HeartHandshake, Phone, Mail, Package, Users, ChevronDown, Info, X, ShieldCheck, LoaderCircle, CheckCircle2 } from 'lucide-react';
 import { completeDemoPayment, createDonationOrder, getDonationConfig, getDonationPage, verifyDonationPayment } from '../services/donationService';
-import { imageUrl } from '../services/api';
 import './Donate.css';
 
 const fallbackAmounts = [250, 500, 1000, 2500];
 const fallbackPurposes = [{ id: 'general', label: 'Wherever needed most', active: true }, { id: 'animal-rescue', label: 'Animal rescue & care', active: true }, { id: 'animal-feeding', label: 'Animal feeding', active: true }, { id: 'human-welfare', label: 'Human welfare', active: true }];
-const impactImages = {
-  feeding: '/images/donation-feeding.jpg',
-  welfare: '/images/donation-human-support.jpg',
-};
 const causes = [{ Icon: PawPrint, title: 'Animal rescue & care', text: 'Support treatment, recovery and everyday care for animals in need.' }, { id: 'feeding', Icon: Utensils, title: 'Animal feeding', text: 'Help sustain feeding initiatives for street animals.' }, { id: 'welfare', Icon: HeartHandshake, title: 'Human welfare', text: 'Support essential assistance for individuals and families.' }];
 const fallbackFaqs = [['How will my contribution be used?', 'Contributions support our animal and human welfare initiatives. Contact our team for information about current needs and allocation.'], ['Can I choose a cause?', 'You can indicate your preferred cause in the form.'], ['Can I donate supplies instead?', 'Yes. Visit our Donate Supplies page to learn how to offer food and essential items.']];
 const money = value => Number(value || 0).toLocaleString('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
@@ -84,6 +79,25 @@ export default function Donate() {
   useEffect(() => { const controller = new AbortController(); Promise.all([getDonationPage(controller.signal), getDonationConfig(controller.signal)]).then(([p,c]) => { if (!controller.signal.aborted) { setPage(p); setConfig(c); const active = p.form.purposes.filter(item => item.active);
       setValues(current => active.some(item => item.id === current.purpose) ? current : { ...current, purpose: active[0]?.id || '' });
       if (!restored && !p.form.amounts.includes(500)) setSelected(p.form.amounts[0] ?? 'custom'); } }).catch(e => { if (!controller.signal.aborted) setLoadError(e.message); }); return () => controller.abort(); }, []);
+  const [aside, setAside] = useState(null);
+  const [more, setMore] = useState(null);
+  useEffect(() => {
+    const columns = [aside, more].filter(Boolean);
+    const header = document.querySelector('header');
+    const fit = () => {
+      const top = (header?.getBoundingClientRect().height || 90) + 12;
+      columns.forEach(column => {
+        column.style.setProperty('--top', `${top}px`);
+        column.classList.toggle('is-sticky', window.innerWidth > 900 && column.offsetHeight <= window.innerHeight - top - 16);
+      });
+    };
+    const observer = new ResizeObserver(fit);
+    columns.forEach(column => observer.observe(column));
+    if (header) observer.observe(header);
+    window.addEventListener('resize', fit);
+    fit();
+    return () => { observer.disconnect(); window.removeEventListener('resize', fit); };
+  }, [aside, more]);
   const amounts = page?.form?.amounts?.length ? page.form.amounts : fallbackAmounts; const purposes = page?.form?.purposes?.filter(p => p.active) || fallbackPurposes; const min = page?.form?.minimum || 50; const max = page?.form?.maximum || 1000000;
   const raw = selected === 'custom' ? custom : String(selected); const validAmount = /^\d{1,9}$/.test(raw) && Number(raw) >= min && Number(raw) <= max; const total = validAmount ? Number(raw) : 0;
   const faqs = page?.supporting?.faqs?.map(f => [f.question, f.answer]) || fallbackFaqs;
@@ -168,34 +182,45 @@ export default function Donate() {
   async function demoOutcome(outcome) { if (!order || lock.current) return; lock.current = true; setBusy(true); setError(''); try { const result = await completeDemoPayment({ reference: order.donation.reference, accessToken: order.accessToken, outcome }); navigate(`/donation/result?reference=${encodeURIComponent(order.donation.reference)}`, { state: { donation: result.donation, draft: values, selected, custom } }); } catch (e) { setError(e.message); setBusy(false); lock.current = false; } }
 
   return <div className="don-page">
-    <header className="don-intro"><div className="don-container don-photo-layout"><div><nav className="don-crumb" aria-label="Breadcrumb"><Link to="/">Home</Link><span aria-hidden="true">/</span><span aria-current="page">Donate</span></nav><span className="don-eyebrow">{page?.introduction?.eyebrow || 'Give with compassion'}</span><h1>{page?.introduction?.heading || 'Kindness begins'} <em>{page?.introduction?.highlight || 'with you.'}</em></h1><MobileParagraph>{page?.introduction?.description || 'Help us care for animals and support people in need. Your contribution can help sustain the everyday work that makes compassion possible.'}</MobileParagraph></div><img className="don-intro-image" src={imageUrl(page?.introduction?.image || '/images/donation-intro.jpg')} alt="Kind Pet Soul donation work" /></div></header>
-    <section className="don-section don-container don-layout" aria-label="Donation information and form">
+    <section className="don-container don-hero" aria-label="Donation information and form">
+      <div className="don-intro"><nav className="don-crumb" aria-label="Breadcrumb"><Link to="/">Home</Link><span aria-hidden="true">/</span><span aria-current="page">Donate</span></nav><span className="don-eyebrow">{page?.introduction?.eyebrow || 'Give with compassion'}</span><h1>{page?.introduction?.heading || 'Kindness begins'} <em>{page?.introduction?.highlight || 'with you.'}</em></h1><MobileParagraph>{page?.introduction?.description || 'Help us care for animals and support people in need. Your contribution can help sustain the everyday work that makes compassion possible.'}</MobileParagraph></div>
       <form className="don-form" ref={formRef} onSubmit={submit} noValidate>
         <div className="don-form-heading"><h2>{page?.form?.heading || 'Make a contribution'}</h2><span>One-time donation</span></div>
         {page?.form?.description && <MobileParagraph>{page.form.description}</MobileParagraph>}
-        {config?.mode === 'test' && <p role="status">Razorpay test checkout. No real funds are collected.</p>}
+        {config?.mode === 'test' && <div className="don-preview" role="status"><Info size={18}/><p>Razorpay test checkout. No real funds are collected.</p></div>}
         {saved?.reference && <p><Link to={'/donation/result?reference=' + encodeURIComponent(saved.reference)}>Check your existing payment</Link></p>}
         {loadError && <div className="don-preview" role="alert"><Info size={21}/><MobileParagraph>{loadError} Donation settings could not be loaded. Please refresh or contact the team.</MobileParagraph></div>}
         {!config?.enabled && <div className="don-preview" role="status"><Info size={21}/><p>Online donations are temporarily unavailable. Please contact our team for verified donation arrangements.</p></div>}
         {config?.mode === 'demo' && <div className="don-preview" role="status"><Info size={21}/><p><strong>Demo payment environment.</strong> No real money will be transferred. Simulated outcomes are clearly marked.</p></div>}
-        {page?.supporting?.notice && <div className="don-preview"><Info size={21}/><p>{page.supporting.notice}</p></div>}
-        <fieldset><legend><span>01</span> Your contribution</legend><label className="don-label">Select an amount</label><div className="don-amounts" role="group" aria-label="Suggested donation amounts">{amounts.map(amount => <button key={amount} type="button" aria-pressed={selected === amount} onClick={() => { setSelected(amount); setCustom(''); requestRef.current = null; clear('amount'); }}>{money(amount)}</button>)}</div>
-          <div className="don-field"><label htmlFor="don-amount">Custom amount (₹)</label><input {...fieldProps('amount')} id="don-amount" inputMode="numeric" maxLength={9} value={custom} placeholder="Enter another amount" onChange={e => { setCustom(e.target.value.replace(/\D/g, '')); setSelected('custom'); requestRef.current = null; clear('amount'); }} />{fieldError('amount')}</div>
-          <div className="don-field"><label htmlFor="don-purpose">Donation purpose</label><select id="don-purpose" aria-invalid={!!errors.purpose} value={values.purpose} onChange={e => change('purpose', e.target.value)}>{purposes.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}</select>{fieldError('purpose')}</div>
+        <fieldset><legend>Choose an amount</legend><div className="don-amounts" role="group" aria-label="Suggested donation amounts">{amounts.map(amount => <button key={amount} type="button" aria-pressed={selected === amount} onClick={() => { setSelected(amount); setCustom(''); requestRef.current = null; clear('amount'); }}>{money(amount)}</button>)}</div>
+          <div className="don-fields-row"><div className="don-field"><label htmlFor="don-amount">Custom amount (₹)</label><input {...fieldProps('amount')} id="don-amount" inputMode="numeric" maxLength={9} value={custom} placeholder="Enter another amount" onChange={e => { setCustom(e.target.value.replace(/\D/g, '')); setSelected('custom'); requestRef.current = null; clear('amount'); }} />{fieldError('amount')}</div>
+          <div className="don-field"><label htmlFor="don-purpose">Donation purpose</label><select id="don-purpose" aria-invalid={!!errors.purpose} value={values.purpose} onChange={e => change('purpose', e.target.value)}>{purposes.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}</select>{fieldError('purpose')}</div></div>
         </fieldset>
-        <fieldset><legend><span>02</span> Your information</legend><div className="don-field"><label htmlFor="don-name">Full name *</label><input {...fieldProps('name')} autoComplete="name" maxLength={100} required value={values.name} onChange={e => change('name', e.target.value)} placeholder="Enter your full name" />{fieldError('name')}</div>
+        <fieldset><legend>Your details</legend><div className="don-field"><label htmlFor="don-name">Full name *</label><input {...fieldProps('name')} autoComplete="name" maxLength={100} required value={values.name} onChange={e => change('name', e.target.value)} placeholder="Enter your full name" />{fieldError('name')}</div>
           <div className="don-fields-row"><div className="don-field"><label htmlFor="don-phone">Mobile number *</label><input {...fieldProps('phone')} type="tel" autoComplete="tel" maxLength={20} required value={values.phone} onChange={e => change('phone', e.target.value)} placeholder="+91" />{fieldError('phone')}</div><div className="don-field"><label htmlFor="don-email">Email <small>(optional)</small></label><input {...fieldProps('email')} type="email" autoComplete="email" maxLength={254} value={values.email} onChange={e => change('email', e.target.value)} placeholder="Email address" />{fieldError('email')}</div></div>
           <label className="don-check"><input type="checkbox" checked={values.anonymous} onChange={e => change('anonymous', e.target.checked)} />Keep my name private in public acknowledgements.</label>
           <label className="don-check"><input {...fieldProps('consent')} type="checkbox" required checked={values.consent} onChange={e => change('consent', e.target.checked)} />I have read and agree to the <Link to="/terms" target="_blank" rel="noreferrer">Terms</Link> and <Link to="/privacy-policy" target="_blank" rel="noreferrer">Privacy Policy</Link> for this donation.</label>{fieldError('consent')}
         </fieldset>
-        <div className="don-total"><span>Donation total</span><strong>{money(total)}</strong></div><button className="don-submit" type="submit" disabled={busy || !config?.enabled || !!loadError}>Review contribution <ArrowRight size={21}/></button>
+        <div className="don-total" aria-live="polite"><div><span>Your one-time donation</span><small>{purposes.find(p => p.id === values.purpose)?.label || 'Choose a purpose'}</small></div><strong key={total}>{money(total)}</strong></div>
+        {page?.supporting?.notice && <div className="don-preview"><Info size={21}/><p>{page.supporting.notice}</p></div>}
+        <button className="don-submit" type="submit" disabled={busy || !config?.enabled || !!loadError}>Review contribution <ArrowRight size={21}/></button>
       </form>
-      <aside className="don-sidebar"><div className="don-side-card"><span className="don-eyebrow">Where kindness goes</span><h2>{page?.impact?.heading || 'Your support in action.'}</h2><MobileParagraph>{page?.impact?.description || 'Help sustain care and assistance across our welfare initiatives.'}</MobileParagraph>{(page?.impact?.cards?.length ? page.impact.cards : causes).map((cause, i) => { const Icon = causes[i % causes.length].Icon; const photo = cause.image || impactImages[cause.id]; return <div className="don-cause" key={cause.id || cause.title}>{photo ? <img className="don-cause-image" src={imageUrl(photo)} alt="" loading="lazy" /> : <span className="don-icon"><Icon size={25}/></span>}<div><h3>{cause.title}</h3><MobileParagraph>{cause.description || cause.text}</MobileParagraph></div></div>; })}<div className="don-summary"><h3>Donation summary</h3><dl><div><dt>Contribution</dt><dd>One-time</dd></div><div><dt>Purpose</dt><dd>{purposes.find(p => p.id === values.purpose)?.label || '—'}</dd></div><div><dt>Total</dt><dd>{money(total)}</dd></div></dl></div><div className="don-assistance"><h3>Need assistance?</h3><p>Contact our team for donation enquiries.</p><a href={contact.phoneLink}><Phone size={19}/> {contact.phone}</a><a href={contact.emailLink}><Mail size={19}/> {contact.email}</a></div></div></aside>
+      <div ref={setAside} className="don-action">
+        <h2>{page?.impact?.heading || 'Your support in action'}</h2>
+        <ul className="don-causes">{(page?.impact?.cards?.length ? page.impact.cards : causes).map((cause, i) => { const Icon = causes[i % causes.length].Icon; return <li key={cause.id || cause.title}><span className="don-icon"><Icon size={20} aria-hidden="true" /></span><div><h3>{cause.title}</h3><p>{cause.description || cause.text}</p></div></li>; })}</ul>
+      </div>
     </section>
-    <section className="don-alternatives don-section"><div className="don-container don-photo-layout"><div><span className="don-eyebrow">Beyond financial support</span><h2>Other ways to give.</h2><div className="don-other-grid">{[{ Icon: Package, title: 'Donate supplies', text: 'Offer food and essential items.', to: '/donate-supplies' }, { Icon: Users, title: 'Volunteer', text: 'Give your time to meaningful work.', to: '/volunteer' }].map(({ Icon, title, text, to }) => <Link className="don-other" key={to} to={to}><span className="don-icon"><Icon size={28}/></span><div><h3>{title}</h3><MobileParagraph>{text}</MobileParagraph></div><ArrowUpRight size={22}/></Link>)}</div></div><img className="don-intro-image" src="/images/donation-extra-support.jpg" alt="Volunteers explaining ways to support the community" loading="lazy" /></div></section>
-    <section className="don-container don-section don-faq"><span className="don-eyebrow">Helpful information</span><h2>Frequently asked questions.</h2>
+    <section className="don-trust" aria-label="Payment information"><div className="don-container">
+      <div><ShieldCheck aria-hidden="true" /><div><h2>Payment confirmation</h2><p>Success is shown only after the payment is verified.</p></div></div>
+      <div><Info aria-hidden="true" /><div><h2>Receipts and records</h2><p>Download your receipt from a verified donation’s result page.</p><p className="don-links"><Link to="/transparency">Transparency</Link><Link to="/privacy-policy">Privacy</Link><Link to="/terms">Terms</Link></p></div></div>
+      <div><Phone aria-hidden="true" /><div><h2>Need assistance?</h2><p className="don-links"><a href={contact.phoneLink}>{contact.phone}</a><a href={contact.emailLink}>{contact.email}</a></p></div></div>
+    </div></section>
+    <section className="don-container don-more">
+      <div ref={setMore} className="don-ways"><h2>Other ways to give</h2><div className="don-other-grid">{[{ Icon: Package, title: 'Donate supplies', text: 'Offer food and essential items.', to: '/donate-supplies' }, { Icon: Users, title: 'Volunteer', text: 'Give your time to meaningful work.', to: '/volunteer' }].map(({ Icon, title, text, to }) => <Link className="don-other" key={to} to={to}><span className="don-icon"><Icon size={20} aria-hidden="true"/></span><div><h3>{title}</h3><p>{text}</p></div><ArrowUpRight size={20} aria-hidden="true"/></Link>)}</div></div>
+      <div className="don-faq"><h2>Frequently asked questions</h2>
       <div className="public-faq-grid">
         {faqs.map(([q,a]) => <details key={q}><summary>{q}<ChevronDown size={21}/></summary><MobileParagraph>{a}</MobileParagraph></details>)}
+      </div>
       </div>
     </section>
     {modal === 'review' && (
