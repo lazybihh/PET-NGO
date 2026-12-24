@@ -1,13 +1,10 @@
-import MobileParagraph from '../components/MobileParagraph';
 import PageLoading from '../components/PageLoading';
 import { getHumanRescue } from '../services/humanRescueService';
 import { imageUrl } from '../services/api';
 import { useSettings, contactDetails, usePageMetadata } from '../services/settingsService';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, HandHeart, PhoneCall, ShieldCheck, HeartPulse, Sprout, MapPin, ClipboardCheck, Package, Heart, Maximize2, X, ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react';
-import { useMedia } from '../services/mediaService';
-import { selectRelatedRecords } from '../data/mediaData';
+import { ArrowUpRight, MapPin, ChevronRight, ChevronLeft, ChevronDown, Maximize2, X, HandHeart, PhoneCall, ShieldCheck, HeartPulse, Sprout, ClipboardCheck, ClipboardList, MessageCircle, Utensils, Package, Users, Heart } from 'lucide-react';
 import './HumanRescue.css';
 
 
@@ -130,7 +127,6 @@ function RescueViewer({ initial, onClose, trigger, allPhotos }) {
 }
 
 export default function HumanRescue() {
-  const { data: media } = useMedia('activities');
   const { settings } = useSettings();
   const contact = contactDetails(settings.contact);
   const [preview, setPreview] = useState(null);
@@ -176,55 +172,21 @@ export default function HumanRescue() {
     </section>
     </main>
   );
-  const stories = selectRelatedRecords(media.records, data.related.recordIds);
   const photoDefaults = ['intro', 'coordination', 'care', 'support', 'awareness'];
+  // Admin uploads take priority; otherwise use the selected bundled photograph.
   const photos = [
-    data.photographs.photo1,
-    data.photographs.photo2,
-    data.photographs.photo3,
-    data.photographs.photo4,
-    data.photographs.photo5
-  ].map((item, index) => ({
-    ...item,
-    src: imageUrl(item.src || '/images/human-rescue-' + photoDefaults[index] + '.jpg')
-  }));
+    ['/images/report-human.jpg', 'A volunteer offers a blanket to an elderly man'],
+    ['/images/home-human-rescue.jpg', 'A volunteer supports an elderly man as he walks'],
+    ['/images/human-rescue-care.jpg', 'A doctor talks with an elderly patient'],
+    ['/images/human-rescue-support.jpg', 'A volunteer hands clothing to an elderly man']
+  ].map(([src, alt], index) => {
+    const item = data.photographs['photo' + (index + 1)];
+    return item?.src?.startsWith('/uploads/')
+      ? { ...item, src: imageUrl(item.src) }
+      : { src, alt, caption: 'Representative image' };
+  });
   const allPhotos = [
-    ...photos,
-    ...stories.map(item => ({ src: imageUrl(item.coverImage), alt: item.coverAlt, caption: item.title }))
-  ];
-  const programmes = [
-    { icon: ShieldCheck, title: data.approach.cards[0].title, text: data.approach.cards[0].text },
-    { icon: HeartPulse, title: data.approach.cards[1].title, text: data.approach.cards[1].text },
-    { icon: Sprout, title: data.approach.cards[2].title, text: data.approach.cards[2].text }
-  ];
-  const steps = [
-    { icon: MapPin, title: data.journey.steps[0].title, text: data.journey.steps[0].text },
-    { icon: ClipboardCheck, title: data.journey.steps[1].title, text: data.journey.steps[1].text },
-    { icon: HeartPulse, title: data.journey.steps[2].title, text: data.journey.steps[2].text },
-    { icon: Sprout, title: data.journey.steps[3].title, text: data.journey.steps[3].text }
-  ];
-  const ways = [
-    {
-      icon: HandHeart,
-      title: data.involvement.cards[0].title,
-      text: data.involvement.cards[0].text,
-      link: '/volunteer',
-      action: data.involvement.cards[0].action
-    },
-    {
-      icon: Package,
-      title: data.involvement.cards[1].title,
-      text: data.involvement.cards[1].text,
-      link: '/donate-supplies?category=human',
-      action: data.involvement.cards[1].action
-    },
-    {
-      icon: Heart,
-      title: data.involvement.cards[2].title,
-      text: data.involvement.cards[2].text,
-      link: '/donate',
-      action: data.involvement.cards[2].action
-    }
+    ...photos
   ];
   const faqs = data.faq.items.map(({ question, answer }) => [question, answer]);
   const photo = (index, eager = false) => <RescuePhoto
@@ -259,277 +221,15 @@ export default function HumanRescue() {
           </nav>
         </div>
       </header>
-      <section className="human-rescue-hero">
-        <div className="human-rescue-wrap">
-          <div className="human-rescue-hero-grid">
-            <div className="human-rescue-hero-copy">
-              <div className="human-rescue-eyebrow">
-                <HandHeart size={19} aria-hidden="true" />
-                {data.introduction.sectionLabel}
-              </div>
-              <h1>
-                {data.introduction.heading}
-                <span>
-                  {data.introduction.highlightedText}
-                </span>
-              </h1>
-              <div className="human-rescue-gold-rule" aria-hidden="true" />
-              <MobileParagraph>
-                {data.introduction.description}
-              </MobileParagraph>
-              <Link className="human-rescue-primary" to="/report-human">
-                {data.introduction.buttonText}
-                <ArrowUpRight size={20} aria-hidden="true" />
-              </Link>
-            </div>
-            <figure className="human-rescue-hero-figure">
-              {photo(0, true)}
-              <figcaption>
-                <HandHeart size={17} aria-hidden="true" />
-                {data.introduction.caption}
-              </figcaption>
-            </figure>
-          </div>
-          <div className="human-rescue-assistance">
-            <span className="human-rescue-assistance-icon">
-              <PhoneCall size={27} aria-hidden="true" />
-            </span>
-            <div>
-              <h2>
-                {data.emergency.heading}
-              </h2>
-              <p>
-                {data.emergency.description}
-                <strong> For immediate danger or medical emergencies, call 112 first.</strong>
-              </p>
-            </div>
-            <a href="tel:112">
-              <span>
-                112
-              </span>
-              <ArrowUpRight size={18} aria-hidden="true" />
-            </a>
-          </div>
-        </div>
-      </section>
-
-      <section className="human-rescue-section human-rescue-wrap human-rescue-approach">
-        <div className="human-rescue-section-head">
-          <div>
-            <div className="human-rescue-eyebrow">
-              {data.approach.sectionLabel}
-            </div>
-            <h2>
-              {data.approach.heading}
-            </h2>
-          </div>
-          <MobileParagraph>
-            {data.approach.description}
-          </MobileParagraph>
-        </div>
-        <div className="human-rescue-programmes">
-          {programmes.map((item, i) => <article key={i}>
-            {photo(i + 1)}
-            <div className="human-rescue-programme-body">
-              <div className="human-rescue-programme-heading">
-                <span className="human-rescue-programme-icon">
-                  <item.icon size={25} aria-hidden="true" />
-                </span>
-                <span className="human-rescue-programme-number" aria-hidden="true">0{i + 1}</span>
-              </div>
-              <h3>
-                {item.title}
-              </h3>
-              <MobileParagraph>
-                {item.text}
-              </MobileParagraph>
-              <span className="human-rescue-programme-rule" aria-hidden="true" />
-            </div>
-          </article>)}
-        </div>
-      </section>
-
-      <section className="human-rescue-journey">
-        <div className="human-rescue-wrap">
-          <div className="human-rescue-section-head human-rescue-journey-head">
-            <div>
-              <div className="human-rescue-eyebrow">
-                {data.journey.sectionLabel}
-              </div>
-              <h2>
-                {data.journey.heading}
-              </h2>
-            </div>
-            <MobileParagraph className="human-rescue-journey-intro">
-              {data.journey.description}
-            </MobileParagraph>
-          </div>
-          <ol className="human-rescue-steps">
-            {steps.map((step, i) => <li key={i}>
-              <div className="human-rescue-step-top">
-                <span className="human-rescue-step-icon">
-                  <step.icon size={28} aria-hidden="true" />
-                </span>
-                <span className="human-rescue-step-number" aria-hidden="true">0{i + 1}</span>
-              </div>
-              <h3>
-                {step.title}
-              </h3>
-              <MobileParagraph>
-                {step.text}
-              </MobileParagraph>
-            </li>)}
-          </ol>
-        </div>
-      </section>
-
-      <section className="human-rescue-section human-rescue-wrap human-rescue-awareness">
-        <figure className="human-rescue-awareness-figure">
-          {photo(4)}
-          <figcaption>
-            <span className="human-rescue-awareness-caption-icon">
-              <HandHeart size={23} aria-hidden="true" />
-            </span>
-            <span>
-              {data.awareness.caption}
-            </span>
-            <span className="human-rescue-caption-index" aria-hidden="true">03 /</span>
-          </figcaption>
-        </figure>
-        <div className="human-rescue-awareness-copy">
-          <div className="human-rescue-eyebrow">
-            {data.awareness.sectionLabel}
-          </div>
-          <h2>
-            {data.awareness.heading}
-            <span>
-              {data.awareness.highlightedText}
-            </span>
-          </h2>
-          <MobileParagraph>
-            {data.awareness.description}
-          </MobileParagraph>
-          <ul>
-            {data.awareness.observations.map((text, i) => <li key={text}>
-              <span className="human-rescue-awareness-number" aria-hidden="true">0{i + 1}</span>
-              <span>
-                {text}
-              </span>
-              <ShieldCheck size={22} aria-hidden="true" />
-            </li>)}
-          </ul>
-          <div className="human-rescue-safety">
-            <ShieldCheck size={25} aria-hidden="true" />
-            <MobileParagraph>
-              {data.awareness.safetyText}
-            </MobileParagraph>
-          </div>
-          <Link className="human-rescue-primary human-rescue-awareness-action" to="/report-human">
-            {data.awareness.buttonText}
-            <ArrowUpRight size={20} aria-hidden="true" />
-          </Link>
-        </div>
-      </section>
-
-      <section className="human-rescue-support">
-        <div className="human-rescue-wrap">
-          <div className="human-rescue-section-head">
-            <div>
-              <div className="human-rescue-eyebrow">
-                {data.involvement.sectionLabel}
-              </div>
-              <h2>
-                {data.involvement.heading}
-              </h2>
-            </div>
-            <MobileParagraph>
-              {data.involvement.description}
-            </MobileParagraph>
-          </div>
-          <div className="human-rescue-ways">
-            {ways.map((way, i) => <article className="human-rescue-way" key={i}>
-              <span className="human-rescue-way-icon">
-                <way.icon size={28} aria-hidden="true" />
-              </span>
-              <h3>
-                {way.title}
-              </h3>
-              <MobileParagraph>
-                {way.text}
-              </MobileParagraph>
-              <Link className="human-rescue-way-action" to={way.link}>
-                {way.action}
-                <span className="human-rescue-way-arrow">
-                  <ArrowUpRight size={18} aria-hidden="true" />
-                </span>
-              </Link>
-            </article>)}
-          </div>
-        </div>
-      </section>
-
-      {stories.length > 0 && <section className="human-rescue-section human-rescue-wrap human-rescue-story-section">
-        <div className="human-rescue-section-head">
-          <div>
-            <div className="human-rescue-eyebrow">
-              {data.related.sectionLabel}
-            </div>
-            <h2>
-              {stories.every(entry => entry.sample) ? 'Examples of community activities.' : data.related.heading}
-            </h2>
-          </div>
-          <Link className="human-rescue-outline" to="/activities">
-            {data.related.buttonText}
-            <ArrowUpRight size={18} aria-hidden="true" />
-          </Link>
-        </div>
-        <div className="human-rescue-stories">
-          {stories.map((story, i) => <article key={story.slug}>
-            {photo(photos.length + i)}
-            <div className="human-rescue-story-copy">
-              <span className="human-rescue-story-meta">
-                {story.category}
-                {story.sample && stories.some(other => !other.sample) && ' · Example'}
-              </span>
-              <h3>
-                <Link to={`/activities/${story.slug}`}>
-                  {story.title}
-                </Link>
-              </h3>
-              <MobileParagraph>
-                {story.summary}
-              </MobileParagraph>
-              <Link className="human-rescue-text-link human-rescue-story-action" to={`/activities/${story.slug}`}>
-                {data.related.cardButtonText}
-                <ArrowUpRight size={18} aria-hidden="true" />
-              </Link>
-            </div>
-          </article>)}
-        </div>
-      </section>}
-      <section className="human-rescue-faq">
-        <div className="human-rescue-wrap human-rescue-faq-grid">
-          <div>
-            <div className="human-rescue-eyebrow">
-              {data.faq.sectionLabel}
-            </div>
-            <h2>
-              {data.faq.heading}
-            </h2>
-          </div>
-          <div className="public-faq-grid">
-            {faqs.map(([question, answer], i) => <details key={i}>
-              <summary>
-                {question}
-                <ChevronDown size={21} aria-hidden="true" />
-              </summary>
-              <MobileParagraph>
-                {answer}
-              </MobileParagraph>
-            </details>)}
-          </div>
-        </div>
-      </section>
+      <section className="human-rescue-intro"><div className="human-rescue-wrap human-rescue-hero">
+<aside className="human-rescue-alert" aria-label="Emergency guidance"><PhoneCall size={24} aria-hidden="true" /><p><strong>Immediate danger or medical emergency? Call 112 first.</strong> Do not wait for our reply. We are not a substitute for emergency or medical services.</p><a href="tel:112">Call 112</a></aside>
+<div className="human-rescue-copy"><p className="human-rescue-eyebrow"><HandHeart size={16} aria-hidden="true" />Human Rescue</p><h1>Support when <em>it matters.</em></h1><p>Kind Pet Soul helps connect people in difficulty with suitable local support and care, according to available resources.</p><Link className="human-rescue-btn" to="/report-human">Report a Human in Need<ArrowUpRight size={18} aria-hidden="true" /></Link></div>
+<figure className="human-rescue-figure"><div className="human-rescue-frame">{photo(0, true)}</div><figcaption>Representative image</figcaption></figure></div></section>
+<section className="human-rescue-section human-rescue-tint"><div className="human-rescue-wrap"><p className="human-rescue-eyebrow"><Sprout size={16} aria-hidden="true" />How we help</p><h2>How we support people</h2><div className="human-rescue-cards"><article>{photo(1)}<div><span className="human-rescue-icon"><MapPin size={22} aria-hidden="true" /></span><h3>Coordination and emergency support</h3><p>We aim to understand the situation and point to the right local help.</p></div></article><article>{photo(2)}<div><span className="human-rescue-icon"><HeartPulse size={22} aria-hidden="true" /></span><h3>Access to professional care</h3><p>We try to help people reach qualified medical or care services.</p></div></article><article>{photo(3)}<div><span className="human-rescue-icon"><Users size={22} aria-hidden="true" /></span><h3>Continued community support</h3><p>Where possible, we follow up and connect people with community resources.</p></div></article></div></div></section>
+<section className="human-rescue-section human-rescue-dark"><div className="human-rescue-wrap human-rescue-flow"><div className="human-rescue-guide"><p className="human-rescue-eyebrow"><ClipboardCheck size={16} aria-hidden="true" />Reporting and assistance</p><h2>From report to support</h2><ul><li><span className="human-rescue-icon"><ShieldCheck size={20} aria-hidden="true" /></span><div><h3>Stay safe</h3><p>Do not put yourself in danger. Leave medical care to professionals.</p></div></li><li><span className="human-rescue-icon"><Heart size={20} aria-hidden="true" /></span><div><h3>Privacy and dignity</h3><p>Ask before helping or photographing, and share details only with those who need them.</p></div></li></ul></div>
+<ol className="human-rescue-steps"><li><span className="human-rescue-icon"><PhoneCall size={22} aria-hidden="true" /><b>1</b></span><div><h3>Contact</h3><p>Report through this website or call us.</p></div></li><li><span className="human-rescue-icon"><MapPin size={22} aria-hidden="true" /><b>2</b></span><div><h3>Share details</h3><p>Give the location, a landmark and what you can see.</p></div></li><li><span className="human-rescue-icon"><Users size={22} aria-hidden="true" /><b>3</b></span><div><h3>Review and coordination</h3><p>The information is reviewed and suitable help considered.</p></div></li><li><span className="human-rescue-icon"><Sprout size={22} aria-hidden="true" /><b>4</b></span><div><h3>Follow-up</h3><p>We follow up where possible.</p></div></li></ol></div></section>
+<section className="human-rescue-section"><div className="human-rescue-wrap"><p className="human-rescue-eyebrow"><Heart size={16} aria-hidden="true" />Ways to help</p><h2>Make a meaningful difference</h2><div className="human-rescue-ways"><Link to="/volunteer"><span className="human-rescue-icon"><Users size={24} aria-hidden="true" /></span><div><h3>Volunteer</h3><p>Give your time and skills.</p></div><ArrowUpRight size={20} aria-hidden="true" /></Link><Link to="/donate-supplies?category=human"><span className="human-rescue-icon"><Package size={24} aria-hidden="true" /></span><div><h3>Donate supplies</h3><p>Share essential items.</p></div><ArrowUpRight size={20} aria-hidden="true" /></Link><Link to="/donate"><span className="human-rescue-icon"><Heart size={24} aria-hidden="true" /></span><div><h3>Donate funds</h3><p>Support our welfare work.</p></div><ArrowUpRight size={20} aria-hidden="true" /></Link></div></div></section>
+<section className="human-rescue-section human-rescue-warm human-rescue-last"><div className="human-rescue-wrap human-rescue-two"><div className="human-rescue-side"><p className="human-rescue-eyebrow"><ShieldCheck size={16} aria-hidden="true" />Good to know</p><h2>Frequently asked questions</h2><p>Still unsure what to share or what happens next? Our team can help.</p><Link className="human-rescue-row" to="/contact">Contact Our Team<ArrowUpRight size={18} aria-hidden="true" /></Link></div><div>{faqs.map(([q, a], i) => <details key={i}><summary>{q}<ChevronDown size={20} aria-hidden="true" /></summary><p>{a}</p></details>)}</div></div></section>
       {preview !== null && <RescueViewer
         allPhotos={allPhotos}
         initial={preview}
