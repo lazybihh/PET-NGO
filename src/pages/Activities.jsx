@@ -134,16 +134,17 @@ function ActivityCard({ item, photo, mixed }) {
     <article className="act-card">
       {photo}
       <div className="act-card-body">
-        <span className="act-eyebrow">{item.category}{item.sample && mixed && ' · Example'}</span>
+        <span className="act-eyebrow">{item.category}{!PREVIEW && item.sample && mixed && ' · Example'}</span>
         <h3><Link to={url}>{item.title}</Link></h3>
-        <MobileParagraph>{item.summary}</MobileParagraph>
         <Metadata item={item} />
-        <Link className="act-read" to={url}>Read activity <ArrowUpRight size={19} /></Link>
+        <p>{item.summary}</p>
+        <Link className="act-read" to={url}>View activity <ArrowUpRight size={19} /></Link>
       </div>
     </article>
   );
 }
 
+const PREVIEW = import.meta.env.DEV || import.meta.env.VITE_CLIENT_PREVIEW === 'true';
 const pageSize = 6;
 const activityDate = item => Date.parse(item.eventDate || item.publishedAt);
 
@@ -237,31 +238,13 @@ function ActivitiesContent({ data }) {
     <div className="act-page">
       {viewer}
       <header className="act-container act-intro">
-        <nav className="act-crumb" aria-label="Breadcrumb">
-          <Link to="/">Home</Link><ChevronRight size={16} /> Activities
-        </nav>
+        <span className="act-kicker">Compassion in action</span>
         <h1>{data.heading}</h1>
-        <p>{data.intro}{visibleActivities.some(item => item.sample) && ' Examples and representative photos do not document verified NGO events.'}</p>
+        {!PREVIEW && visibleActivities.some(item => item.sample) && <p>Examples and representative photos do not document verified NGO events.</p>}
       </header>
-      {featured && (
-        <section className="act-feature-section">
-          <div className="act-container act-feature">
-            {photoButton(photos, 0)}
-            <div>
-              <span className="act-eyebrow">Featured initiative · {featured.category}{featured.sample && visibleActivities.some(other => !other.sample) && ' · Example'}</span>
-              <h2><Link to={'/activities/' + featured.slug}>{featured.title}</Link></h2>
-              <MobileParagraph>{featured.summary}</MobileParagraph>
-              <Metadata item={featured} />
-              <Link className="act-button" to={'/activities/' + featured.slug}>
-                Read activity <ArrowUpRight size={19} />
-              </Link>
-            </div>
-          </div>
-        </section>
-      )}
       <section className="act-container act-list" aria-labelledby="act-list-heading">
         <div className="act-list-top">
-          <h2 id="act-list-heading" ref={heading} tabIndex={-1}>{pinned ? 'More activities' : 'All activities'}</h2>
+          <h2 className="act-hidden" id="act-list-heading" ref={heading} tabIndex={-1}>All activities</h2>
           <div className="act-controls">
             <label className="act-search">
               <Search size={20} aria-hidden="true" />
@@ -311,6 +294,22 @@ function ActivitiesContent({ data }) {
             </div>
           )}
         </div>
+      {featured && (
+        <section className="act-feature-section">
+          <div className="act-feature">
+            {photoButton(photos, 0)}
+            <div>
+              <span className="act-eyebrow">Featured · {featured.category}{!PREVIEW && featured.sample && visibleActivities.some(other => !other.sample) && ' · Example'}</span>
+              <h2><Link to={'/activities/' + featured.slug}>{featured.title}</Link></h2>
+              <MobileParagraph>{featured.summary}</MobileParagraph>
+              <Metadata item={featured} />
+              <Link className="act-button" to={'/activities/' + featured.slug}>
+                View activity <ArrowUpRight size={19} />
+              </Link>
+            </div>
+          </div>
+        </section>
+      )}
         <div className="act-results-bar">
           <span role="status">
             {totalPages > 1 && `${start + 1}–${start + results.length} of `}
