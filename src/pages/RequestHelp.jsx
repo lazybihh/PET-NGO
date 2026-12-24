@@ -2,9 +2,8 @@ import MobileParagraph from '../components/MobileParagraph';
 import PageLoading from '../components/PageLoading';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronDown, ArrowUpRight, Image as ImageIcon, ShieldCheck } from 'lucide-react';
+import { ChevronDown, ArrowUpRight, ShieldCheck } from 'lucide-react';
 import { useSettings, fillSettingsTokens } from '../services/settingsService';
-import { imageUrl } from '../services/api';
 import { submitInvolvement, useGetInvolved } from '../services/getInvolvedService';
 import './RequestHelp.css';
 
@@ -244,9 +243,24 @@ function RequestHelpForm({ form, fill }) {
 export default function RequestHelp() {
   const { settings } = useSettings();
   const { content, error, retry } = useGetInvolved('request-help');
-  const [imageReady, setImageReady] = useState(false);
-  const [imageFailed, setImageFailed] = useState(false);
   const fill = value => fillSettingsTokens(value, settings);
+  const [side, setSide] = useState(null);
+  useEffect(() => {
+    if (!side) return undefined;
+    const header = document.querySelector('header');
+    const fit = () => {
+      const top = (header?.getBoundingClientRect().height || 90) + 12;
+      side.style.setProperty('--top', `${top}px`);
+      side.classList.toggle('is-sticky', window.innerWidth >= 1024 && side.offsetHeight <= window.innerHeight - top - 16);
+    };
+    const observer = new ResizeObserver(fit);
+    observer.observe(side);
+    if (header) observer.observe(header);
+    window.addEventListener('resize', fit);
+    fit();
+    return () => { observer.disconnect(); window.removeEventListener('resize', fit); };
+  }, [side]);
+
 
   if (!content && !error) return <PageLoading />;
   if (!content) {
@@ -261,35 +275,26 @@ export default function RequestHelp() {
     </main>;
   }
 
-  const introImage = content.introduction.image ? imageUrl(content.introduction.image) : '';
   const banner = content.banner;
   const intro = content.introduction;
   return <main className="help-page">
     <section className="help-hero">
-      <img width="1920" height="427" src={imageUrl(banner.image)} alt={banner.alt} />
-      <div className="help-container help-hero-inner">
-        <h1 className="help-sr">{fill(banner.title)}</h1>
-        <nav aria-label="Breadcrumb" className="help-crumb"><Link to="/">Home</Link><span>›</span><span>{fill(banner.title)}</span></nav>
-      </div>
-    </section>
-    <section className="help-section">
-      <div className="help-container help-intro">
-        <div>
-          <span className="help-eyebrow">{fill(intro.label)}</span>
-          <h2>{fill(intro.heading)}</h2>
-          {intro.paragraphs.map((paragraph, index) => <MobileParagraph key={index}>{fill(paragraph)}</MobileParagraph>)}
-          <a className="help-button" href="#help-form">{fill(intro.buttonText)} <ArrowUpRight size={18} /></a>
-        </div>
-        <div className="help-photo">
-          {(!imageReady || imageFailed || !introImage) && <div className="help-placeholder"><ImageIcon size={36} />{imageFailed && <span>Photograph unavailable</span>}</div>}
-          {introImage && !imageFailed && <img key={introImage} src={introImage} alt={intro.imageAlt} hidden={!imageReady} onLoad={() => setImageReady(true)} onError={() => setImageFailed(true)} />}
+      <div className="help-container">
+        <nav aria-label="Breadcrumb" className="help-crumb"><Link to="/">Home</Link><span aria-hidden="true">/</span><span aria-current="page">{fill(banner.title)}</span></nav>
+        <div className="help-intro">
+          <div>
+            <span className="help-eyebrow">{fill(intro.label)}</span>
+            <h1>{fill(intro.heading)}</h1>
+            {intro.paragraphs.map((paragraph, index) => <MobileParagraph key={index}>{fill(paragraph)}</MobileParagraph>)}
+          </div>
+          <svg className="help-draw" viewBox="0 0 220 150" aria-hidden="true"><path className="help-blob" d="M30 80C10 20 90-5 140 15s90 50 55 100S45 160 30 80Z"/><path d="M108 146v-12q0-10-10-18L84 104V78q0-8-7-8t-7 8v38q0 8 6 15l16 17M112 146v-12q0-10 10-18l14-12V78q0-8 7-8t7 8v38q0 8-6 15l-16 17M110 58c-7-12-27-2-15 11l15 13 15-13c12-13-8-23-15-11z"/><path className="help-leaf" d="M14 142q4-40 24-64M20 120q-18-2-18-18 18 0 18 18M27 101q18-1 21-17-19-1-21 17"/></svg>
         </div>
       </div>
     </section>
     <section className="help-section" id="help-form">
       <div className="help-container help-form-layout">
         <RequestHelpForm form={content.form} fill={fill} />
-        <aside className="help-sidebar">
+        <aside ref={setSide} className="help-sidebar">
           <ShieldCheck size={34} aria-hidden="true" />
           {content.additional.sidebar.map((block, index) => <div key={block.id}>
             {index > 0 && <hr />}
