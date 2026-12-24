@@ -10,33 +10,30 @@ import './HumanRescue.css';
 const tabs = [
   ['banner', 'Banner'],
   ['introduction', 'Introduction'],
-  ['approach', 'Our Approach'],
-  ['recoveryAwareness', 'Recovery & Awareness'],
-  ['involvement', 'Get Involved'],
+  ['approach', 'Support Areas'],
+  ['journey', 'Reporting & Guidance'],
+  ['related', 'Related Activities'],
+  ['involvement', 'Ways to Help'],
+  ['photographs', 'Photographs'],
   ['faq', 'FAQs'],
   ['metadata', 'SEO']
 ];
 const sectionPaths = {
   banner: [['banner']],
-  introduction: [['introduction'], ['photographs', 'photo1']],
-  approach: [['emergency'], ['approach'], ['photographs', 'photo2'], ['photographs', 'photo3']],
-  recoveryAwareness: [
-    ['journey'],
-    ['awareness'],
-    ['related'],
-    ['photographs', 'photo4'],
-    ['photographs', 'photo5']
-  ],
+  introduction: [['introduction']],
+  approach: [['approach']],
+  journey: [['journey'], ['awareness']],
+  related: [['related']],
   involvement: [['involvement']],
+  photographs: [['photographs']],
   faq: [['faq']],
   metadata: [['metadata']]
 };
 const photoLabels = {
-  "photo1": "Introduction",
-  "photo2": "Rescue and protection",
-  "photo3": "Medical assistance",
-  "photo4": "Recovery and rehabilitation",
-  "photo5": "Awareness"
+  photo1: 'Introduction',
+  photo2: 'Coordination and emergency support',
+  photo3: 'Access to professional care',
+  photo4: 'Continued community support'
 };
 const fieldLabels = {
   "sectionLabel": "Section label",
@@ -187,6 +184,9 @@ export default function HumanRescue() {
     const controller = new AbortController();
     getAdminHumanRescue(controller.signal).then(data => {
       if (controller.signal.aborted) return;
+      if (!Array.isArray(data.awareness?.guidance) || data.awareness.guidance.length !== 2 || typeof data.faq?.description !== 'string' || typeof data.faq?.buttonText !== 'string') {
+        throw new Error('The backend is returning an older page schema. Apply the matching server update and restart the backend, then try again.');
+      }
       setContent(data);
       setFiles({});
       setDirty(false);
@@ -264,31 +264,18 @@ export default function HumanRescue() {
     );
   }
 
-  function renderFields(object, path) {
-    return Object.entries(object).map(([key, value]) => {
-      if (path[0] === 'related' && key === 'recordIds') return null;
-      const nextPath = [...path, key];
-      if (Array.isArray(value)) {
-        return (
-          <div className="adm-human-rescue-fields" key={key}>
-            {value.map((item, index) => (
-              <section className="adm-human-rescue-subcard" key={index}>
-                <h3>
-                  {key === 'steps'
-                    ? 'Step'
-                    : key === 'supplies' ? 'Supply' : key === 'observations' ? 'Observation' : 'Card'}
-                  {index + 1}
-                </h3>
-                {typeof item === 'string'
-                  ? field([...nextPath, index], `Item ${index + 1}`)
-                  : renderFields(item, [...nextPath, index])}
-              </section>
-            ))}
-          </div>
-        );
-      }
-      return field(nextPath);
-    });
+  function fields(section, keys) {
+    return keys.map(key => field([section, key]));
+  }
+
+  function rows(path, label) {
+    return get(path).map((item, index) => (
+      <section className="adm-human-rescue-subcard" key={index}>
+        <h3>{label} {index + 1}</h3>
+        {field([...path, index, 'title'])}
+        {field([...path, index, 'text'])}
+      </section>
+    ));
   }
 
   function moveFaq(index, delta) {
@@ -372,37 +359,39 @@ export default function HumanRescue() {
     );
     if (tab === 'introduction') return (
       <div className="adm-human-rescue-fields">
-        {renderFields(content.introduction, ['introduction'])}
-        {renderPhotographs(['photo1'])}
+        <p className="adm-human-rescue-hint">The emergency warning and 112 telephone link are fixed safety information.</p>
+        {fields('introduction', ['sectionLabel', 'heading', 'highlightedText', 'description', 'buttonText', 'caption'])}
       </div>
     );
     if (tab === 'approach') return (
       <div className="adm-human-rescue-fields">
-        <section className="adm-human-rescue-subcard">
-          <h3>Emergency assistance</h3>
-          {renderFields(content.emergency, ['emergency'])}
-        </section>
-        {renderFields(content.approach, ['approach'])}
-        {renderPhotographs(['photo2', 'photo3'])}
+        {fields('approach', ['sectionLabel', 'heading'])}
+        {rows(['approach', 'cards'], 'Support card')}
       </div>
     );
-    if (tab === 'recoveryAwareness') return (
+    if (tab === 'journey') return (
       <div className="adm-human-rescue-fields">
-        {renderFields(content.journey, ['journey'])}
-        {renderFields(content.awareness, ['awareness'])}
-        <section className="adm-human-rescue-subcard">
-          <h3>Related activities</h3>
-          {renderFields(content.related, ['related'])}
-          {renderRelatedSelection()}
-        </section>
-        {renderPhotographs(['photo4', 'photo5'])}
+        {fields('journey', ['sectionLabel', 'heading'])}
+        <h3>Safety and privacy guidance</h3>
+        {rows(['awareness', 'guidance'], 'Guidance row')}
+        <h3>Reporting steps</h3>
+        {rows(['journey', 'steps'], 'Step')}
       </div>
     );
     if (tab === 'involvement') return (
       <div className="adm-human-rescue-fields">
-        {renderFields(content.involvement, ['involvement'])}
+        {fields('involvement', ['sectionLabel', 'heading'])}
+        {rows(['involvement', 'cards'], 'Support link')}
+        <p className="adm-human-rescue-hint">The three links lead to volunteering, human supply donations and financial donations in that order.</p>
       </div>
     );
+    if (tab === 'related') return (
+      <div className="adm-human-rescue-fields">
+        {fields('related', ['sectionLabel', 'heading', 'buttonText', 'cardButtonText'])}
+        {renderRelatedSelection()}
+      </div>
+    );
+    if (tab === 'photographs') return renderPhotographs(Object.keys(photoLabels));
     if (tab === 'metadata') return (
       <div className="adm-human-rescue-fields">
         {field(['metadata', 'title'], 'Page title')}
@@ -414,6 +403,8 @@ export default function HumanRescue() {
       <div className="adm-human-rescue-fields">
         {field(['faq', 'sectionLabel'])}
         {field(['faq', 'heading'])}
+        {field(['faq', 'description'], 'Contact description')}
+        {field(['faq', 'buttonText'], 'Contact button label')}
         <div className="adm-human-rescue-row">
           <h3>Questions ({content.faq.items.length})</h3>
           <button
@@ -467,11 +458,7 @@ export default function HumanRescue() {
         ))}
       </div>
     );
-    return (
-      <div className="adm-human-rescue-fields">
-        {renderFields(content[tab], [tab])}
-      </div>
-    );
+    return null;
   }
 
   async function save(event) {
@@ -527,7 +514,7 @@ export default function HumanRescue() {
         <div>
           <span className="adm-human-rescue-kicker">OUR WORK / HUMAN RESCUE</span>
           <h1>Human Rescue</h1>
-          <p>Manage page content, photographs and frequently asked questions.</p>
+          <p>Manage page content, photographs, related activities and frequently asked questions.</p>
         </div>
         <Link
           className="adm-human-rescue-secondary"
@@ -589,7 +576,7 @@ export default function HumanRescue() {
                 {!success && !error && <p>
                   {dirty ? 'Unsaved changes' : 'All changes saved'}
                 </p>}
-                {content.updatedAt && <span className="adm-human-rescue-hint">Last saved: {new Date(content.updatedAt).toLocaleString()}</span>}
+                {content.updatedAt && <span className="adm-human-rescue-hint">Last saved: {new Date(content.updatedAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}</span>}
               </div>
               <div className="adm-human-rescue-save-actions">
                 <button
