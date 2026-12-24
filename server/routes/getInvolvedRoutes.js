@@ -1,7 +1,8 @@
 import { Router } from 'express';
 import path from 'node:path';
 import { readFile } from 'node:fs/promises';
-import { Animal, animalContent } from '../models/Adoption.js';
+import { Adoption, Animal, animalContent } from '../models/Adoption.js';
+import { profileTemplates } from '../models/adoptionProfileFields.js';
 import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import { rateLimit } from 'express-rate-limit';
@@ -766,10 +767,13 @@ router.post('/admin/get-involved/rehome-pet/requests/:id/adoption-draft', requir
   const request = await InvolvementRequest.findOne({ _id: id, type: 'rehome-pet' }).lean();
   if (!request) throw missing('Record not found.');
   if (request.status !== 'accepted' || request.archived || !request.ownershipConsent || request.revision !== body.revision) throw conflict('Save an accepted, active request before creating a draft.');
+  const catalog = await Adoption.findOne({key:'adoption'}).lean();
+  if (!catalog) return res.status(503).json({message:'Adoption fields are unavailable.'});
+  const serialize = animal => animalContent(animal,true,catalog.optionSets,catalog.fieldDefinitions);
   const existing = await Animal.findById(id).lean();
   if (existing) {
     if (existing.slug !== `rehome-${id.toLowerCase()}`) throw conflict('Unable to link the existing animal record.');
-    return noStore(res).json({ animal: animalContent(existing, true), existing: true });
+    return noStore(res).json({ animal: serialize(existing), existing: true });
   }
   const approved = new Set([...(request.photoFilenames || []), request.photoFilename].filter(Boolean));
   if (body.photos.some(name => typeof name !== 'string' || !/^[a-f0-9-]{36}\.webp$/.test(name) || !approved.has(name))) throw badRequest('Select only photographs from this request.');
@@ -787,8 +791,8 @@ router.post('/admin/get-involved/rehome-pet/requests/:id/adoption-draft', requir
     writeAttempted = true;
     const animal = await Animal.create({ _id: id, slug: `rehome-${id.toLowerCase()}`,
       name: request.petName, species: body.species, age: body.age, gender: body.gender,
-      breed: request.breed, images, published: false, featured: false, sample: false });
-    return noStore(res).status(201).json({ animal: animalContent(animal, true), existing: false });
+      breed: request.breed, images, profileFields: profileTemplates(catalog), published: false, featured: false, sample: false });
+    return noStore(res).status(201).json({ animal: serialize(animal), existing: false });
   } catch (error) {
     // A network failure can be ambiguous: never remove files referenced by a
     // committed draft. If the outcome cannot be read, leave files for repair.
@@ -796,7 +800,7 @@ router.post('/admin/get-involved/rehome-pet/requests/:id/adoption-draft', requir
       const saved = await Animal.findById(id).lean();
       if (saved?.slug === `rehome-${id.toLowerCase()}`) {
         await Promise.all(images.filter(url => !saved.images.includes(url)).map(url => deleteImage(url, 'adoption')));
-        return noStore(res).json({ animal: animalContent(saved, true), existing: true });
+        return noStore(res).json({ animal: serialize(saved), existing: true });
       }
     }
     await Promise.all(images.map(url => deleteImage(url, 'adoption')));
