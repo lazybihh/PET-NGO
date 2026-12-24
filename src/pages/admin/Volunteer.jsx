@@ -1,59 +1,14 @@
 import { useAdminNavigationGuard } from './AdminLayout';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowDown, ArrowUp, ArrowUpRight, Image as ImageIcon, Plus, Save, Trash2 } from 'lucide-react';
-import { imageUrl } from '../../services/api';
+import { ArrowDown, ArrowUp, ArrowUpRight, Plus, Save, Trash2 } from 'lucide-react';
 import { getAdminGetInvolved, getInvolvedTypes, updateGetInvolved } from '../../services/getInvolvedService';
 import './Volunteer.css';
 
 const type = 'volunteer';
 const meta = getInvolvedTypes[type];
-const tabs = [['banner', 'Banner'], ['introduction', 'Introduction'], ['form', 'Form'], ['additional', 'Additional Content']];
+const tabs = [['banner', 'Page title'], ['introduction', 'Introduction'], ['form', 'Form'], ['additional', 'Additional Content']];
 const tokenHint = 'You can use {organization}, {email}, {phone}, {location} and {address}. These values come from Site Settings.';
-
-function Photo({ source, file, label }) {
-  const [preview, setPreview] = useState('');
-  const [failed, setFailed] = useState('');
-  useEffect(() => {
-    if (!file) { setPreview(''); return undefined; }
-    const url = URL.createObjectURL(file);
-    setPreview(url);
-    setFailed('');
-    return () => URL.revokeObjectURL(url);
-  }, [file]);
-  const src = file ? preview : imageUrl(source);
-  return <div className="adm-vol-photo">
-    {src && failed !== src ? <img src={src} alt={label} onError={() => setFailed(src)} /> : <><ImageIcon size={28} /><span>No image</span></>}
-  </div>;
-}
-
-function ImageField({ label, source, file, onFile, onRemove, onCancel, note }) {
-  const [error, setError] = useState('');
-  return <div className="adm-vol-image-field">
-    <strong>{label}</strong>
-    <Photo source={source} file={file} label={label} />
-    <label className="adm-vol-file">
-      {source || file ? 'Replace image' : 'Upload image'}
-      <input type="file" accept="image/jpeg,image/png,image/webp" onChange={event => {
-        const selected = event.target.files?.[0];
-        event.target.value = '';
-        if (!selected) return;
-        if (!['image/jpeg', 'image/png', 'image/webp'].includes(selected.type) || selected.size > 5 * 1024 * 1024) {
-          setError('Choose a JPEG, PNG or WebP image up to 5 MB.');
-          return;
-        }
-        setError('');
-        onFile(selected);
-      }} />
-    </label>
-    {note && <p className="adm-vol-hint">{note}</p>}
-    <div className="adm-vol-controls">
-      {file && <button type="button" onClick={onCancel}>Cancel upload</button>}
-      {onRemove && (source || file) && <button type="button" onClick={onRemove}>Remove image</button>}
-    </div>
-    {error && <p role="alert" className="adm-vol-error">{error}</p>}
-  </div>;
-}
 
 function Field({ label, value, onChange, multiline = false, maxLength = 180, rows = 3, hint, required = true }) {
   const props = { value: value || '', onChange: event => onChange(event.target.value), maxLength, required };
@@ -200,14 +155,13 @@ function FaqEditor({ faqs, onChange }) {
 export default function AdminVolunteer() {
   const [content, setContent] = useState(null);
   const [saved, setSaved] = useState(null);
-  const [files, setFiles] = useState({});
   const [tab, setTab] = useState('banner');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [attempt, setAttempt] = useState(0);
   const busy = useRef(false);
-  const dirty = Boolean(content && (JSON.stringify(content) !== JSON.stringify(saved) || Object.keys(files).length));
+  const dirty = Boolean(content && (JSON.stringify(content) !== JSON.stringify(saved)));
   useAdminNavigationGuard(dirty, saving);
 
   useEffect(() => {
@@ -240,19 +194,10 @@ export default function AdminVolunteer() {
   }
   const patch = (section, key, value) => change(next => { next[section][key] = value; });
   const field = (section, key, label, options = {}) => <Field key={`${section}.${key}`} label={label} value={content[section][key]} onChange={value => patch(section, key, value)} {...options} />;
-  function setFile(slot, file) {
-    setFiles(previous => {
-      const next = { ...previous };
-      if (file) next[slot] = file; else delete next[slot];
-      return next;
-    });
-    setSuccess('');
-  }
   function discard() {
     if (!dirty || !window.confirm('Discard unsaved Volunteer changes?')) return;
     setContent(saved);
     if (saved) setSaved(structuredClone(saved));
-    setFiles({});
     setError('');
     setSuccess('');
   }
@@ -270,10 +215,9 @@ export default function AdminVolunteer() {
         block.steps = (block.steps || []).map(step => String(step).trim()).filter(Boolean);
       });
       payload.introduction.paragraphs = payload.introduction.paragraphs.map(paragraph => String(paragraph).trim());
-      const result = await updateGetInvolved(type, payload, files);
+      const result = await updateGetInvolved(type, payload);
       setContent(result);
       setSaved(structuredClone(result));
-      setFiles({});
       setSuccess('Volunteer page saved. The public Volunteer page is now updated.');
     } catch (err) {
       setError(err.message);
@@ -307,13 +251,7 @@ export default function AdminVolunteer() {
         <fieldset disabled={saving} className="adm-vol-fieldset">
           {tab === 'banner' && <div className="adm-vol-fields">
             {field('banner', 'title', 'Page title and breadcrumb label', { maxLength: 100 })}
-            <div className="adm-vol-grid">
-              <ImageField label="Banner image" source={content.banner.image} file={files.banner} onFile={file => setFile('banner', file)} onCancel={() => setFile('banner', null)} note="Keep the existing wide banner proportions (1920 × 427). JPEG, PNG or WebP up to 5 MB." />
-              <div className="adm-vol-fields">
-                {field('banner', 'alt', 'Banner alt text', { maxLength: 300, multiline: true, rows: 3 })}
-                <p className="adm-vol-hint">Alt text describes the banner for people who use screen readers.</p>
-              </div>
-            </div>
+
           </div>}
 
           {tab === 'introduction' && <div className="adm-vol-fields">
@@ -326,14 +264,7 @@ export default function AdminVolunteer() {
                 {content.introduction.paragraphs.length > 1 && <button type="button" className="adm-vol-danger" aria-label={`Remove paragraph ${index + 1}`} onClick={() => { if (window.confirm('Remove this paragraph?')) change(next => { next.introduction.paragraphs.splice(index, 1); }); }}><Trash2 size={17} /></button>}
               </div>)}
             </div>
-            {field('introduction', 'buttonText', 'Introduction button label', { maxLength: 80 })}
-            <div className="adm-vol-subcard">
-              <h3>Introduction photograph</h3>
-              <div className="adm-vol-grid">
-                <ImageField label="Photograph" source={content.introduction.image} file={files.intro} onFile={file => setFile('intro', file)} onCancel={() => setFile('intro', null)} onRemove={() => { patch('introduction', 'image', ''); setFile('intro', null); }} note="Existing square/gold-shadow frame is preserved." />
-                {field('introduction', 'imageAlt', 'Photograph alt text', { maxLength: 300, multiline: true, rows: 3, hint: 'Required when a photograph is set.' })}
-              </div>
-            </div>
+
           </div>}
 
           {tab === 'form' && <div className="adm-vol-fields">
@@ -351,8 +282,8 @@ export default function AdminVolunteer() {
               <div className="adm-vol-grid">
                 {field('form', 'fullNameLabel', 'Full name label', { maxLength: 80 })}
                 {field('form', 'phoneLabel', 'Mobile number label', { maxLength: 80 })}
-                {field('form', 'phonePlaceholder', 'Mobile placeholder', { maxLength: 100 })}
-                {field('form', 'phoneHelp', 'Mobile help text', { maxLength: 300 })}
+                {field('form', 'phonePlaceholder', 'Mobile placeholder', { maxLength: 100, required: false })}
+                {field('form', 'phoneHelp', 'Mobile help text', { maxLength: 300, required: false })}
                 {field('form', 'emailLabel', 'Email label', { maxLength: 80 })}
                 {field('form', 'localityLabel', 'City or locality label', { maxLength: 80 })}
                 {field('form', 'ageGroupLabel', 'Age group label', { maxLength: 80 })}
