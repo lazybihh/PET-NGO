@@ -39,7 +39,7 @@ const DESKTOP = '(min-width: 1200px)';
 
 export default function Navbar() {
   const { settings, status } = useSettings();
-  const { branding } = settings;
+  const { branding, navbar } = settings;
   const contact = contactDetails(settings.contact);
   const emergency = settings.emergencyContact;
   const emergencyHref = emergency?.enabled ? emergencyPhoneLink(emergency.phone) : '';
@@ -47,6 +47,7 @@ export default function Navbar() {
 
   const [open, setOpen] = useState('');
   const [menu, setMenu] = useState(false);
+  const [stuck, setStuck] = useState(false);
   const header = useRef(null);
   const toggle = useRef(null);
   const timer = useRef();
@@ -55,6 +56,14 @@ export default function Navbar() {
   const show = label => { clearTimeout(timer.current); setOpen(label); };
   const hideSoon = () => { clearTimeout(timer.current); timer.current = setTimeout(() => setOpen(''), 220); };
   const isCurrent = item => item.children?.some(([, to]) => pathname === to || pathname.startsWith(`${to}/`));
+
+  useEffect(() => {
+    const update = () => setStuck(window.matchMedia(DESKTOP).matches && header.current?.getBoundingClientRect().top < 0);
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    return () => { window.removeEventListener('scroll', update); window.removeEventListener('resize', update); };
+  }, []);
 
   useEffect(close, [pathname]);
 
@@ -103,13 +112,14 @@ export default function Navbar() {
 
   return (
     <header
-      className="nav-header"
+      className={`nav-header${stuck ? ' is-stuck' : ''}`}
       ref={header}
       onBlur={event => { if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) close(); }}
     >
       {menu && <div className="nav-scrim" aria-hidden="true" onClick={close} />}
 
       <div className="nav-card">
+        <div className="nav-upper">
         <div className="nav-bar">
           <Link to="/" className="nav-brand" onClick={close}>
             <img src={imageUrl(branding.logo) || '/images/branding/logo.webp'} alt={branding.logoAlt} />
@@ -119,6 +129,36 @@ export default function Navbar() {
             </span>
           </Link>
 
+          <div className="nav-mission">
+            <div className="nav-mission-label">{navbar.missionLabel}</div>
+            <strong>{navbar.missionLineOne}<br />{navbar.missionLineTwo}</strong>
+          </div>
+          <button
+            type="button"
+            ref={toggle}
+            className="nav-toggle"
+            aria-label={menu ? 'Close navigation' : 'Open navigation'}
+            aria-expanded={menu}
+            aria-controls="nav-menu"
+            onClick={() => { setMenu(!menu); setOpen(''); }}
+          >
+            {menu ? <X key="close" size={26} aria-hidden="true" /> : <Menu key="open" size={26} aria-hidden="true" />}
+          </button>
+        </div>
+        <div className="nav-primary-actions">
+          <Link to="/report-rescue" className="nav-rescue" onClick={close}>
+            <PawPrint size={22} aria-hidden="true" />
+            <span className="nav-action-text"><strong>Report a Rescue</strong></span>
+          </Link>
+
+          <Link to="/donate" className="nav-donate" onClick={close}>
+            <Heart size={17} aria-hidden="true" />
+            <span className="nav-action-text"><strong>Donate Now</strong></span>
+          </Link>
+
+        </div>
+
+        </div>
           <nav className="nav-links" aria-label="Main navigation">
             <ul>
               {items.map(item => item.children ? (
@@ -158,23 +198,6 @@ export default function Navbar() {
             </ul>
           </nav>
 
-          <Link to="/donate" className="nav-donate" onClick={close}>
-            <Heart size={17} aria-hidden="true" />
-            Donate Now
-          </Link>
-
-          <button
-            type="button"
-            ref={toggle}
-            className="nav-toggle"
-            aria-label={menu ? 'Close navigation' : 'Open navigation'}
-            aria-expanded={menu}
-            aria-controls="nav-menu"
-            onClick={() => { setMenu(!menu); setOpen(''); }}
-          >
-            {menu ? <X key="close" size={26} aria-hidden="true" /> : <Menu key="open" size={26} aria-hidden="true" />}
-          </button>
-        </div>
 
         <nav id="nav-menu" className={`nav-menu${menu ? ' is-open' : ''}`} aria-label="Mobile navigation" inert={!menu}>
           <div className="nav-menu-clip">
