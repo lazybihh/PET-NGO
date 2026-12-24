@@ -4,7 +4,9 @@ import { imageUrl } from '../services/api';
 import { useSettings, contactDetails, usePageMetadata } from '../services/settingsService';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, MapPin, ChevronRight, ChevronLeft, ChevronDown, Maximize2, X, HandHeart, PhoneCall, ShieldCheck, HeartPulse, Sprout, ClipboardCheck, ClipboardList, MessageCircle, Utensils, Package, Users, Heart } from 'lucide-react';
+import { ArrowUpRight, MapPin, ChevronRight, ChevronLeft, ChevronDown, Maximize2, X, HandHeart, PhoneCall, ShieldCheck, HeartPulse, Sprout, ClipboardCheck, Package, Users, Heart } from 'lucide-react';
+import { useMedia } from '../services/mediaService';
+import { selectRelatedRecords } from '../data/mediaData';
 import './HumanRescue.css';
 
 
@@ -107,7 +109,7 @@ function RescueViewer({ initial, onClose, trigger, allPhotos }) {
         </button>
         {failed
           ? <p>Photograph unavailable</p>
-          : <img src={photo.src} alt={photo.alt} onError={() => setFailed(true)} />}
+          : <img key={photo.src} src={photo.src} alt={photo.alt} onError={() => setFailed(true)} />}
         <button
           type="button"
           className="human-rescue-next"
@@ -127,6 +129,7 @@ function RescueViewer({ initial, onClose, trigger, allPhotos }) {
 }
 
 export default function HumanRescue() {
+  const { data: media } = useMedia('activities');
   const { settings } = useSettings();
   const contact = contactDetails(settings.contact);
   const [preview, setPreview] = useState(null);
@@ -172,21 +175,19 @@ export default function HumanRescue() {
     </section>
     </main>
   );
-  const photoDefaults = ['intro', 'coordination', 'care', 'support', 'awareness'];
-  // Admin uploads take priority; otherwise use the selected bundled photograph.
-  const photos = [
-    ['/images/report-human.jpg', 'A volunteer offers a blanket to an elderly man'],
-    ['/images/home-human-rescue.jpg', 'A volunteer supports an elderly man as he walks'],
-    ['/images/human-rescue-care.jpg', 'A doctor talks with an elderly patient'],
-    ['/images/human-rescue-support.jpg', 'A volunteer hands clothing to an elderly man']
-  ].map(([src, alt], index) => {
-    const item = data.photographs['photo' + (index + 1)];
-    return item?.src?.startsWith('/uploads/')
-      ? { ...item, src: imageUrl(item.src) }
-      : { src, alt, caption: 'Representative image' };
+  const activities = selectRelatedRecords(media.records, data.related.recordIds).filter(r => import.meta.env.DEV || !r.sample);
+  const fallbackPhotos = ['/images/report-human.jpg', '/images/home-human-rescue.jpg', '/images/human-rescue-care.jpg', '/images/human-rescue-support.jpg'];
+  const defaultGuidance = [
+    { title: 'Stay safe', text: 'Do not put yourself in danger. Leave medical care to professionals.' },
+    { title: 'Privacy and dignity', text: 'Ask before helping or photographing, and share details only with those who need them.' }
+  ];
+  const photos = ['photo1', 'photo2', 'photo3', 'photo4'].map((key, index) => {
+    const item = data.photographs[key];
+    return { ...item, src: imageUrl(item.src || fallbackPhotos[index]) };
   });
   const allPhotos = [
-    ...photos
+    ...photos,
+    ...activities.map(item => ({ src: imageUrl(item.coverImage), alt: item.coverAlt, caption: item.title }))
   ];
   const faqs = data.faq.items.map(({ question, answer }) => [question, answer]);
   const photo = (index, eager = false) => <RescuePhoto
@@ -195,7 +196,7 @@ export default function HumanRescue() {
     eager={eager}
     onOpen={event => {
       trigger.current = event.currentTarget;
-      setPreview(index);
+      setPreview({ index, photos: allPhotos });
     }}
   />;
   return (
@@ -203,7 +204,7 @@ export default function HumanRescue() {
       <header className="human-rescue-banner">
         <img
           src={imageUrl(data.banner.image || '/images/banner-share.jpg')}
-          alt={data.banner.image ? data.banner.alt : 'Kind Pet Soul'}
+          alt={data.banner.alt}
           width={1920}
           height={427}
         />
@@ -221,18 +222,103 @@ export default function HumanRescue() {
           </nav>
         </div>
       </header>
-      <section className="human-rescue-intro"><div className="human-rescue-wrap human-rescue-hero">
-<aside className="human-rescue-alert" aria-label="Emergency guidance"><PhoneCall size={24} aria-hidden="true" /><p><strong>Immediate danger or medical emergency? Call 112 first.</strong> Do not wait for our reply. We are not a substitute for emergency or medical services.</p><a href="tel:112">Call 112</a></aside>
-<div className="human-rescue-copy"><p className="human-rescue-eyebrow"><HandHeart size={16} aria-hidden="true" />Human Rescue</p><h1>Support when <em>it matters.</em></h1><p>Kind Pet Soul helps connect people in difficulty with suitable local support and care, according to available resources.</p><Link className="human-rescue-btn" to="/report-human">Report a Human in Need<ArrowUpRight size={18} aria-hidden="true" /></Link></div>
-<figure className="human-rescue-figure"><div className="human-rescue-frame">{photo(0, true)}</div><figcaption>Representative image</figcaption></figure></div></section>
-<section className="human-rescue-section human-rescue-tint"><div className="human-rescue-wrap"><p className="human-rescue-eyebrow"><Sprout size={16} aria-hidden="true" />How we help</p><h2>How we support people</h2><div className="human-rescue-cards"><article>{photo(1)}<div><span className="human-rescue-icon"><MapPin size={22} aria-hidden="true" /></span><h3>Coordination and emergency support</h3><p>We aim to understand the situation and point to the right local help.</p></div></article><article>{photo(2)}<div><span className="human-rescue-icon"><HeartPulse size={22} aria-hidden="true" /></span><h3>Access to professional care</h3><p>We try to help people reach qualified medical or care services.</p></div></article><article>{photo(3)}<div><span className="human-rescue-icon"><Users size={22} aria-hidden="true" /></span><h3>Continued community support</h3><p>Where possible, we follow up and connect people with community resources.</p></div></article></div></div></section>
-<section className="human-rescue-section human-rescue-dark"><div className="human-rescue-wrap human-rescue-flow"><div className="human-rescue-guide"><p className="human-rescue-eyebrow"><ClipboardCheck size={16} aria-hidden="true" />Reporting and assistance</p><h2>From report to support</h2><ul><li><span className="human-rescue-icon"><ShieldCheck size={20} aria-hidden="true" /></span><div><h3>Stay safe</h3><p>Do not put yourself in danger. Leave medical care to professionals.</p></div></li><li><span className="human-rescue-icon"><Heart size={20} aria-hidden="true" /></span><div><h3>Privacy and dignity</h3><p>Ask before helping or photographing, and share details only with those who need them.</p></div></li></ul></div>
-<ol className="human-rescue-steps"><li><span className="human-rescue-icon"><PhoneCall size={22} aria-hidden="true" /><b>1</b></span><div><h3>Contact</h3><p>Report through this website or call us.</p></div></li><li><span className="human-rescue-icon"><MapPin size={22} aria-hidden="true" /><b>2</b></span><div><h3>Share details</h3><p>Give the location, a landmark and what you can see.</p></div></li><li><span className="human-rescue-icon"><Users size={22} aria-hidden="true" /><b>3</b></span><div><h3>Review and coordination</h3><p>The information is reviewed and suitable help considered.</p></div></li><li><span className="human-rescue-icon"><Sprout size={22} aria-hidden="true" /><b>4</b></span><div><h3>Follow-up</h3><p>We follow up where possible.</p></div></li></ol></div></section>
-<section className="human-rescue-section"><div className="human-rescue-wrap"><p className="human-rescue-eyebrow"><Heart size={16} aria-hidden="true" />Ways to help</p><h2>Make a meaningful difference</h2><div className="human-rescue-ways"><Link to="/volunteer"><span className="human-rescue-icon"><Users size={24} aria-hidden="true" /></span><div><h3>Volunteer</h3><p>Give your time and skills.</p></div><ArrowUpRight size={20} aria-hidden="true" /></Link><Link to="/donate-supplies?category=human"><span className="human-rescue-icon"><Package size={24} aria-hidden="true" /></span><div><h3>Donate supplies</h3><p>Share essential items.</p></div><ArrowUpRight size={20} aria-hidden="true" /></Link><Link to="/donate"><span className="human-rescue-icon"><Heart size={24} aria-hidden="true" /></span><div><h3>Donate funds</h3><p>Support our welfare work.</p></div><ArrowUpRight size={20} aria-hidden="true" /></Link></div></div></section>
-<section className="human-rescue-section human-rescue-warm human-rescue-last"><div className="human-rescue-wrap human-rescue-two"><div className="human-rescue-side"><p className="human-rescue-eyebrow"><ShieldCheck size={16} aria-hidden="true" />Good to know</p><h2>Frequently asked questions</h2><p>Still unsure what to share or what happens next? Our team can help.</p><Link className="human-rescue-row" to="/contact">Contact Our Team<ArrowUpRight size={18} aria-hidden="true" /></Link></div><div>{faqs.map(([q, a], i) => <details key={i}><summary>{q}<ChevronDown size={20} aria-hidden="true" /></summary><p>{a}</p></details>)}</div></div></section>
+      <section className="human-rescue-intro">
+        <div className="human-rescue-wrap human-rescue-hero">
+          <aside className="human-rescue-alert" aria-label="Emergency guidance">
+            <PhoneCall size={24} aria-hidden="true" />
+            <p><strong>Immediate danger or medical emergency? Call 112 first.</strong> Do not wait for our reply. We are not a substitute for emergency or medical services.</p>
+            <a href="tel:112">Call 112</a>
+          </aside>
+          <div className="human-rescue-copy">
+            <p className="human-rescue-eyebrow"><HandHeart size={16} aria-hidden="true" />{data.introduction.sectionLabel}</p>
+            <h1>{data.introduction.heading} <em>{data.introduction.highlightedText}</em></h1>
+            <p>{data.introduction.description}</p>
+            <Link className="human-rescue-btn" to="/report-human">{data.introduction.buttonText}<ArrowUpRight size={18} aria-hidden="true" /></Link>
+          </div>
+          <figure className="human-rescue-figure">
+            <div className="human-rescue-frame">{photo(0, true)}</div>
+            <figcaption>{data.introduction.caption}</figcaption>
+          </figure>
+        </div>
+      </section>
+      <section className="human-rescue-section human-rescue-tint">
+        <div className="human-rescue-wrap">
+          <p className="human-rescue-eyebrow"><Sprout size={16} aria-hidden="true" />{data.approach.sectionLabel}</p>
+          <h2>{data.approach.heading}</h2>
+          <div className="human-rescue-cards">
+            {[MapPin, HeartPulse, Users].map((Icon, index) => (
+              <article key={index}>{photo(index + 1)}<div>
+                <span className="human-rescue-icon"><Icon size={22} aria-hidden="true" /></span>
+                <h3>{data.approach.cards[index].title}</h3><p>{data.approach.cards[index].text}</p>
+              </div></article>
+            ))}
+          </div>
+        </div>
+      </section>
+      <section className="human-rescue-section human-rescue-dark">
+        <div className="human-rescue-wrap human-rescue-flow">
+          <div className="human-rescue-guide">
+            <p className="human-rescue-eyebrow"><ClipboardCheck size={16} aria-hidden="true" />{data.journey.sectionLabel}</p>
+            <h2>{data.journey.heading}</h2>
+            <ul>
+              {[ShieldCheck, Heart].map((Icon, index) => (
+                <li key={index}><span className="human-rescue-icon"><Icon size={20} aria-hidden="true" /></span><div>
+                  <h3>{data.awareness.guidance?.[index]?.title ?? defaultGuidance[index].title}</h3><p>{data.awareness.guidance?.[index]?.text ?? defaultGuidance[index].text}</p>
+                </div></li>
+              ))}
+            </ul>
+          </div>
+          <ol className="human-rescue-steps">
+            {[PhoneCall, MapPin, Users, Sprout].map((Icon, index) => (
+              <li key={index}><span className="human-rescue-icon"><Icon size={22} aria-hidden="true" /><b>{index + 1}</b></span><div>
+                <h3>{data.journey.steps[index].title}</h3><p>{data.journey.steps[index].text}</p>
+              </div></li>
+            ))}
+          </ol>
+        </div>
+      </section>
+      {activities.length > 0 && <section className="human-rescue-section">
+        <div className="human-rescue-wrap">
+          <div className="human-rescue-head"><div>
+            <p className="human-rescue-eyebrow"><Users size={16} aria-hidden="true" />{data.related.sectionLabel}</p>
+            <h2>{data.related.heading}</h2>
+          </div><Link className="human-rescue-link" to="/activities">{data.related.buttonText}<ArrowUpRight size={16} /></Link></div>
+          <div className="human-rescue-records" data-n={activities.length}>
+            {activities.map((item, index) => <article key={item.slug}>{photo(photos.length + index)}<div>
+              <span>{item.category}</span><h3>{item.title}</h3><p>{item.summary}</p>
+              <Link className="human-rescue-link" to={`/activities/${item.slug}`} aria-label={`${data.related.cardButtonText}: ${item.title}`}>{data.related.cardButtonText}<ArrowUpRight size={16} /></Link>
+            </div></article>)}
+          </div>
+        </div>
+      </section>}
+      <section className="human-rescue-section">
+        <div className="human-rescue-wrap">
+          <p className="human-rescue-eyebrow"><Heart size={16} aria-hidden="true" />{data.involvement.sectionLabel}</p>
+          <h2>{data.involvement.heading}</h2>
+          <div className="human-rescue-ways">
+            {[[Users, '/volunteer'], [Package, '/donate-supplies?category=human'], [Heart, '/donate']].map(([Icon, href], index) => (
+              <Link to={href} key={href}>
+                <span className="human-rescue-icon"><Icon size={24} aria-hidden="true" /></span>
+                <div><h3>{data.involvement.cards[index].title}</h3><p>{data.involvement.cards[index].text}</p></div>
+                <ArrowUpRight size={20} aria-hidden="true" />
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+      <section className="human-rescue-section human-rescue-warm human-rescue-last">
+        <div className="human-rescue-wrap human-rescue-two">
+          <div className="human-rescue-side">
+            <p className="human-rescue-eyebrow"><ShieldCheck size={16} aria-hidden="true" />{data.faq.sectionLabel}</p>
+            <h2>{data.faq.heading}</h2><p>{data.faq.description ?? 'Still unsure what to share or what happens next? Our team can help.'}</p>
+            <Link className="human-rescue-row" to="/contact">{data.faq.buttonText ?? 'Contact Our Team'}<ArrowUpRight size={18} aria-hidden="true" /></Link>
+          </div>
+          <div>{faqs.map(([q, a], i) => <details key={i}><summary>{q}<ChevronDown size={20} aria-hidden="true" /></summary><p>{a}</p></details>)}</div>
+        </div>
+      </section>
       {preview !== null && <RescueViewer
-        allPhotos={allPhotos}
-        initial={preview}
+        allPhotos={preview.photos}
+        initial={preview.index}
         trigger={trigger.current}
         onClose={() => setPreview(null)}
       />}
