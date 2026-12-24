@@ -1,9 +1,8 @@
-import MobileParagraph from '../components/MobileParagraph';
 import PageLoading from '../components/PageLoading';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
-  ArrowUpRight, PawPrint, Share2, Copy, ChevronLeft, ChevronRight, Image as ImageIcon, Maximize2, X
+  PawPrint, HeartHandshake, House, Users, Sparkles, Maximize2, X, ChevronLeft, ArrowLeft, ChevronRight, CalendarDays, Image as ImageIcon, Share2
 } from 'lucide-react';
 import { formatMediaDate } from '../data/mediaData';
 import { useMedia } from '../services/mediaService';
@@ -17,38 +16,41 @@ function PhotoButton({ photo, onClick, onFailure, imageFailed }) {
   }
   return (
     <button type="button" className="std-photo-trigger" onClick={onClick}
-      aria-label={`View photo: ${photo.alt || 'Story photograph'}`} data-portrait={photo.portrait}>
-      <img src={photo.src} alt={photo.alt} onError={() => { setFailed(true); onFailure(); }} />
+      aria-label={`View photo: ${photo.alt || 'Story photograph'}`}>
+      <img src={photo.src} alt={photo.alt} onError={() => { setFailed(true); onFailure(photo.src); }} />
       <span className="std-view-label"><Maximize2 size={19} aria-hidden="true" /></span>
     </button>
   );
 }
 
-function PhotoPreview({ photos, initialIndex, onClose, onFailure, failedPhotos }) {
-  const [index, setIndex] = useState(initialIndex);
-  const [failed, setFailed] = useState(false);
+function PhotoPreview({ photos, initialIndex, onClose, trigger, onFailure, failedPhotos }) {
+  const [src, setSrc] = useState(photos[initialIndex].src);
   const dialog = useRef(null);
   const touch = useRef(null);
-  const photo = photos[index];
-  const availablePhotos = photos.filter(item => !failedPhotos.has(item.src));
-  const multiple = availablePhotos.length > 1;
+  const direction = useRef(1);
+  const position = photos.findIndex(item => item.src === src);
+  const photo = photos[position];
+  const available = photos.filter(item => !failedPhotos.has(item.src));
+  const multiple = available.length > 1;
 
   function move(delta) {
-    if (!multiple) return;
-    let next = index;
-    for (let count = 0; count < photos.length; count += 1) {
-      next = (next + delta + photos.length) % photos.length;
-      if (!failedPhotos.has(photos[next].src)) {
-        setFailed(false);
-        setIndex(next);
-        return;
-      }
+    direction.current = delta;
+    for (let step = 1; step < photos.length; step += 1) {
+      const next = photos[(position + delta * step + photos.length * step) % photos.length];
+      if (!failedPhotos.has(next.src)) return setSrc(next.src);
     }
   }
 
+  // A photograph that fails inside the viewer is skipped.
+  useEffect(() => {
+    if (!failedPhotos.has(src)) return;
+    if (available.length) move(direction.current);
+    else onClose();
+  }, [src, failedPhotos]);
+
   useEffect(() => {
     const node = dialog.current;
-    const previous = document.activeElement;
+    const previous = trigger;
     const overflow = document.body.style.overflow;
     const rootOverflow = document.documentElement.style.overflow;
     document.documentElement.style.overflow = 'hidden';
@@ -60,7 +62,7 @@ function PhotoPreview({ photos, initialIndex, onClose, onFailure, failedPhotos }
       document.documentElement.style.overflow = rootOverflow;
       previous?.focus({ preventScroll: true });
     };
-  }, []);
+  }, [trigger]);
 
   function handleKey(event) {
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
@@ -89,59 +91,136 @@ function PhotoPreview({ photos, initialIndex, onClose, onFailure, failedPhotos }
           onTouchStart={event => { touch.current = event.touches[0].clientX; }}
           onTouchCancel={() => { touch.current = null; }}>
           {multiple && <button type="button" aria-label="Previous photo" onClick={() => move(-1)}><ChevronLeft /></button>}
-          {failed ? <span className="std-missing" role="img" aria-label="Photograph unavailable">
-            <ImageIcon size={40} aria-hidden="true" />
-          </span> :
-            <img key={photo.src} src={photo.src} alt={photo.alt}
-              onError={() => { setFailed(true); onFailure(photo.src); }} />}
+          <img key={photo.src} src={photo.src} alt={photo.alt} onError={() => onFailure(photo.src)} />
           {multiple && <button type="button" aria-label="Next photo" onClick={() => move(1)}><ChevronRight /></button>}
         </div>
         <footer aria-live="polite">
-          <span>{failed ? '' : photo.caption || photo.alt}</span>
-          <span>{failed ? '' : availablePhotos.findIndex(item => item.src === photo.src) + 1} / {availablePhotos.length}</span>
+          <span>{photo.caption || photo.alt}</span>
+          <span>{Math.max(0, available.indexOf(photo)) + 1} / {available.length}</span>
         </footer>
       </div>
     </dialog>
   );
 }
 
-function cover(story) {
-  return {
-    src: story.coverImage,
-    alt: story.coverAlt,
-    caption: story.title,
-    sample: story.sample,
-    portrait: story.portrait
-  };
+function cover(item) {
+  return { src: item.coverImage, alt: item.coverAlt, caption: item.title };
 }
 
-function ShareLinks({ title }) {
-  const [status, setStatus] = useState('');
+function useGallery() {
+  const [preview, setPreview] = useState(null);
+  const failures = useRef(new Set());
+  const [failedPhotos, setFailedPhotos] = useState(new Set());
+  const onFailure = src => {
+    failures.current.add(src);
+    setFailedPhotos(previous => new Set(previous).add(src));
+  };
 
-  async function copyLink() {
-    try {
-      await navigator.clipboard.writeText(window.location.href);
-      setStatus('Link copied.');
-    } catch {
-      setStatus('Copy the link from your browser address bar.');
+  function photoButton(group, index, onPhotoFailure) {
+    const photo = group[index];
+    function open(event) {
+      const photos = group.filter(p => p.src && !failures.current.has(p.src));
+      const initialIndex = photos.indexOf(photo);
+      if (initialIndex >= 0) setPreview({ photos, initialIndex, trigger: event.currentTarget });
     }
+    return <PhotoButton key={photo.src} photo={photo} onClick={open}
+      onFailure={src => { onFailure(src); onPhotoFailure?.(); }}
+      imageFailed={failedPhotos.has(photo.src)} />;
   }
 
+  const viewer = preview && (
+    <PhotoPreview {...preview} failedPhotos={failedPhotos} onFailure={onFailure} onClose={() => setPreview(null)} />
+  );
+  return { photoButton, viewer, hasPhoto: photo => photo.src && !failedPhotos.has(photo.src) };
+}
+
+
+const PREVIEW = import.meta.env.DEV || import.meta.env.VITE_CLIENT_PREVIEW === 'true';
+const LIMIT = 9;
+
+// Categories are administrator-editable, so match on keywords; unknown names get the default.
+const CATEGORY_STYLES = [
+  [/human/i, HeartHandshake, 'blue'],
+  [/adopt|home/i, House, 'orange'],
+  [/communit|volunteer/i, Users, 'green'],
+];
+function categoryStyle(category = '') {
+  const [, Icon, tone] = CATEGORY_STYLES.find(([pattern]) => pattern.test(category)) || [null, PawPrint, 'green'];
+  return { Icon, tone };
+}
+
+function StoryArticle({ story }) {
+  const { photoButton, viewer, hasPhoto } = useGallery();
+  const [message, setMessage] = useState('');
+  const [all, setAll] = useState(false);
+  const [ratios, setRatios] = useState({});
+  // Every additional photograph, whether or not it was assigned to a content section.
+  const seen = new Set([story.coverImage]);
+  const extra = (story.images || []).filter(image => image?.src && !seen.has(image.src) && seen.add(image.src));
+  const photos = [cover(story), ...extra];
+  const visible = extra.filter(hasPhoto);
+  const date = !story.sample && formatMediaDate(story.publishedAt);
+  const { Icon: CategoryIcon, tone } = categoryStyle(story.category);
+  const blocks = (story.content || []).map(block => ({
+    heading: block.heading?.trim(),
+    paragraphs: (block.paragraphs || []).filter(text => text?.trim()),
+  })).filter(block => block.heading || block.paragraphs.length);
   async function share() {
-    if (!navigator.share) return copyLink();
+    setMessage('');
     try {
-      await navigator.share({ title, url: window.location.href });
-      setStatus('');
+      if (navigator.share) await navigator.share({ title: story.title, url: window.location.href });
+      else { await navigator.clipboard.writeText(window.location.href); setMessage('Link copied.'); }
     } catch (error) {
-      if (error.name !== 'AbortError') setStatus('Sharing unavailable. Try Copy link.');
+      if (error.name !== 'AbortError') setMessage(`Copy this link to share: ${window.location.href}`);
     }
   }
 
   return (
-    <div className="std-share">
-      <button type="button" onClick={share}><Share2 size={18} /> Share</button>
-      <button type="button" onClick={copyLink}><Copy size={18} /> Copy link</button>
-      <span role="status">{status}</span>
+    <div className="std-page">
+      {viewer}
+      <div className="std-container">
+        <Link className="std-back" to="/stories"><ArrowLeft size={17} aria-hidden="true" /> Back to stories</Link>
+        <article className="std-story">
+          <header>
+            <button type="button" className="std-share" onClick={share}><Share2 size={16} aria-hidden="true" /> Share</button>
+            <span className="std-eyebrow" data-tone={tone}><CategoryIcon size={18} aria-hidden="true" />{story.category}</span>
+            <h1>{story.title}</h1>
+            {date && <div className="std-meta"><CalendarDays size={16} aria-hidden="true" />Published {date}</div>}
+            <p role="status" className="std-message">{message}</p>
+          </header>
+          <figure className="std-cover">{photoButton(photos, 0)}</figure>
+          <div className="std-text">
+            {story.summary && <p className="std-lead">{story.summary}</p>}
+            {blocks.map((block, index) => <section key={index}>
+              {block.heading && <h2>{block.heading}</h2>}
+              {block.paragraphs.map((text, i) => <p key={i}>{text}</p>)}
+            </section>)}
+            {!PREVIEW && story.sample && <p className="std-disclosure">This story is fictional. The photos do not document a Kind Pet Soul case.</p>}
+          </div>
+          {story.outcome?.trim() && <aside className="std-outcome">
+            <Sparkles size={22} aria-hidden="true" />
+            <div>
+              <h2>{story.outcomeTitle || (story.sample ? 'Why it matters' : 'The outcome')}</h2>
+              <p>{story.outcome}</p>
+            </div>
+          </aside>}
+          {visible.length > 0 && <section className="std-more">
+            <h2>Moments from the journey</h2>
+            <div className="std-gallery" data-count={Math.min(visible.length, 3)}>
+              {(all ? visible : visible.slice(0, LIMIT)).map(image => {
+                const ratio = ratios[image.src] || 1.33;
+                return <figure key={image.src} style={{ '--ratio': ratio }}
+                  onLoadCapture={e => { const r = e.target.naturalWidth / e.target.naturalHeight; setRatios(old => ({ ...old, [image.src]: r })); }}>
+                  {photoButton(photos, photos.indexOf(image))}
+                  {image.caption && <figcaption>{image.caption}</figcaption>}
+                </figure>;
+              })}
+            </div>
+            {!all && visible.length > LIMIT && <button type="button" className="std-button" onClick={() => setAll(true)}>Show all {visible.length} photos</button>}
+          </section>}
+        </article>
+        <div className="std-return"><Link className="std-button" to="/stories"><ArrowLeft size={18} aria-hidden="true" /> Return to all stories</Link></div>
+      </div>
     </div>
   );
 }
@@ -149,135 +228,17 @@ function ShareLinks({ title }) {
 export default function StoryDetails() {
   const { slug } = useParams();
   const { data, status } = useMedia('stories');
-  const visibleStories = data.records;
   const { settings } = useSettings();
-  const story = visibleStories.find(s => s.slug === slug);
+  const story = data.records.find(record => record.slug === slug);
   usePageMetadata(story ? { title: `${story.title} | ${settings.branding.name}`, description: story.summary, ogImage: story.coverImage || settings.metadata.ogImage } : settings.metadata);
   if (status === 'loading') return <PageLoading />;
-  if (status !== 'ready') return <section className="std-page std-empty" role="status">{status === 'loading' ? 'Loading…' : 'Unable to load content. Please refresh to try again.'}</section>;
-
-  if (!story) {
-    return (
-      <section className="std-page std-empty">
-        <h1>Story not found</h1>
-        <Link to="/stories">Return to success stories</Link>
-      </section>
-    );
-  }
-
-  return <StoryArticle key={slug} story={story} visibleStories={visibleStories} />;
-}
-
-function StoryArticle({ story, visibleStories }) {
-  const [preview, setPreview] = useState(null);
-  const [failedPhotos, setFailedPhotos] = useState(new Set());
-  const related = visibleStories.filter(s => s.id !== story.id)
-    .sort((a, b) => Number(b.category === story.category) - Number(a.category === story.category))
-    .slice(0, 3);
-  const relatedPhotos = related.map(cover);
-  const main = cover(story);
-  const extra = Array.from(story.images || [], p => ({ ...p, sample: story.sample }));
-  const photos = [main, ...extra].filter(p => p.src);
-  const imageSlots = new Set(story.imageSlots || []);
-
-  function photoButton(photo, group = photos) {
-    const available = group.filter(p => p.src && !failedPhotos.has(p.src));
-    return (
-      <PhotoButton key={photo.src} photo={photo}
-        onClick={() => setPreview({ photos: available, initialIndex: available.indexOf(photo) })}
-        onFailure={() => setFailedPhotos(previous => new Set(previous).add(photo.src))}
-        imageFailed={failedPhotos.has(photo.src)} />
-    );
-  }
-
-  function storyFigure(photo, key) {
-    return (
-      <figure key={key}>
-        {photoButton(photo)}
-        {photo.src && !failedPhotos.has(photo.src) && photo.caption &&
-          <figcaption>{photo.caption}</figcaption>}
-      </figure>
-    );
-  }
-
-  const remainingPhotos = extra.slice(story.content.length);
-  const outcome = story.outcome && (
-    <section className="std-outcome">
-      <PawPrint size={26} aria-hidden="true" />
-      <h2>{story.outcomeTitle || (story.sample ? 'Why it matters' : 'The outcome')}</h2>
-      <MobileParagraph>{story.outcome}</MobileParagraph>
-    </section>
-  );
-
+  if (status !== 'ready') return <section className="std-page std-empty" role="status">Unable to load content. Please refresh to try again.</section>;
+  if (story) return <StoryArticle key={story.id} story={story} />;
   return (
-    <div className="std-page">
-      {preview && <PhotoPreview {...preview} failedPhotos={failedPhotos}
-        onFailure={src => setFailedPhotos(previous => new Set(previous).add(src))}
-        onClose={() => setPreview(null)} />}
-      <div className="std-container">
-        <nav className="std-crumb" aria-label="Breadcrumb">
-          <Link to="/">Home</Link><ChevronRight size={16} />
-          <Link to="/stories">Success Stories</Link><ChevronRight size={16} />
-          <span aria-current="page">{story.title}</span>
-        </nav>
-        <article>
-          <div className="std-hero">
-            <header className="std-intro">
-              <span className="std-category">{story.category}</span>
-              <h1>{story.title}</h1>
-              <MobileParagraph>{story.summary}</MobileParagraph>
-              <div className="std-meta">
-                {story.sample ? 'This story is fictional. The photos do not document a Kind Pet Soul case.' : ['Kind Pet Soul', formatMediaDate(story.publishedAt)].filter(Boolean).join(' · ')}
-              </div>
-              <ShareLinks title={story.title} />
-            </header>
-            {photoButton(main)}
-          </div>
-          <div className="std-reading">
-            {story.content.map((block, index) => {
-              const hasImageSlot = imageSlots.has(index);
-              const photo = extra[index] || { src: '' };
-              return (
-                <section key={index} className={hasImageSlot ? 'std-pair' : 'std-text'}>
-                  <div>
-                    <h2>{block.heading}</h2>
-                    {block.paragraphs.map((text, paragraphIndex) => <MobileParagraph key={paragraphIndex}>{text}</MobileParagraph>)}
-                  </div>
-                  {hasImageSlot && storyFigure(photo, index)}
-                </section>
-              );
-            })}
-            {remainingPhotos.length > 0 && (
-              <div className="std-gallery">{remainingPhotos.map((photo, index) =>
-                storyFigure(photo, story.content.length + index))}</div>
-            )}
-            {outcome}
-          </div>
-        </article>
-        {related.length > 0 && (
-          <section className="std-related">
-            <div className="std-related-heading">
-              <h2>{related.every(item => item.sample) ? 'More fictional stories' : 'More stories'}</h2>
-              <Link to="/stories">View all stories <ChevronRight size={18} /></Link>
-            </div>
-            <div className="std-related-grid">
-              {related.map((item, index) => (
-                <article key={item.id}>
-                  {photoButton(relatedPhotos[index], relatedPhotos)}
-                  <div>
-                    <span className="std-category">{item.category}{item.sample && related.some(other => !other.sample) && ' · Fiction'}</span>
-                    <h3>{item.title}</h3>
-                    <p>{item.summary.split(/(?<=[.?]) /)[0]}</p>
-                    <Link to={'/stories/' + item.slug} aria-label={'Read story: ' + item.title}>
-                      Read story <ArrowUpRight size={18} />
-                    </Link>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </section>
-        )}
-      </div>
-    </div>
+    <section className="std-page std-empty">
+      <h1>Story not found</h1>
+      <p>This story may have been removed or is unavailable.</p>
+      <Link className="std-button" to="/stories"><ArrowLeft size={18} aria-hidden="true" /> Return to success stories</Link>
+    </section>
   );
 }
