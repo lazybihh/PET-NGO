@@ -1,9 +1,8 @@
-import MobileParagraph from '../components/MobileParagraph';
 import PageLoading from '../components/PageLoading';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
-  PawPrint, HeartHandshake, Maximize2, X, ChevronLeft, ArrowLeft, ArrowUpRight, ChevronRight, Image as ImageIcon, Share2
+  PawPrint, Maximize2, X, ChevronLeft, ArrowLeft, ChevronRight, CalendarDays, MapPin, Image as ImageIcon, Share2
 } from 'lucide-react';
 import { formatMediaDate } from '../data/mediaData';
 import { useMedia } from '../services/mediaService';
@@ -128,146 +127,71 @@ function useGallery() {
 }
 
 
-function Overview({ item }) {
-  const panel = useRef(null);
-  const [message, setMessage] = useState('');
-  const [manual, setManual] = useState(false);
+const PREVIEW = import.meta.env.DEV || import.meta.env.VITE_CLIENT_PREVIEW === 'true';
+const LIMIT = 9;
 
-  useLayoutEffect(() => {
-    const sidebar = panel.current;
-    const header = document.querySelector('.nav-header');
-    function measure() {
-      const top = (header?.offsetHeight || 0) + 18;
-      sidebar.style.setProperty('--atd-top', top + 'px');
-      sidebar.toggleAttribute('data-fits', top + sidebar.offsetHeight + 16 <= window.innerHeight);
-    }
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(sidebar);
-    if (header) observer.observe(header);
-    window.addEventListener('resize', measure);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener('resize', measure);
-    };
-  }, []);
+function ActivityArticle({ item }) {
+  const { photoButton, viewer, hasPhoto } = useGallery();
+  const [message, setMessage] = useState('');
+  const [all, setAll] = useState(false);
+  const [ratios, setRatios] = useState({});
+  const seen = new Set([item.coverImage]);
+  const extra = (item.images || []).filter(image => image?.src && !seen.has(image.src) && seen.add(image.src))
+    .map(image => ({ ...image, sample: item.sample }));
+  const photos = [cover(item), ...extra];
+  const visible = extra.filter(hasPhoto);
+  const date = formatMediaDate(item.eventDate);
 
   async function share() {
-    setManual(false);
     setMessage('');
     try {
-      if (navigator.share) {
-        await navigator.share({ title: item.title, url: window.location.href });
-      } else {
-        await navigator.clipboard.writeText(window.location.href);
-        setMessage('Link copied.');
-      }
+      if (navigator.share) await navigator.share({ title: item.title, url: window.location.href });
+      else { await navigator.clipboard.writeText(window.location.href); setMessage('Link copied.'); }
     } catch (error) {
-      if (error.name !== 'AbortError') {
-        setManual(true);
-        setMessage('Copy the link below to share.');
-      }
+      if (error.name !== 'AbortError') setMessage(`Copy this link to share: ${window.location.href}`);
     }
   }
-
-  return (
-    <aside ref={panel} className="atd-sidebar">
-      <h2><PawPrint size={22} aria-hidden="true" /> Activity overview</h2>
-      <dl>
-        <dt>Category</dt><dd>{item.category}</dd>
-        {formatMediaDate(item.eventDate) && <><dt>Activity date</dt><dd>{formatMediaDate(item.eventDate)}</dd></>}
-        {item.location && <><dt>Location</dt><dd>{item.location}</dd></>}
-        {formatMediaDate(item.publishedAt) && <><dt>Published</dt><dd>{formatMediaDate(item.publishedAt)}</dd></>}
-      </dl>
-      <h3><HeartHandshake size={23} aria-hidden="true" /> How you can help</h3>
-      {item.involvement && <MobileParagraph>{item.involvement}</MobileParagraph>}
-      <Link className="atd-button" to="/volunteer">Volunteer with us <ArrowUpRight size={19} /></Link>
-      <Link className="atd-outline" to="/donate">Support our work <ArrowUpRight size={19} /></Link>
-      <button type="button" className="atd-share" onClick={share}><Share2 size={18} /> Share activity</button>
-      <div role="status">{message}</div>
-      {manual && <input aria-label="Activity link" readOnly value={window.location.href} onFocus={e => e.target.select()} />}
-    </aside>
-  );
-}
-
-function ActivityArticle({ item, visibleActivities }) {
-  const { photoButton, viewer, hasPhoto } = useGallery();
-  const related = visibleActivities.filter(other => other.id !== item.id)
-    .sort((a, b) => Number(b.category === item.category) - Number(a.category === item.category))
-    .slice(0, 3);
-  const extraPhotoCount = Math.max(item.additionalPhotoSlots || 0, (item.images || []).length);
-  const photos = [
-    cover(item),
-    ...Array.from({ length: extraPhotoCount }, (_, index) => ({
-      ...item.images?.[index],
-      sample: item.sample
-    }))
-  ];
-  const relatedPhotos = related.map(cover);
 
   return (
     <div className="atd-page">
       {viewer}
       <div className="atd-container">
-        <nav className="atd-crumb" aria-label="Breadcrumb">
-          <Link to="/activities"><ArrowLeft size={17} /> Back to activities</Link>
-        </nav>
-        <header className="atd-heading">
-          <span className="atd-eyebrow">{item.category}</span>
-          <h1>{item.title}</h1>
-          <p>{item.summary}{item.sample && ' This example and its photos do not document an actual Kind Pet Soul event.'}</p>
-        </header>
-        <div className="atd-layout">
-          <figure className="atd-cover">
-            {photoButton(photos, 0)}
-          </figure>
-          <Overview item={item} />
-          <article className="atd-article">
-            {item.content.map((block, index) => (
-              <section key={index} className="atd-block">
-                <span className="atd-number" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
-                <h2>{block.heading}</h2>
-                {block.paragraphs.map((text, paragraphIndex) => <MobileParagraph key={paragraphIndex}>{text}</MobileParagraph>)}
-              </section>
-            ))}
-            {photos.length > 1 && (
-              <div className="atd-photos">
-                {photos.slice(1).map((image, index) => (
-                  <figure key={index}>
-                    {photoButton(photos, index + 1)}
-                    {hasPhoto(image) && image.caption && <figcaption>{image.caption}</figcaption>}
-                  </figure>
-                ))}
-              </div>
-            )}
-          </article>
-        </div>
-        {related.length > 0 && (
-          <section className="atd-related">
-            <div className="atd-section-title">
-              <h2>{related.every(other => other.sample) ? 'More activity examples' : 'Related activities'}</h2>
-              <Link to="/activities">All activities <ChevronRight size={18} /></Link>
+        <Link className="atd-back" to="/activities"><ArrowLeft size={17} /> Back to activities</Link>
+        <article className="atd-story">
+          <header>
+            <span className="atd-eyebrow"><PawPrint size={17} aria-hidden="true" />{item.category}</span>
+            <h1>{item.title}</h1>
+            <div className="atd-meta">
+              {date ? <span><CalendarDays size={17} />{date}</span> : formatMediaDate(item.publishedAt) && <span><CalendarDays size={17} />Published {formatMediaDate(item.publishedAt)}</span>}
+              {item.location && <span><MapPin size={17} />{item.location}</span>}
+              <button type="button" onClick={share}><Share2 size={16} /> Share</button>
             </div>
-            <div className="atd-grid">
-              {related.map((other, index) => (
-                <article key={other.id} className="atd-card">
-                  {photoButton(relatedPhotos, index)}
-                  <div className="atd-card-body">
-                    <span className="atd-eyebrow">{other.category}{other.sample && related.some(entry => !entry.sample) && ' · Example'}</span>
-                    <h3><Link to={'/activities/' + other.slug}>{other.title}</Link></h3>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </section>
-        )}
-        <section className="atd-invite">
-          <div>
-            <h2>Volunteer with Kind Pet Soul</h2>
-            <p>Tell us what you’d like to help with and when you’re available.</p>
+            <p role="status" className="atd-message">{message}</p>
+          </header>
+          <figure className="atd-cover">{photoButton(photos, 0)}</figure>
+          <div className="atd-text">
+            <h2>About this activity</h2>
+            {item.content?.length ? item.content.map((block, index) => <section key={index}>
+              {block.heading && <h3>{block.heading}</h3>}
+              {block.paragraphs.map((text, i) => <p key={i}>{text}</p>)}
+            </section>) : <p>{item.summary}</p>}
+            {!PREVIEW && item.sample && <p><em>This example and its photos do not document an actual Kind Pet Soul event.</em></p>}
           </div>
-          <Link className="atd-button" to="/volunteer">Volunteer with us <ArrowUpRight size={19} /></Link>
-        </section>
+          {visible.length > 0 && <section className="atd-more">
+            <h2>More from the day</h2>
+            <div className="atd-gallery">
+              {(all ? visible : visible.slice(0, LIMIT)).map(image => {
+                const ratio = ratios[image.src] || 1.33;
+                return <figure key={image.src} style={{ flex: `${ratio} 1 ${ratio * 170}px`, maxWidth: ratio * 270 }}
+                  onLoadCapture={e => { const r = e.target.naturalWidth / e.target.naturalHeight; setRatios(old => ({ ...old, [image.src]: r })); }}>
+                  {photoButton(photos, photos.indexOf(image))}
+                </figure>;
+              })}
+            </div>
+            {!all && visible.length > LIMIT && <button type="button" className="atd-button" onClick={() => setAll(true)}>Show all {visible.length} photos</button>}
+          </section>}
+        </article>
+        <div className="atd-return"><Link className="atd-button" to="/activities"><ArrowLeft size={18} /> Return to all activities</Link></div>
       </div>
     </div>
   );
@@ -282,7 +206,7 @@ export default function ActivityDetails() {
   usePageMetadata(item ? { title: `${item.title} | ${settings.branding.name}`, description: item.summary, ogImage: item.coverImage || settings.metadata.ogImage } : settings.metadata);
   if (status === 'loading') return <PageLoading />;
   if (status !== 'ready') return <section className="atd-page atd-empty" role="status">{status === 'loading' ? 'Loading…' : 'Unable to load content. Please refresh to try again.'}</section>;
-  if (item) return <ActivityArticle key={item.id} item={item} visibleActivities={visibleActivities} />;
+  if (item) return <ActivityArticle key={item.id} item={item} />;
   return (
     <section className="atd-page atd-empty">
       <h1>Activity not found</h1>
