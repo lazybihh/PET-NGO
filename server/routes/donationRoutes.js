@@ -6,7 +6,7 @@ import path from 'node:path';
 import { once } from 'node:events';
 import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { rateLimit } from 'express-rate-limit';
-import DonationPage from '../models/DonationPage.js';
+import DonationPage, { donationPageContent, completeDonationPageCopy, donationFormCopy, donationSupportingCopy } from '../models/DonationPage.js';
 import Donation from '../models/Donation.js';
 import Policy from '../models/Policies.js';
 import { requireAdmin } from '../middleware/auth.js';
@@ -44,7 +44,7 @@ export async function serveDonationImage(req, res) {
     if (error && !res.headersSent) res.status(error.status === 404 ? 404 : 500).end();
   });
 }
-const publicPage = doc => ({ ...doc, _id: undefined, key: undefined, revision: undefined });
+const publicPage = doc => ({ ...donationPageContent(doc), _id: undefined, key: undefined, revision: undefined });
 // A local reservation can exist before Razorpay confirms an order.
 const unconfirmedOrder = { $and: [
   { $eq: ['$provider', 'razorpay'] },
@@ -322,7 +322,7 @@ router.get('/admin/donations/:id/receipt', requireAdmin, async (req,res) => {
   noStore(res).type('application/pdf').set('Content-Disposition', `attachment; filename=\"${d.receipt.number}.pdf\"`).send(await receiptPdf(d));
 });
 
-router.get('/admin/donation', requireAdmin, async (req, res) => { const d = await pageDoc(); if (!d) return res.status(503).json({ message: 'Donation page content unavailable.' }); noStore(res).json(d); });
+router.get('/admin/donation', requireAdmin, async (req, res) => { const d = await pageDoc(); if (!d) return res.status(503).json({ message: 'Donation page content unavailable.' }); noStore(res).json(donationPageContent(d)); });
 router.put('/admin/donation', requireAdmin, upload.any(), async (req, res) => {
   const current = await pageDoc(); if (!current) throw notFound('Donation page content unavailable.');
   let body;
@@ -332,22 +332,23 @@ router.put('/admin/donation', requireAdmin, upload.any(), async (req, res) => {
   const text = (value, max, label, required = true) => { if (typeof value !== 'string' || value.length > max || (required && !value.trim())) throw bad(`${label} is invalid.`); };
   object(body.introduction, ['eyebrow','heading','highlight','description','image'], 'Introduction');
   text(body.introduction.eyebrow, 100, 'Introduction eyebrow'); text(body.introduction.heading, 150, 'Introduction heading'); text(body.introduction.highlight, 150, 'Introduction highlight'); text(body.introduction.description, 1200, 'Introduction description'); text(body.introduction.image || '', 500, 'Introduction image', false);
-  const f = body.form; object(f, ['heading','description','amounts','minimum','maximum','purposes'], 'Donation form');
+  const f = body.form; object(f, ['heading','description','amounts','minimum','maximum','purposes', ...Object.keys(donationFormCopy)], 'Donation form');
   text(f.heading, 150, 'Form heading'); text(f.description || '', 1000, 'Form description', false);
   if (!Array.isArray(f.amounts) || f.amounts.length > 12 || f.amounts.some(n => !Number.isSafeInteger(n) || n < 1 || n > 1000000) || new Set(f.amounts).size !== f.amounts.length || !Array.isArray(f.purposes) || f.purposes.length < 1 || f.purposes.length > 30) throw bad('Donation form amounts or purposes are invalid.');
   if (!Number.isInteger(f.minimum) || !Number.isInteger(f.maximum) || f.minimum < 1 || f.maximum < f.minimum || f.maximum > 1000000) throw bad('Donation limits are invalid.');
   const ids = f.purposes.map(p => p?.id); if (!f.amounts.length || f.amounts.some(n => n < f.minimum || n > f.maximum) || !f.purposes.some(p => p?.active)) throw bad('Provide valid presets and an active purpose.');
   if (ids.some(id => typeof id !== 'string' || !/^[a-z0-9-]{1,64}$/.test(id)) || new Set(ids).size !== ids.length || f.purposes.some(p => { object(p,['id','label','active'],'Donation purpose'); return typeof p.active !== 'boolean' || typeof p.label !== 'string' || !p.label.trim() || p.label.length > 100; })) throw bad('Donation purposes need unique IDs, labels and active states.');
-  object(body.impact, ['heading','description','cards'], 'Impact'); text(body.impact.heading,150,'Impact heading'); text(body.impact.description,1000,'Impact description');
+  object(body.impact, ['heading','description','cards'], 'Impact'); text(body.impact.heading,150,'Impact heading'); text(body.impact.description,1000,'Impact description',false);
   if (!Array.isArray(body.impact.cards) || body.impact.cards.length > 20) throw bad('Impact cards are invalid.');
   const cardIds = body.impact.cards.map(card=>card?.id); if (cardIds.some(id=>typeof id !== 'string' || !/^[a-z0-9-]{1,64}$/.test(id)) || new Set(cardIds).size!==cardIds.length) throw bad('Impact cards need unique stable IDs.');
   body.impact.cards.forEach(card=>{object(card,['id','title','description','image'],'Impact card');text(card.title,150,'Impact card title');text(card.description,800,'Impact card description');text(card.image || '',500,'Impact card image',false);});
-  object(body.supporting,['notice','faqs','thankYou','paymentNotice'],'Supporting information'); text(body.supporting.notice,1000,'Donation notice',false);
+  object(body.supporting,['notice','faqs','thankYou','paymentNotice', ...Object.keys(donationSupportingCopy)],'Supporting information'); text(body.supporting.notice,1000,'Donation notice',false);
   text(body.supporting.thankYou ?? '', 120, 'Thank you heading', false);
   text(body.supporting.paymentNotice ?? '', 500, 'Checkout notice', false);
   if (!Array.isArray(body.supporting.faqs) || body.supporting.faqs.length>30) throw bad('Donation FAQs are invalid.');
   const faqIds=body.supporting.faqs.map(faq=>faq?.id); if(faqIds.some(id=>typeof id !== 'string' || !/^[a-z0-9-]{1,64}$/.test(id))||new Set(faqIds).size!==faqIds.length) throw bad('Donation FAQs need unique stable IDs.');
   body.supporting.faqs.forEach(faq=>{object(faq,['id','question','answer'],'Donation FAQ');text(faq.question,240,'FAQ question');text(faq.answer,1200,'FAQ answer');});
+  completeDonationPageCopy(body, current);
   const update = { introduction: body.introduction, form: body.form, impact: body.impact, supporting: body.supporting };
   const candidateSlots = imageSlots(update);
   const existingSlots = imageSlots(current);
@@ -379,7 +380,7 @@ router.put('/admin/donation', requireAdmin, upload.any(), async (req, res) => {
     }
     const retained = referencedImages(saved);
     for (const url of referencedImages(current)) if (!retained.has(url)) await deleteImage(url, 'donation');
-    noStore(res).json(saved);
+    noStore(res).json(donationPageContent(saved));
   } catch (error) {
     if (!updateAttempted) for (const url of created) await deleteImage(url, 'donation');
     throw error;
