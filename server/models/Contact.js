@@ -20,8 +20,8 @@ export const contactDefaults = {
   },
   form: {
     label: 'Send a message',
-    heading: 'Tell us how we can help.',
-    description: 'Share a few details below and the {organization} team will get back to you by email or phone.',
+    heading: 'Send us a message',
+    description: 'All fields are required.',
     nameLabel: 'Full name',
     nameHelp: 'Tell us how you would like us to address you.',
     emailLabel: 'Email',
@@ -48,7 +48,8 @@ export const contactDefaults = {
   },
   help: {
     label: 'Looking for something specific?',
-    heading: 'Go straight to the right place.',
+    heading: 'How can we help?',
+    rehomeTitle: 'Rehome your pet',
     description: '',
     cards: [
       { key: 'report-animal', title: 'Report a rescue', description: 'Tell us about an animal or person in need of rescue.' },
@@ -142,6 +143,7 @@ const contactSchema = new mongoose.Schema({
     type: nested({
       label: text(80),
       heading: text(120),
+      rehomeTitle: { ...text(120), default: contactDefaults.help.rehomeTitle },
       description: text(1000, false),
       cards: {
         type: [cardSchema],
@@ -167,6 +169,15 @@ export const contactSections = ['introduction', 'channels', 'form', 'help', 'urg
 
 export function contactContent(doc, admin = false) {
   const result = Object.fromEntries(contactSections.map(key => [key, doc[key]]));
+  // The absent new link title identifies older documents. Map only the old stock
+  // headings to the approved redesign; custom text and the stored record stay intact.
+  if (result.help.rehomeTitle === undefined) {
+    result.form = { ...result.form };
+    result.help = { ...result.help, rehomeTitle: contactDefaults.help.rehomeTitle };
+    if (result.form.heading === 'Tell us how we can help.') result.form.heading = contactDefaults.form.heading;
+    if (result.form.description === 'Share a few details below and the {organization} team will get back to you by email or phone.') result.form.description = contactDefaults.form.description;
+    if (result.help.heading === 'Go straight to the right place.') result.help.heading = contactDefaults.help.heading;
+  }
   if (admin) Object.assign(result, { revision: doc.revision, updatedAt: doc.updatedAt });
   return result;
 }
