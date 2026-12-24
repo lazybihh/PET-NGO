@@ -910,8 +910,28 @@
         transition: none
     }
 }
+
 /* Trust strip as an inset card; easier-to-tap links */
-.don-trust { background: none; border-radius: 0; }
-.don-trust>div { box-sizing: border-box; background: var(--m); border-radius: 24px; padding-block: 18px; padding-inline: 24px; }
-.don-links a { padding: 9px 0; }
-@media (max-width: 600px) { .don-trust>div { width: calc(100% - 28px); padding-inline: 16px; } }
+.don-trust {
+    background: none;
+    border-radius: 0;
+}
+
+.don-trust>div {
+    box-sizing: border-box;
+    background: var(--m);
+    border-radius: 24px;
+    padding-block: 18px;
+    padding-inline: 24px;
+}
+
+.don-links a {
+    padding: 9px 0;
+}
+
+@media (max-width: 600px) {
+    .don-trust>div {
+        width: calc(100% - 28px);
+        padding-inline: 16px;
+    }
+}
