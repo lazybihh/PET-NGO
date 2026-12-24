@@ -15,7 +15,7 @@
 
 /* Search, sort and categories */
 .act-controls { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px }
-.act-search { display:flex; align-items:center; gap:10px; flex:0 1 360px; padding:0 18px; border:1px solid #cfe3d5; border-radius:99px; background:#fff }
+.act-search { display:flex; align-items:center; gap:10px; min-width:0; flex:0 1 360px; padding:0 18px; border:1px solid #cfe3d5; border-radius:99px; background:#fff }
 .act-search:focus-within { border-color:#176b50; box-shadow:0 0 0 3px #9cc9ae66 }
 .act-search input { flex:1; min-width:0; height:44px; border:0; background:none; color:inherit; font:16px Inter,Arial,sans-serif }
 .act-sort, .act-category-select { display:flex; align-items:center; gap:10px; font-size:14px }
@@ -124,3 +124,7 @@
   .act-select-wrap select { font-size:16px }
 }
 @media (prefers-reduced-motion:reduce) { .act-page * { transition:none !important } }
+
+/* Keep keyboard focus visible on the complete search control. */
+.act-page .act-search input:focus { outline:none; box-shadow:none; }
+.act-page .act-search:focus-within { outline:2px solid #176b50; outline-offset:2px; }
