@@ -1,8 +1,9 @@
+const PREVIEW = import.meta.env.DEV || import.meta.env.VITE_CLIENT_PREVIEW === 'true';
 import MobileParagraph from '../components/MobileParagraph';
 import { useState, useRef, useEffect } from 'react';
 import { Link, useParams, useLocation } from 'react-router-dom';
-import { PawPrint, ArrowLeft, ArrowUpRight, House, Heart, Stethoscope, Users } from 'lucide-react';
-import { getAnimal, useAnimals, adoptionImage } from '../services/adoptionService';
+import { PawPrint, ArrowLeft, ArrowUpRight, House, Heart, Stethoscope, Users, Calendar, Layers, X, ChevronLeft, ChevronRight } from 'lucide-react';
+import { getAnimal, adoptionImage } from '../services/adoptionService';
 import { useSettings, usePageMetadata } from '../services/settingsService';
 import ApplicationModal from './AnimalApplicationModal';
 import './AnimalDetails.css';
@@ -33,58 +34,31 @@ function describeAnimal(animal) {
   return `${/^[aeiou]/.test(phrase) ? 'An' : 'A'} ${phrase}`;
 }
 
-function Intro({ animal, back, onApply, ctaRef }) {
+function Intro({ animal, back, onApply, onView }) {
   const [subFailed, setSubFailed] = useState(false);
-  const photos = (animal.images || []).slice(0, 5);
-  const sub = photos[1] && !subFailed ? photos[1] : null;
-  const available = animal.status === 'available';
-  const lede = describeAnimal(animal);
-  const summary = animal.summary?.trim();
-  const description = animal.description?.trim();
-  const showSummary = summary && summary !== description;
-  return (
-    <section className="and-intro">
-      <div className="and-container">
-        <Link className="and-back" to={back}><ArrowLeft size={19} /> Back to animals</Link>
-        <div className="and-intro-grid">
-          <div className="and-intro-text">
-            <h1 className={animal.name.length > 16 ? 'and-name-long' : ''}>
-              <span className="and-meet">Meet</span>
-              <span className="and-name">{animal.name}.</span>
-            </h1>
-            {animal.sample
-              ? <p className="and-demo-tag"><PawPrint size={16} aria-hidden="true" /> Demonstration profile · not available for adoption</p>
-              : <span className={`and-status${animal.status === 'pending' ? ' and-status--pending' : ''}`}>
-                {animal.status === 'pending' ? 'Adoption pending' : 'Available for adoption'}
-              </span>}
-            {lede && <MobileParagraph className="and-lede">{lede}</MobileParagraph>}
-            <p className="and-breed"><span>Breed</span>{animal.breed || 'Not confirmed'}</p>
-            {showSummary && <MobileParagraph className="and-description and-summary">{summary}</MobileParagraph>}
-            {animal.description && <MobileParagraph className="and-description">{animal.description}</MobileParagraph>}
-            <div className="and-cta">
-              {available
-                ? <button type="button" ref={ctaRef} className="and-cta-btn" onClick={e => onApply(e.currentTarget)}>
-                  Apply to Adopt {animal.name}
-                  <span className="and-cta-arrow"><ArrowUpRight size={18} aria-hidden="true" /></span>
-                </button>
-                : <>
-                  <MobileParagraph>New applications for {animal.name} are currently paused.</MobileParagraph>
-                  <Link className="and-button" to="/adoption">Browse other animals <ArrowUpRight size={20} /></Link>
-                </>}
-            </div>
-          </div>
-          <div className={`and-collage${sub ? '' : ' and-collage--single'}`}>
-            <figure className="and-fig and-fig-main">
-              <MainPhoto src={photos[0]} alt={`${animal.name}, photograph 1`} />
-            </figure>
-            {sub && <figure className="and-fig and-fig-sub">
-              <Photo src={sub} alt={`${animal.name}, second photograph`} onFail={() => setSubFailed(true)} />
-            </figure>}
-          </div>
-        </div>
+  const [first, second] = animal.images || [];
+  const sub = second && !subFailed;
+  const facts = [[PawPrint, 'Species', animal.species], [Heart, 'Gender', animal.gender], [Calendar, 'Age', animal.age], [Layers, 'Breed', animal.breed]];
+  return <section className="and-intro"><div className="and-container">
+    <Link className="and-back" to={back}><ArrowLeft size={18} /> Back to animals</Link>
+    <div className="and-id">
+      <div className={`and-shots${sub ? '' : ' and-shots--one'}`}>
+        <PawPrint className="and-paw" aria-hidden="true" />
+        <figure className="and-shot"><button type="button" aria-label="View photograph 1" onClick={() => onView(first)}><MainPhoto src={first} alt={`${animal.name}, photograph 1`} /></button></figure>
+        {sub && <figure className="and-shot and-shot--sub"><button type="button" aria-label="View photograph 2" onClick={() => onView(second)}><Photo src={second} alt={`${animal.name}, photograph 2`} onFail={() => setSubFailed(true)} /></button></figure>}
       </div>
-    </section>
-  );
+      <div>
+        <p className="and-kicker">Meet your companion <PawPrint size={18} aria-hidden="true" /></p>
+        <h1>{animal.name}</h1>
+        {!(PREVIEW && animal.sample) && <p className="and-tag">{animal.sample ? 'Demonstration profile · Not available for adoption' : animal.status === 'available' ? 'Available for adoption' : animal.status === 'pending' ? 'Adoption pending' : 'Not available'}</p>}
+        {animal.summary && animal.summary !== animal.description && <p>{animal.summary}</p>}
+        <dl className="and-facts">{facts.map(([Icon, label, value]) => <div key={label}><Icon size={24} aria-hidden="true" /><dt>{label}</dt><dd>{value || 'Not confirmed'}</dd></div>)}</dl>
+        {animal.status === 'available'
+          ? <button type="button" className="and-apply" onClick={e => onApply(e.currentTarget)}><Heart size={20} aria-hidden="true" />Apply to adopt {animal.name}</button>
+          : <p>New applications are currently paused.</p>}
+      </div>
+    </div>
+  </div></section>;
 }
 
 /* The main photograph falls back to a calm placeholder when it is missing or fails to load. */
@@ -107,146 +81,136 @@ const GUIDE = [
   [Users, 'Household agreement']
 ];
 
-/* Known facts get their own row; unknown ones collapse into a single line. */
-function FactList({ title, id, rows, unknownLabel }) {
-  /* The API may send placeholder text ("Not assessed") instead of an empty value. */
-  const isUnknown = row => row.unknown ?? (!row.value || /^(unknown|not (sure|confirmed|assessed|known)|n\/a|-+)\.?$/i.test(String(row.value).trim()));
-  const known = rows.filter(row => !isUnknown(row));
-  const unknown = rows.filter(isUnknown);
-  return (
-    <section aria-labelledby={id}>
-      <h3 id={id}>{title}</h3>
-      <dl className="and-list">
-        {known.map(r => <div key={r.label}>
-          <dt>{r.label}</dt>
-          <dd>{r.value}</dd>
-        </div>)}
-        {unknown.length > 0 && <div>
-          <dt>{unknownLabel}</dt>
-          <dd className="and-unknown">{unknown.map(r => r.label).join(', ')}</dd>
-        </div>}
-      </dl>
-    </section>
-  );
+function Rows({ title, Icon, rows, empty, tone }) {
+  return <section className={`and-panel ${tone}`}>
+    <h2><Icon size={24} aria-hidden="true" />{title}</h2>
+    <dl>{rows.map((r, i) => {
+      const unknown = r.unknown || !r.value || /^(unknown|not (sure|confirmed|assessed|known)|n\/a|-+)\.?$/i.test(String(r.value).trim());
+      return <div key={i}><dt>{r.label}</dt><dd className={unknown ? 'is-unknown' : ''}>{unknown ? empty : r.value}</dd></div>;
+    })}</dl>
+  </section>;
 }
 
 function Care({ animal }) {
+  const health = HEALTH.map(([label, key]) => ({ label, value: animal.health?.[key] })).concat(animal.customFields || []);
+  const home = HOME.map(([label, key]) => key === 'care' ? { label, value: animal.careRequirements }
+    : key === 'specialCare' ? { label, value: animal.specialCareLabel, unknown: animal.specialCareMeaning === 'unknown' }
+    : { label, value: animal.compatibilityLabels?.[key] || animal.compatibility?.[key], unknown: animal.compatibilityMeanings?.[key] === 'unknown' });
+  return <section className="and-container and-info">
+    <div><h2>About {animal.name}</h2><p>{animal.description || animal.summary || 'Ask our team about this animal.'}</p></div>
+    <Rows title="Health & care" Icon={Stethoscope} rows={health} empty="Not confirmed" tone="mint" />
+    <Rows title="The right home" Icon={House} rows={home} empty="Not assessed" tone="peach" />
+  </section>;
+}
+
+function Gallery({ animal, onView }) {
   const [failed, setFailed] = useState([]);
-  const photos = (animal.images || []).slice(2, 5).filter(src => !failed.includes(src));
-  const fail = src => setFailed(old => [...old, src]);
-  const health = HEALTH.map(([label, key]) => ({ label, value: animal.health?.[key] }))
-    .concat((animal.customFields || []).map(field => ({ label: field.label, value: field.value })));
-  const home = HOME.map(([label, key]) => {
-    if (key === 'care') return { label, value: animal.careRequirements };
-    if (key === 'specialCare') return { label, value: animal.specialCareLabel, unknown: animal.specialCareMeaning === 'unknown' };
-    return {
-      label,
-      value: animal.compatibilityLabels?.[key] || animal.compatibility?.[key],
-      unknown: animal.compatibilityMeanings?.[key] === 'unknown',
+  const [playing, setPlaying] = useState(() => !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const [loop, setLoop] = useState(false);
+  const track = useRef(null), set = useRef(null), held = useRef(false);
+  const all = [...new Set((animal.images || []).filter(Boolean))];
+  const photos = all.filter(src => !failed.includes(src));
+  const show = all.length > 2 && photos.length > 0;
+  const measure = () => setLoop(!!set.current && set.current.scrollWidth > track.current.clientWidth);
+  useEffect(() => {
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [photos.length]);
+  useEffect(() => {
+    if (!loop || !playing) return undefined;
+    let frame, last, pos = track.current.scrollLeft;
+    const step = time => {
+      const el = track.current;
+      if (held.current) pos = el.scrollLeft;
+      else if (last) {
+        pos = (pos + (time - last) * 0.03) % (set.current.offsetWidth + 16);
+        el.scrollLeft = pos;
+      }
+      last = time;
+      frame = requestAnimationFrame(step);
     };
-  });
-  return (
-    <section className={`and-care${photos.length ? '' : ' and-care--solo'}`}>
-      <div className="and-container">
-        <header className="and-care-head">
-          <span className="and-eyebrow">Care and compatibility</span>
-          <h2>Get to know {animal.name}.</h2>
-        </header>
-        <div className="and-care-grid">
-          {photos.length > 0 && <div className={`and-care-photos and-care-photos--${photos.length}`}>
-            {photos.map((src, i) => <figure className="and-fig" key={src}>
-              <Photo src={src} alt={`${animal.name}, photograph ${i + 3}`} onFail={fail} />
-            </figure>)}
-          </div>}
-          <div className="and-care-info">
-            <FactList title="Health & care" id="and-health-title" rows={health} unknownLabel="Not yet confirmed" />
-            <FactList title="The right home" id="and-home-title" rows={home} unknownLabel="Not yet assessed" />
-            <p className="and-care-note">Unknown information should be discussed with the team before making an adoption decision.</p>
-          </div>
-        </div>
-        <aside className="and-guide" aria-labelledby="and-guidance-title">
-          <h3 id="and-guidance-title">Before you apply: love is a lifetime commitment.</h3>
-          <ul className="and-guide-list">
-            {GUIDE.map(([Icon, label]) => <li key={label}>
-              <span className="and-guide-icon"><Icon size={20} aria-hidden="true" /></span>
-              {label}
-            </li>)}
-          </ul>
-          <p className="and-guide-foot">
-            Applications do not guarantee adoption. Confirm adoption requirements with the team.{' '}
-            <Link to="/contact">Contact the team <ArrowUpRight size={16} aria-hidden="true" /></Link>
-          </p>
-        </aside>
-      </div>
-    </section>
-  );
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [loop, playing]);
+  const [at, setAt] = useState(0);
+  const lefts = () => [...set.current.children].map(el => el.offsetLeft - set.current.offsetLeft);
+  const go = i => { const n = (i + photos.length) % photos.length; setPlaying(false); setAt(n); track.current.scrollTo({ left: lefts()[n], behavior: 'smooth' }); };
+  const sync = () => { const x = track.current.scrollLeft % (set.current.offsetWidth + 16); setAt(Math.max(0, lefts().findLastIndex(l => l <= x + 40))); };
+  const items = copy => photos.map((src, i) => <button type="button" key={src} tabIndex={copy ? -1 : 0} aria-label={`View photograph ${i + 1} fullscreen`} onClick={() => onView(src)}>
+    <img src={adoptionImage(src)} alt={`${animal.name}, photograph ${i + 1}`} onLoad={measure} onError={() => setFailed(old => [...old, src])} />
+  </button>);
+  const hold = value => () => { held.current = value; };
+  return <section className="and-container and-gallery">
+    <p className="and-kicker">Little moments</p>
+    <h2>A little more of {animal.name}.</h2>
+    <p className="and-hint-view">Tap any photo to view</p>
+    <div className={`and-track${loop ? '' : ' and-track--still'}${playing ? '' : ' and-track--snap'}`} ref={track} onScroll={sync} onPointerEnter={hold(true)} onPointerLeave={hold(false)} onTouchStart={hold(true)} onTouchEnd={hold(false)} onTouchCancel={hold(false)}>
+      <div className="and-set" ref={set}>{items(false)}</div>
+      {loop && <div className="and-set" aria-hidden="true">{items(true)}</div>}
+    </div>
+    {loop && <div className="and-controls">
+      <button type="button" aria-label="Previous photograph" onClick={() => go(at - 1)}>‹</button>
+      {photos.map((src, i) => <button type="button" key={src} className="and-dot" aria-label={`Show photograph ${i + 1}`} aria-current={i === at || undefined} onClick={() => go(i)} />)}
+      <button type="button" aria-label="Next photograph" onClick={() => go(at + 1)}>›</button>
+      <button type="button" onClick={() => setPlaying(p => !p)}>{playing ? 'Pause' : 'Play'}</button>
+    </div>}
+      </section>;
 }
 
-function RelatedCard({ a, mixed }) {
-  const [failed, setFailed] = useState(false);
-  const src = a.images?.[0];
-  return (
-    <Link className="and-more-card" to={`/adoption/${a.slug}`}>
-      <span className="and-more-photo">
-        {src && !failed
-          ? <img src={adoptionImage(src)} alt="" loading="lazy" onError={() => setFailed(true)} />
-          : <span className="and-more-empty"><PawPrint size={34} aria-hidden="true" /></span>}
-        {a.sample && mixed && <em className="and-more-tag">Demo</em>}
-      </span>
-      <span className="and-more-body">
-        <strong>{a.name}</strong>
-        <span className="and-more-meta">{[a.species, a.age, a.gender].filter(Boolean).join(' · ')}</span>
-        <span className="and-more-link"><span>Meet {a.name}</span> <ArrowUpRight size={16} aria-hidden="true" /></span>
-      </span>
-    </Link>
-  );
+function Viewer({ name, photos, start, onClose }) {
+  const [index, setIndex] = useState(start);
+  const dialog = useRef(null), touch = useRef(null);
+  useEffect(() => {
+    const node = dialog.current, previous = document.activeElement, overflow = document.body.style.overflow;
+    node.showModal();
+    document.body.style.overflow = 'hidden';
+    return () => { node.close(); document.body.style.overflow = overflow; previous?.focus({ preventScroll: true }); };
+  }, []);
+  const move = n => setIndex(i => (i + n + photos.length) % photos.length);
+  return <dialog ref={dialog} className="and-viewer" aria-label="Photo preview" onCancel={onClose}
+    onKeyDown={e => { if (e.key === 'ArrowLeft') move(-1); if (e.key === 'ArrowRight') move(1); }}>
+    <header><span>Photo preview</span><button type="button" aria-label="Close photo preview" onClick={onClose}><X /></button></header>
+    <div className="and-stage" onTouchStart={e => { touch.current = e.touches[0].clientX; }}
+      onTouchEnd={e => { const x = e.changedTouches[0].clientX - touch.current; if (Math.abs(x) > 55) move(x > 0 ? -1 : 1); }}>
+      {photos.length > 1 && <button type="button" aria-label="Previous photo" onClick={() => move(-1)}><ChevronLeft /></button>}
+      <img src={adoptionImage(photos[index])} alt={`${name}, photograph ${index + 1}`} />
+      {photos.length > 1 && <button type="button" aria-label="Next photo" onClick={() => move(1)}><ChevronRight /></button>}
+    </div>
+    <footer aria-live="polite">{index + 1} / {photos.length}</footer>
+  </dialog>;
 }
 
-function Profile({ animal, visibleAnimals, back, hash }) {
+function Before() {
+  return <section className="and-container and-before">
+    <h2>Before you apply</h2>
+    <ul>{GUIDE.map(([Icon, label]) => <li key={label}><Icon size={26} aria-hidden="true" />{label}</li>)}</ul>
+    <p>Applications do not guarantee adoption. <Link to="/contact">Contact the team</Link></p>
+  </section>;
+}
+
+function Profile({ animal, back, hash }) {
   const available = animal.status === 'available';
   const wantsForm = available && hash === '#adoption-application';
   const [applying, setApplying] = useState(wantsForm);
   const opener = useRef(null);
-  const heroCta = useRef(null);
-  const [showBar, setShowBar] = useState(false);
+  const [view, setView] = useState(null);
   useEffect(() => {
     if (wantsForm) setApplying(true);
   }, [wantsForm]);
-  /* Sticky mobile apply bar: appears once the hero button has scrolled out of view. */
-  useEffect(() => {
-    const el = heroCta.current;
-    if (!el || !('IntersectionObserver' in window)) return undefined;
-    const io = new IntersectionObserver(([entry]) => setShowBar(!entry.isIntersecting && entry.boundingClientRect.top < 0));
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
-  /* Same species first, so a cat's page leads with other cats. */
-  const others = visibleAnimals
-    .filter(a => a.id !== animal.id)
-    .sort((x, y) => Number(y.species === animal.species) - Number(x.species === animal.species));
+  const photos = [...new Set((animal.images || []).filter(Boolean))];
+  const onView = src => setView(Math.max(0, photos.indexOf(src)));
   function openApplication(button) {
     opener.current = button;
     setApplying(true);
   }
   return <>
-    <Intro animal={animal} back={back} onApply={openApplication} ctaRef={heroCta} />
+    <Intro animal={animal} back={back} onApply={openApplication} onView={onView} />
     <Care animal={animal} />
-    {others.length > 0 && <section className="and-more" aria-labelledby="and-more-title">
-      <div className="and-container">
-        <span className="and-eyebrow">More companions</span>
-        <h2 id="and-more-title">Meet other little souls.</h2>
-        <div className="and-more-grid">
-          {others.slice(0, 3).map(a => <RelatedCard key={a.id} a={a} mixed={others.some(item => !item.sample) || !animal.sample} />)}
-        </div>
-        <Link className="and-back and-all" to="/adoption">View all animals <ArrowUpRight size={19} /></Link>
-      </div>
-    </section>}
-    {available && <div className={`and-sticky${showBar && !applying ? ' and-sticky--show' : ''}`} aria-hidden={!showBar || applying}>
-      <button type="button" className="and-cta-btn" tabIndex={showBar && !applying ? 0 : -1} onClick={e => openApplication(e.currentTarget)}>
-        Apply to Adopt {animal.name}
-        <span className="and-cta-arrow"><ArrowUpRight size={18} aria-hidden="true" /></span>
-      </button>
-    </div>}
+    <Gallery animal={animal} onView={onView} />
+    {view !== null && <Viewer name={animal.name} photos={photos} start={view} onClose={() => setView(null)} />}
+    <Before />
+    <div className="and-return"><Link to="/adoption"><ArrowLeft size={18} aria-hidden="true" /> Return to Adoption Page</Link></div>
     {applying && available && <ApplicationModal animal={animal} returnFocus={opener} onClose={() => setApplying(false)} />}
   </>;
 }
@@ -255,7 +219,6 @@ export default function AnimalDetails() {
   const { slug } = useParams();
   const location = useLocation();
   const { settings } = useSettings();
-  const { items: visibleAnimals } = useAnimals();
   const [profile, setProfile] = useState({
     slug: '',
     animal: null,
@@ -316,7 +279,7 @@ export default function AnimalDetails() {
               <Link className="and-button" to="/adoption">Browse animals</Link>
             </div>
           </section>
-          : <Profile key={animal.id} animal={animal} visibleAnimals={visibleAnimals} back={back} hash={location.hash} />}
+          : <Profile key={animal.id} animal={animal} back={back} hash={location.hash} />}
     </div>
   );
 }
