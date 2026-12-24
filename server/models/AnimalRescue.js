@@ -163,6 +163,118 @@ const defaults = {
   }
 };
 
+// Retain the original defaults to distinguish existing custom text from old seed copy.
+export const legacyDefaults = structuredClone(defaults);
+Object.assign(defaults.introduction, {
+  "sectionLabel": "Animal Rescue & Recovery",
+  "heading": "Every animal deserves",
+  "highlightedText": "a second chance.",
+  "description": "Kind Pet Soul works for animals that are hurt, abandoned or vulnerable. Our focus is rescue, care and recovery, with neighbours and volunteers helping animals in need get attention and a safer path forward.",
+  "buttonText": "Report an Animal",
+  "highlights": [
+    "Animal rescue",
+    "Care and rehabilitation",
+    "Recovery support"
+  ]
+});
+Object.assign(defaults.approach, {
+  "sectionLabel": "How we help",
+  "heading": "Rescue, care and recovery",
+  "cards": [
+    {
+      "title": "Rescue",
+      "text": "Responding to reports of animals that are injured, abandoned or at risk."
+    },
+    {
+      "title": "Care",
+      "text": "Gentle handling and attention suited to each animal’s condition."
+    },
+    {
+      "title": "Recovery",
+      "text": "Rehabilitation support that helps an animal rebuild strength and trust."
+    }
+  ]
+});
+Object.assign(defaults.journey, {
+  "steps": [
+    {
+      "title": "Report",
+      "text": "Share the location and what you can see."
+    },
+    {
+      "title": "Assessment",
+      "text": "The condition and next step are reviewed."
+    },
+    {
+      "title": "Care",
+      "text": "Suitable help is arranged as resources allow."
+    },
+    {
+      "title": "Recovery",
+      "text": "Support continues while the animal regains strength."
+    }
+  ]
+});
+Object.assign(defaults.awareness, {
+  "sectionLabel": "Report and get help",
+  "heading": "Found an animal",
+  "highlightedText": "in need?",
+  "description": "Keep a safe distance from a frightened or injured animal and contact trained rescuers.",
+  "buttonText": "Report an Animal",
+  "callLabel": "Call us",
+  "guidance": [
+    {
+      "title": "Where",
+      "text": "Exact location and a nearby landmark."
+    },
+    {
+      "title": "What you see",
+      "text": "Type of animal and its visible condition."
+    },
+    {
+      "title": "Photo or video",
+      "text": "Only if you can take it from a safe distance."
+    }
+  ]
+});
+Object.assign(defaults.involvement, {
+  "heading": "Support our rescue work",
+  "description": "Your time, supplies or contribution helps animals on the way to recovery."
+});
+Object.assign(defaults.related, {
+  "sectionLabel": "Stories",
+  "heading": "Recovery stories",
+  "buttonText": "View all stories"
+});
+Object.assign(defaults.faq, {
+  "sectionLabel": "Good to know",
+  "heading": "Frequently asked questions"
+});
+['Volunteer', 'Donate Supplies', 'Donate Funds'].forEach((action, i) => { defaults.involvement.cards[i].action = action; });
+defaults.faq.items[0].answer = 'Use the Report an Animal form or contact the team directly. Share clear information so the team can consider appropriate assistance.';
+
+// Project legacy records into the current layout without writing to the database.
+// After a successful admin save the marker prevents remapping deliberate edits.
+function currentLayout(previous, next, actual, upgrade) {
+  if (actual === undefined) return structuredClone(next);
+  if (Array.isArray(next)) {
+    // Fixed card slots are mapped by position; preserve existing custom content.
+    if (!Array.isArray(actual) || !Array.isArray(previous) || next.length !== previous.length || actual.length !== next.length) return structuredClone(actual);
+    return actual.map((item, i) => currentLayout(previous[i], next[i], item, upgrade));
+  }
+  if (next && typeof next === 'object') {
+    if (!actual || typeof actual !== 'object' || Array.isArray(actual)) return actual;
+    return Object.fromEntries(Object.entries(next).map(([key, value]) => [
+      key,
+      // Preserve list order and explicitly empty lists; do not reseed them.
+      key === 'items' || key === 'recordIds'
+        ? structuredClone(actual[key] ?? value)
+        : currentLayout(previous?.[key], value, actual[key], upgrade)
+    ]));
+  }
+  return upgrade && actual === previous ? next : actual;
+}
+
 const text = (maxlength = 180, required = true) => ({ type: String, trim: true, maxlength, required, ...(required ? {} : { default: '' }) });
 const image = () => ({ type: String, default: '', maxlength: 350 });
 const nested = fields => new mongoose.Schema(fields, { _id: false, strict: 'throw' });
@@ -176,12 +288,13 @@ function validRecordIds(ids) {
 const schema = new mongoose.Schema({
   key: { type: String, enum: ['animal-rescue'], default: 'animal-rescue', unique: true, required: true, immutable: true },
   revision: { type: Number, default: 0, min: 0, required: true },
+  redesignApplied: { type: Boolean, default: false },
   banner: { type: nested({ image: image(), alt: text(250, true) }), required: true },
-  introduction: { type: nested({ sectionLabel: text(180, true), heading: text(180, true), highlightedText: text(180, true), description: text(3000, true), buttonText: text(180, true), caption: text(180, true) }), required: true },
+  introduction: { type: nested({ sectionLabel: text(180, true), heading: text(180, true), highlightedText: text(180, true), description: text(3000, true), buttonText: text(180, true), caption: text(180, true), highlights: { type: [text(180)], default: () => [...defaults.introduction.highlights], validate: { validator: items => items.length === 3, message: 'Provide three highlights.' } } }), required: true },
   emergency: { type: nested({ heading: text(180, true), description: text(3000, true) }), required: true },
   approach: { type: nested({ sectionLabel: text(180, true), heading: text(180, true), description: text(3000, true), cards: { type: [nested({ title: text(180, true), text: text(3000, true) })], validate: { validator: items => items.length === 3, message: 'Keep the existing cards slots.' } } }), required: true },
   journey: { type: nested({ sectionLabel: text(180, true), heading: text(180, true), description: text(3000, true), steps: { type: [nested({ title: text(180, true), text: text(3000, true) })], validate: { validator: items => items.length === 4, message: 'Keep the existing steps slots.' } } }), required: true },
-  awareness: { type: nested({ sectionLabel: text(180, true), heading: text(180, true), description: text(3000, true), observations: { type: [text(180, true)], validate: { validator: items => items.length === 3, message: 'Keep the existing observations slots.' } }, buttonText: text(180, true), caption: text(180, true), highlightedText: text(180, true), safetyText: text(3000, true) }), required: true },
+  awareness: { type: nested({ sectionLabel: text(180, true), heading: text(180, true), description: text(3000, true), observations: { type: [text(180, true)], validate: { validator: items => items.length === 3, message: 'Keep the existing observations slots.' } }, buttonText: text(180, true), caption: text(180, true), highlightedText: text(180, true), safetyText: text(3000, true), callLabel: { ...text(), default: defaults.awareness.callLabel }, guidance: { type: [nested({ title: text(), text: text(3000) })], default: () => structuredClone(defaults.awareness.guidance), validate: { validator: items => items.length === 3, message: 'Provide three reporting guidance rows.' } } }), required: true },
   involvement: { type: nested({ sectionLabel: text(180, true), heading: text(180, true), description: text(3000, true), cards: { type: [nested({ title: text(180, true), text: text(3000, true), action: text(180, true) })], validate: { validator: items => items.length === 3, message: 'Keep the existing cards slots.' } } }), required: true },
   related: { type: nested({
     recordIds: {
@@ -199,9 +312,17 @@ const AnimalRescue = mongoose.model('AnimalRescue', schema);
 export const sections = Object.keys(defaults);
 
 export function pageContent(document, admin = false) {
-  const data = Object.fromEntries(sections.map(key => [key, document[key]]));
-  // Existing documents predate this field. Preserve the original cards without reseeding content.
-  data.related = { ...data.related, recordIds: data.related?.recordIds ?? [...defaults.related.recordIds] };
+  const source = typeof document.toObject === 'function' ? document.toObject() : document;
+  const data = Object.fromEntries(sections.map(key => [
+    key, currentLayout(legacyDefaults[key], defaults[key], source[key], !source.redesignApplied)
+  ]));
+  // Correct the obsolete seed FAQ only when its exact original question and answer still exist.
+  if (!source.redesignApplied) {
+    const original = legacyDefaults.faq.items[0];
+    data.faq.items = data.faq.items.map(item =>
+      item.question === original.question && item.answer === original.answer
+        ? { ...item, answer: defaults.faq.items[0].answer } : item);
+  }
   if (admin) {
     data.revision = document.revision;
     data.updatedAt = document.updatedAt;
@@ -229,7 +350,7 @@ export function validatePageContent(value) {
 
 export async function initializeAnimalRescue() {
   await AnimalRescue.init();
-  await AnimalRescue.updateOne({ key: 'animal-rescue' }, { $setOnInsert: { ...defaults, key: 'animal-rescue', revision: 0, createdAt: new Date(), updatedAt: new Date() } }, { upsert: true, runValidators: true, setDefaultsOnInsert: true, timestamps: false });
+  await AnimalRescue.updateOne({ key: 'animal-rescue' }, { $setOnInsert: { ...defaults, redesignApplied: true, key: 'animal-rescue', revision: 0, createdAt: new Date(), updatedAt: new Date() } }, { upsert: true, runValidators: true, setDefaultsOnInsert: true, timestamps: false });
 }
 
 export default AnimalRescue;
