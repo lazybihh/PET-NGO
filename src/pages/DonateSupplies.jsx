@@ -163,25 +163,25 @@ function DonateSuppliesForm({ form, fill, initialCategory }) {
     <h2>{fill(form.heading)}</h2>
     <MobileParagraph>{fill(form.description)}</MobileParagraph>
     <div className="supplies-choice">
-      <label className="supplies-category" htmlFor="supplies-category">Supply category
+      <label className="supplies-category" htmlFor="supplies-category">{fill(form.categoryLabel || 'Supply category')}
         <select id="supplies-category" value={categoryId} aria-invalid={!!errors.items && !categoryId} aria-describedby={errors.items && !categoryId ? 'supplies-items-error' : undefined} onChange={event => {
           setCategoryId(event.target.value);
           setValues(previous => ({ ...previous, supplyId: '', unitId: '', quantity: '1' }));
           markEdited(['items']);
         }}>
-          <option value="">Choose a category</option>
+          <option value="">{fill(form.categoryPlaceholder || 'Choose a category')}</option>
           {availableGroups.map(group => <option key={group.id} value={group.id}>{fill(group.label)}</option>)}
         </select>
       </label>
       <label htmlFor="supplies-supplyId">{fill(form.supplyLabel)}
         <select id="supplies-supplyId" disabled={!categoryId} value={values.supplyId} onChange={set('supplyId')} aria-invalid={errors.items ? 'true' : 'false'} aria-describedby={errors.items ? 'supplies-items-error' : undefined}>
-          <option value="">{categoryId ? fill(form.supplyPlaceholder) : 'Choose a category first'}</option>
+          <option value="">{categoryId ? fill(form.supplyPlaceholder) : fill(form.categoryRequiredPlaceholder || 'Choose a category first')}</option>
           {categorySupplies.map(item => <option key={item.id} value={item.id}>{fill(item.label)}</option>)}
         </select>
       </label>
       <div className="supplies-add">
         <label htmlFor="supplies-quantity">{fill(form.quantityLabel)}<input id="supplies-quantity" type="number" min="0.01" step="any" inputMode="decimal" disabled={!values.supplyId} value={values.quantity} onChange={event => { setValues(previous => ({ ...previous, quantity: event.target.value })); markEdited(['items']); }} /></label>
-        <label htmlFor="supplies-unitId">{fill(form.unitLabel)}<select id="supplies-unitId" value={values.unitId} onChange={event => { setValues(previous => ({ ...previous, unitId: event.target.value })); markEdited(['items']); }} disabled={!values.supplyId}><option value="" disabled>{values.supplyId ? 'Choose a unit' : 'Choose a supply first'}</option>{availableUnits.map(item => <option key={item.id} value={item.id}>{fill(item.label)}</option>)}</select></label>
+        <label htmlFor="supplies-unitId">{fill(form.unitLabel)}<select id="supplies-unitId" value={values.unitId} onChange={event => { setValues(previous => ({ ...previous, unitId: event.target.value })); markEdited(['items']); }} disabled={!values.supplyId}><option value="" disabled>{values.supplyId ? fill(form.unitPlaceholder || 'Choose a unit') : fill(form.supplyRequiredPlaceholder || 'Choose a supply first')}</option>{availableUnits.map(item => <option key={item.id} value={item.id}>{fill(item.label)}</option>)}</select></label>
         <button type="button" disabled={!canAdd} onClick={addSupply}>{fill(form.addButtonText)}</button>
       </div>
       {selected.length > 0 && <div className="supplies-chips">{selected.map((item, index) => <button type="button" key={item.itemId + item.unitId} onClick={() => removeSupply(index)} aria-label={`Remove ${item.itemLabel}`}>{item.itemLabel} — {item.quantity} {item.unitLabel} ×</button>)}</div>}
