@@ -19,6 +19,8 @@ test('Home defaults validate; malformed counts, duplicate IDs and invalid select
     data => { data.featured.gallery.ids = ['a', 'b', 'c', 'd', 'e', 'f']; },
     data => { data.featured.animals.ids = ['not-an-id']; },
     data => { data.metadata.title = ''; },
+    data => { data.homepage.adoptionProfileButton = ' '; },
+    data => { data.homepage.adoptionEmptyMessage = ''; },
     data => { data.actions[0].title = { text: 'bad' }; },
   ]) {
     const value = structuredClone(defaults);
@@ -48,6 +50,9 @@ test('Home HTTP routes enforce sessions, origin, validation, revisions and uploa
   const { default: Admin } = await import('../models/Admin.js');
   const { requireTrustedOrigin } = await import('../middleware/auth.js');
   let data = new Home({ ...defaults, revision: 0 }).toObject();
+  // Simulate an existing database saved before these five copy fields existed.
+  const adoptionCopyKeys = ['adoptionDescription','adoptionProfileButton','adoptionSummaryFallback','adoptionEmptyMessage','adoptionUnavailableMessage'];
+  for (const key of adoptionCopyKeys) delete data.homepage[key];
   const originals = [Home.findOne, Home.findOneAndUpdate, Admin.findOne];
   Home.findOne = () => ({ lean: async () => structuredClone(data) });
   Home.findOneAndUpdate = (filter, update) => ({ lean: async () => {
@@ -77,6 +82,7 @@ test('Home HTTP routes enforce sessions, origin, validation, revisions and uploa
     assert.equal(initialResponse.status, 200);
     const initial = await initialResponse.json();
     assert.deepEqual(initial.banners, defaults.banners);
+    for (const key of adoptionCopyKeys) assert.equal(initial.homepage[key], defaults.homepage[key]);
     assert.equal((await put(initial, {}, { origin: headers.origin })).status, 401);
     assert.equal((await put(initial, {}, { ...headers, origin: 'https://example.invalid' })).status, 403);
     const invalid = structuredClone(initial);
@@ -86,6 +92,7 @@ test('Home HTTP routes enforce sessions, origin, validation, revisions and uploa
     assert.equal((await put(invalid)).status, 400);
     const edited = structuredClone(initial);
     edited.introduction.heading = 'A new heading';
+    for (const key of adoptionCopyKeys) edited.homepage[key] = 'Custom ' + key;
     edited.banners.reverse();
     edited.banners.push({ id: 'new-banner', file: '', tag: 'New banner' });
     edited.featured.activities = { ...edited.featured.activities, automatic: false, ids: ['activity-3', 'activity-1'] };
@@ -101,6 +108,7 @@ test('Home HTTP routes enforce sessions, origin, validation, revisions and uploa
     assert.equal((await fetch(base + saved.banners[3].file)).status, 200);
     const publicData = await (await fetch(base + '/api/home')).json();
     assert.equal(publicData.introduction.heading, 'A new heading');
+    for (const key of adoptionCopyKeys) assert.equal(publicData.homepage[key], edited.homepage[key]);
     assert.deepEqual(publicData.featured.activities.ids, ['activity-3', 'activity-1']);
     assert.equal(publicData.revision, undefined);
     assert.equal((await put(initial)).status, 409);
@@ -118,6 +126,7 @@ test('Home HTTP routes enforce sessions, origin, validation, revisions and uploa
     assert.equal(replaced.work.animalPanelImage, '');
     assert.equal((await fetch(base + removedPanel)).status, 404);
     assert.equal(replaced.work.humanPanelImage, saved.work.humanPanelImage);
+    for (const key of adoptionCopyKeys) assert.equal(replaced.homepage[key], edited.homepage[key]);
     assert.equal((await fetch(base + originalPhoto)).status, 404);
     assert.equal((await fetch(base + originalIntro)).status, 404);
     await assert.rejects(readFile(path.join(folder, 'home', originalPhoto.split('/').pop())), { code: 'ENOENT' });
@@ -138,4 +147,23 @@ test('Legacy home records receive dedicated panel defaults without overwriting e
   assert.equal(result.work.animalPanelImage, defaults.work.animalPanelImage);
   assert.equal(result.work.humanPanelImage, '');
   assert.ok(validateHome(result));
+});
+
+test('Home adoption copy fallback preserves old records, images, intentional blank optional text and stored selections', () => {
+  const old = structuredClone(defaults);
+  old.homepage.adoptionImage = '/uploads/home/12345678-1234-1234-1234-123456789abc.webp';
+  old.homepage.adoptionDescription = '';
+  old.homepage.adoptionProfileButton = 'Meet this animal';
+  delete old.homepage.adoptionSummaryFallback;
+  old.featured.animals = {...old.featured.animals,automatic:false,ids:['507f1f77bcf86cd799439011']};
+  const before = structuredClone(old);
+  const result = pageContent(old,true);
+  assert.deepEqual(old,before);
+  assert.equal(result.homepage.adoptionImage,old.homepage.adoptionImage);
+  assert.equal(result.homepage.adoptionDescription,'');
+  assert.equal(result.homepage.adoptionProfileButton,'Meet this animal');
+  assert.equal(result.homepage.adoptionSummaryFallback,defaults.homepage.adoptionSummaryFallback);
+  assert.deepEqual(result.featured.animals,old.featured.animals);
+  const {revision,updatedAt,...content}=result;
+  assert.ok(validateHome(content));
 });
