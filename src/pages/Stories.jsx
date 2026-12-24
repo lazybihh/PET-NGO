@@ -134,7 +134,7 @@ function StoryDate({ story }) {
   return date ? <span className="sts-meta"><CalendarDays size={16} aria-hidden="true" />{date}</span> : null;
 }
 
-function StoryCard({ story, photo, label }) {
+function StoryCard({ story, photo, label, linkText }) {
   const url = '/stories/' + story.slug;
   return (
     <article className="sts-card" data-tone={tone(story.category)}>
@@ -144,7 +144,7 @@ function StoryCard({ story, photo, label }) {
         <h3><Link to={url}>{story.title}</Link></h3>
         <StoryDate story={story} />
         <p>{story.summary}</p>
-        <Link className="sts-read" to={url} aria-label={'Read story: ' + story.title}>Read story <ArrowUpRight size={19} aria-hidden="true" /></Link>
+        <Link className="sts-read" to={url} aria-label={linkText + ': ' + story.title}>{linkText} <ArrowUpRight size={19} aria-hidden="true" /></Link>
       </div>
     </article>
   );
@@ -161,6 +161,8 @@ export default function Stories() {
 
 function StoriesContent({ data }) {
   const stories = data.records;
+  const copy = data.pageCopy || {};
+  const cardLinkText = copy.cardLinkText || 'Read story';
   const storyCategories = data.categories.map(category => category.label);
   const categories = ['All', ...storyCategories];
   const canSort = new Set(stories.map(s => Date.parse(s.publishedAt)).filter(Number.isFinite)).size > 1;
@@ -241,9 +243,9 @@ function StoriesContent({ data }) {
     <div className="sts-page">
       {viewer}
       <header className="sts-container sts-intro">
-        <span className="sts-kicker"><Heart size={14} aria-hidden="true" />OUR SUCCESSFUL STORIES</span>
-        <h1>{!data.heading || data.heading === DEFAULT_HEADING ? 'Every life has a story.' : data.heading}</h1>
-        {data.intro && data.intro !== DEFAULT_INTRO && <p>{data.intro}</p>}
+        <span className="sts-kicker"><Heart size={14} aria-hidden="true" />{copy.eyebrow || 'OUR SUCCESSFUL STORIES'}</span>
+        <h1>{!data.heading || (!data.pageCopy && data.heading === DEFAULT_HEADING) ? 'Every life has a story.' : data.heading}</h1>
+        {data.intro && (data.pageCopy || data.intro !== DEFAULT_INTRO) && <p>{data.intro}</p>}
         {!PREVIEW && stories.some(story => story.sample) && <p className="sts-disclosure">Fictional stories and representative photos do not document verified NGO cases.</p>}
       </header>
       <section className="sts-container sts-list" aria-labelledby="sts-list-heading">
@@ -303,12 +305,12 @@ function StoriesContent({ data }) {
           <div className="sts-feature">
             {photoButton(photos, 0)}
             <div>
-              <span className="sts-eyebrow" data-tone={tone(featured.category)}>Featured story · {featured.category}{label(featured)}</span>
+              <span className="sts-eyebrow" data-tone={tone(featured.category)}>{copy.featuredLabel || 'Featured story'} · {featured.category}{label(featured)}</span>
               <h2><Link to={'/stories/' + featured.slug}>{featured.title}</Link></h2>
               <StoryDate story={featured} />
               <MobileParagraph>{featured.summary}</MobileParagraph>
               <Link className="sts-button" to={'/stories/' + featured.slug}>
-                Read story <ArrowUpRight size={19} aria-hidden="true" />
+                {cardLinkText} <ArrowUpRight size={19} aria-hidden="true" />
               </Link>
             </div>
           </div>
@@ -324,7 +326,7 @@ function StoriesContent({ data }) {
         {results.length ? (
           <div className="sts-grid">
             {results.map((story, index) => (
-              <StoryCard key={story.id} story={story} label={label(story)} photo={photoButton(photos, featured ? index + 1 : index)} />
+              <StoryCard linkText={cardLinkText} key={story.id} story={story} label={label(story)} photo={photoButton(photos, featured ? index + 1 : index)} />
             ))}
           </div>
         ) : !stories.length ? (
