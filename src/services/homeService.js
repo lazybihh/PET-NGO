@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { api } from './api';
+import { api, imageUrl } from './api';
+export { selectHomeRecords, selectHomeAnimals, selectHomeGallery } from './homeSelection';
 
 export const getHome = signal => api('/home', { signal, cache: 'no-store' });
 export const getAdminHome = signal => api('/admin/home', { signal, cache: 'no-store' });
@@ -10,9 +11,11 @@ export function saveHome(content, files) {
   return api('/admin/home', { method: 'PUT', body });
 }
 
-export function selectHomeRecords(records, selection, limit, autoFilter = () => true) {
-  if (selection.automatic) return records.filter(autoFilter).slice(0, limit);
-  return selection.ids.map(id => records.find(record => record.id === id)).filter(Boolean).slice(0, limit);
+export function resolveHomeImage(file) {
+  if (!file) return '';
+  if (file.startsWith('/uploads/')) return imageUrl(file);
+  if (file.startsWith('/images/') || /^https?:\/\//i.test(file)) return file;
+  return `/images/home/${file}`;
 }
 
 export function useHome() {
