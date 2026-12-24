@@ -70,6 +70,33 @@ export const defaults = {
   },
 };
 
+// Carousel defaults match the approved public layout. Existing custom content is retained.
+const carouselDefaults = {
+  who: { eyebrow: 'Who We Are', heading: 'A community for', highlightedText: 'animal and human welfare', paragraphs: ['Kind Pet Soul is an animal and human welfare NGO. We work for animals that are hurt, abandoned or vulnerable, and for people who need practical help. Our focus is rescue and care, human support and community awareness. You can volunteer with us or get in touch to ask how to help.'], image: '/images/home/about.jpg', imageAlt: 'Representative image of animal care', caption: 'Representative image', buttonText: 'Volunteer with us', points: ['Rescue and care', 'Human support', 'Community awareness'] },
+  introduction: { eyebrow: 'Animal Welfare', heading: 'Rescue, care and', highlightedText: 'a better life for animals', paragraphs: ['Our work for animals covers rescue, care and rehabilitation. You can help by contacting us about an animal in need, learning responsible animal care, and encouraging your neighbourhood to treat street and companion animals well.'], buttonText: 'Explore Animal Welfare', points: ['Animal rescue', 'Care', 'Rehabilitation'] },
+  story: { eyebrow: 'Human Welfare', heading: 'Support and dignity', highlightedText: 'for people in need', paragraphs: ['We offer practical assistance to people in need, supported by awareness and community participation. You can help by volunteering your time, telling us about local needs, or joining our outreach.'], caption: '', points: ['Practical help', 'Awareness', 'Participation'] },
+};
+const previousDefaults = structuredClone(defaults);
+const demoMembers = [
+ ['Aarav Mehta','Animal Rescue Coordinator','Coordinates rescue requests and follow-up care.'],
+ ['Priya Nair','Feeding Programme Lead','Plans feeding rounds with local volunteers.'],
+ ['Rohan Verma','Human Welfare Coordinator','Organises practical support for people in need.'],
+ ['Sneha Kapoor','Community Outreach Lead','Connects neighbourhoods with welfare activities.'],
+ ['Vikram Singh','Volunteer Coordinator','Helps new volunteers find suitable roles.'],
+ ['Ananya Sharma','Welfare Awareness Lead','Runs talks on responsible animal care.'],
+ ['Kabir Malhotra','Rescue Support Associate','Assists with transport and supplies.'],
+].map(([name, designation, description], i) => ({ id: `preview-${i+4}`, name, designation, description, image: `/images/about/team-${i+4}.jpg`, verified: false, demo: true, order: i+3 }));
+defaults.team.members.push(...demoMembers);
+
+Object.assign(defaults, { who: carouselDefaults.who });
+Object.assign(defaults.introduction, carouselDefaults.introduction);
+Object.assign(defaults.story, carouselDefaults.story);
+const conciseValues = ['We respond to animals and people in need with patience and care.', 'Every person and animal deserves to be treated with respect.', 'We aim to act carefully, honestly and in the interest of those helped.', 'Lasting welfare grows when neighbours, volunteers and supporters take part together.'];
+defaults.values.items.forEach((item, i) => { item.description = conciseValues[i]; });
+defaults.purpose.mission.description = 'To protect and care for animals, support people in need, and encourage communities to take part in welfare work.';
+defaults.purpose.vision.description = 'Communities where animals are safe and people in need are not left unsupported.';
+defaults.team.description = 'Meet the people behind our animal and human welfare work.';
+
 const text = (maxlength = 180, required = true) => ({ type: String, trim: true, maxlength, required, ...(required ? {} : { default: '' }) });
 const image = () => ({ type: String, default: '', maxlength: 350 });
 const nested = fields => new mongoose.Schema(fields, { _id: false, strict: 'throw' });
@@ -78,6 +105,7 @@ const paragraphs = {
   type: [text(3000)],
   validate: { validator: items => items.length >= 1 && items.length <= 6, message: 'Provide 1–6 paragraphs.' },
 };
+const slideFields = { ...sectionText, paragraphs, image: image(), imageAlt: text(250), caption: text(180, false), buttonText: text(100), points: { type: [text(100)], validate: { validator: items => items.length === 3, message: 'Provide three service highlights.' } } };
 const purposeItem = nested({ title: text(), description: text(3000) });
 const valueKeys = ['compassion', 'dignity', 'responsibility', 'community'];
 const valueItem = nested({ key: { type: String, enum: valueKeys, required: true }, title: text(), description: text(1000) });
@@ -87,21 +115,25 @@ const member = nested({
   designation: text(120, false),
   image: image(),
   verified: { type: Boolean, default: false },
+  demo: { type: Boolean, default: false },
+  description: text(1000, false),
   order: { type: Number, required: true, min: 0, validate: Number.isInteger },
 });
 
 const aboutSchema = new mongoose.Schema({
   key: { type: String, enum: ['about'], default: 'about', unique: true, required: true, immutable: true },
+  carouselApplied: Boolean,
   teamDefaultsApplied: Boolean,
   welfareSplitApplied: Boolean,
   welfareSplitRepairApplied: Boolean,
   revision: { type: Number, default: 0, min: 0, required: true },
   banner: { type: nested({ image: image(), alt: text(250) }), required: true },
-  introduction: { type: nested({ ...sectionText, paragraphs, image: image(), imageAlt: text(250), caption: text(180, false) }), required: true },
-  story: { type: nested({ ...sectionText, paragraphs, image: image(), imageAlt: text(250), buttonText: text(100) }), required: true },
+  who: { type: nested(slideFields), required: true },
+  introduction: { type: nested(slideFields), required: true },
+  story: { type: nested(slideFields), required: true },
   purpose: { type: nested({ eyebrow: text(80), heading: text(), mission: { type: purposeItem, required: true }, vision: { type: purposeItem, required: true } }), required: true },
   values: { type: nested({ ...sectionText, description: text(1000), items: { type: [valueItem], validate: { validator: items => items.length === 4 && items.every((item, index) => item.key === valueKeys[index]), message: 'The four existing value icons and their order must be preserved.' } } }), required: true },
-  team: { type: nested({ eyebrow: text(80), heading: text(), description: text(1000), members: { type: [member], validate: { validator: items => new Set(items.map(item => item.id)).size === items.length && items.every((item, index) => item.order === index && (!item.verified || (item.name && item.designation))), message: 'Team members must have unique IDs and valid order. Verified profiles require a name and designation.' } } }), required: true },
+  team: { type: nested({ eyebrow: text(80), heading: text(), description: text(1000), members: { type: [member], validate: { validator: items => new Set(items.map(item => item.id)).size === items.length && items.every((item, index) => item.order === index && (!item.verified || (!item.demo && item.name && item.designation))), message: 'Team members must have unique IDs and valid order. Verified profiles require a name and designation.' } } }), required: true },
   metadata: { type: nested({ title: text(120), description: text(320), ogImage: image() }), required: true },
 }, { timestamps: true, strict: 'throw' });
 
@@ -109,8 +141,8 @@ const About = mongoose.model('About', aboutSchema);
 export const sections = Object.keys(defaults);
 
 export function aboutContent(document, publicOnly = false) {
-  const data = Object.fromEntries(sections.map(key => [key, document[key]]));
-  data.team = { ...data.team, members: publicOnly ? data.team.members.filter(item => item.verified && item.name && item.designation) : data.team.members };
+  const data = Object.fromEntries(sections.map(key => [key, document[key] ?? defaults[key]]));
+  data.team = { ...data.team, members: publicOnly ? data.team.members.filter(item => ((!item.demo && item.verified) || (item.demo && process.env.NODE_ENV === "development")) && item.name && item.designation) : data.team.members };
   if (!publicOnly) {
     data.revision = document.revision;
     data.updatedAt = document.updatedAt;
@@ -173,9 +205,28 @@ export function aboutWelfarePatch(doc) {
   return changes;
 }
 
+export function aboutCarouselPatch(doc) {
+  if (doc.carouselApplied) return null;
+    const changes = { carouselApplied: true };
+    function merge(next, old, actual, prefix) {
+      for (const [key, value] of Object.entries(next)) {
+        const field = `${prefix}.${key}`;
+        if (actual?.[key] === undefined || (JSON.stringify(actual[key]) === JSON.stringify(old?.[key]) && JSON.stringify(value) !== JSON.stringify(old?.[key]))) changes[field] = value;
+        else if (value && typeof value === 'object' && !Array.isArray(value)) merge(value, old?.[key], actual[key], field);
+      }
+    }
+    if (!doc.who) changes.who = defaults.who;
+    for (const key of ['introduction', 'story', 'purpose']) merge(defaults[key], previousDefaults[key], doc[key], key);
+    if (doc.team.description === previousDefaults.team.description) changes['team.description'] = defaults.team.description;
+    const members = doc.team.members || [];
+    if (members.length) changes['team.members'] = [...members, ...demoMembers.filter(d => !members.some(m => m.id === d.id)).map((d, i) => ({ ...d, order: members.length + i }))];
+    for (const [i, item] of defaults.values.items.entries()) if (doc.values?.items?.[i]?.description === previousDefaults.values.items[i].description) changes[`values.items.${i}.description`] = item.description;
+  return changes;
+}
+
 export async function initializeAbout() {
   await About.init();
-  await About.updateOne({ key: 'about' }, { $setOnInsert: { ...defaults, teamDefaultsApplied: true, welfareSplitApplied: true, welfareSplitRepairApplied: true, key: 'about', revision: 0, createdAt: new Date(), updatedAt: new Date() } }, { upsert: true, runValidators: true, setDefaultsOnInsert: true, timestamps: false });
+  await About.updateOne({ key: 'about' }, { $setOnInsert: { ...defaults, carouselApplied: true, teamDefaultsApplied: true, welfareSplitApplied: true, welfareSplitRepairApplied: true, key: 'about', revision: 0, createdAt: new Date(), updatedAt: new Date() } }, { upsert: true, runValidators: true, setDefaultsOnInsert: true, timestamps: false });
   // Migrate legacy pages once, so removing every member stays permanent.
   const legacy = { key: 'about', teamDefaultsApplied: { $ne: true } };
   await About.updateOne(
@@ -187,15 +238,23 @@ export async function initializeAbout() {
   for (let attempt = 0; attempt < 5; attempt++) {
     const doc = await About.findOne({ key: 'about' }).lean();
     const patch = aboutWelfarePatch(doc);
-    if (!patch) return;
+    if (!patch) break;
     const result = await About.updateOne(
       { key: 'about', revision: doc.revision, welfareSplitRepairApplied: { $ne: true } },
       { $set: patch, $inc: { revision: 1 } },
       { runValidators: true },
     );
+    if (result.matchedCount) break;
+    if (attempt === 4) throw new Error("About welfare upgrade conflicted.");
+  }
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const doc = await About.findOne({ key: 'about' }).lean();
+    if (doc.carouselApplied) return;
+    const changes = aboutCarouselPatch(doc);
+    const result = await About.updateOne({ key: 'about', revision: doc.revision, carouselApplied: { $ne: true } }, { $set: changes, $inc: { revision: 1 } }, { runValidators: true });
     if (result.matchedCount) return;
   }
-  throw new Error('About welfare upgrade conflicted with another update. Restart to retry.');
+  throw new Error('About carousel upgrade conflicted. Restart to retry.');
 
 }
 
