@@ -26,7 +26,7 @@ export default function Transparency() {
   const fill = value => fillSettingsTokens(value, settings);
   const { content, loading, error } = state;
 
-  if (!content && !error) return <PageLoading />;
+  if (loading && !error) return <PageLoading />;
   if (!content) {
     return <div className="transparency-page">
       <header className="transparency-intro">
@@ -37,7 +37,7 @@ export default function Transparency() {
       <section className="transparency-wrap transparency-layout">
         {error
           ? <p role="alert">{error} <button type="button" className="transparency-button" onClick={retry}>Try again</button></p>
-          : loading && <p role="status">Loading transparency information…</p>}
+          : <p role="status">Transparency information has not been published yet. <Link to="/contact">Contact us</Link> for more information.</p>}
       </section>
     </div>;
   }
