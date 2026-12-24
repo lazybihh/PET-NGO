@@ -48,7 +48,7 @@ router.put('/admin/animal-rescue', requireAdmin, upload.fields(uploadFields), as
   if (Object.keys(incoming).some(key => !sections.includes(key) && !['revision', 'updatedAt'].includes(key))) throw badRequest('Unknown page fields.');
   const fields = Object.fromEntries(sections.map(key => [key, incoming[key]]));
   if (!validatePageContent(fields)) throw badRequest('Check all required content fields and card slots.');
-  const candidate = new AnimalRescue({ ...fields, revision: incoming.revision });
+  const candidate = new AnimalRescue({ ...fields, redesignApplied: true, revision: incoming.revision });
   await candidate.validate();
   const clean = pageContent(candidate.toObject());
   const nextSlots = slots(clean);
@@ -69,7 +69,7 @@ router.put('/admin/animal-rescue', requireAdmin, upload.fields(uploadFields), as
     }
     updateAttempted = true;
     const saved = await AnimalRescue.findOneAndUpdate({ key: moduleName, revision: existing.revision }, {
-      $set: clean, $inc: { revision: 1 },
+      $set: { ...clean, redesignApplied: true }, $inc: { revision: 1 },
     }, { new: true, runValidators: true }).lean();
     if (!saved) {
       for (const url of created) await deleteImage(url, moduleName);
