@@ -121,12 +121,12 @@ function ContactForm({ form, fill }) {
 
   const aria = key => ({
     'aria-invalid': errors[key] ? 'true' : 'false',
-    'aria-describedby': errors[key] ? `ct-${key}-error` : (form[`${key}Help`] ? `ct-${key}-hint` : undefined),
+    'aria-describedby': errors[key] ? `ct-${key}-error` : (form[`${key === 'topicId' ? 'topic' : key}Help`] ? `ct-${key}-hint` : undefined),
   });
 
   return <form className="ct-form" noValidate onSubmit={submit}>
-    <h2>Send us a message</h2>
-    <p className="ct-small">All fields are required.</p>
+    <h2>{fill(form.heading)}</h2>
+    <p className="ct-small">{fill(form.description)}{form.description !== 'All fields are required.' && <> All fields are required.</>}</p>
     <div className="ct-fields">
       <Field id="ct-name" label={fill(form.nameLabel)} error={errors.name} hint={fill(form.nameHelp)}>
         <input id="ct-name" name="name" autoComplete="name" maxLength={100} required value={values.name} onChange={set('name')} {...aria('name')}/>
@@ -253,7 +253,7 @@ export default function Contact() {
       <div className="ct-container ct-layout">
         <ContactForm form={content.form} fill={fill}/>
         <aside ref={setSide} className="ct-aside" aria-label="Other ways we can help">
-          <h2>How can we help?</h2>
+          <h2>{fill(content.help.heading)}</h2>
           {content.help.cards.map(card => {
             const link = helpCardContent[card.key];
             if (!link) return null;
@@ -264,7 +264,7 @@ export default function Contact() {
               <ArrowUpRight size={20}/>
             </Link>;
           })}
-          <Link className="ct-help" to="/rehome-pet"><span className="ct-help-icon"><Home size={22}/></span><span className="ct-help-text"><strong>Rehome your pet</strong></span><ArrowUpRight size={20}/></Link>
+          <Link className="ct-help" to="/rehome-pet"><span className="ct-help-icon"><Home size={22}/></span><span className="ct-help-text"><strong>{fill(content.help.rehomeTitle || 'Rehome your pet')}</strong></span><ArrowUpRight size={20}/></Link>
           {socialChannels.length > 0 && <ul className="ct-social" aria-label="Social media">
             {socialChannels.map(({ Icon, label, href }) => <li key={href}><a href={href} target="_blank" rel="noreferrer" aria-label={label} title={label}>{createElement(Icon, { size: 20 })}</a></li>)}
           </ul>}
