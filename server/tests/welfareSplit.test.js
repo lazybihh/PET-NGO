@@ -27,7 +27,7 @@ test('About welfare split updates old defaults and preserves customized content,
   legacy.team.members = [];
   const upgraded = applyPatch(legacy, aboutWelfarePatch(legacy));
   assert.equal(upgraded.introduction.heading, aboutDefaults.introduction.heading);
-  assert.equal(upgraded.story.eyebrow, 'Human welfare');
+  assert.equal(upgraded.story.eyebrow, 'Human Welfare');
   assert.deepEqual(upgraded.introduction.paragraphs, ['Custom animal welfare copy']);
   assert.equal(upgraded.story.image, '/uploads/about/custom.webp');
   assert.equal(upgraded.story.imageAlt, 'Feeding dogs outdoors');
