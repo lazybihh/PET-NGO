@@ -44,7 +44,13 @@ export const defaults = {
       { title: 'Donate Funds', text: 'Support our welfare initiatives.' },
     ],
   },
-  homepage: { callLabel: "Call our team", figures: [{ value: "250+", label: "Animals rescued", verified: false }, { value: "800+", label: "People supported", verified: false }], animal: { title: "Animal Welfare", description: "", alt: "Animal welfare, representative image", labels: ["Report an Animal", "Volunteer", "Donate Supplies", "Rehome Your Pet", "Donate Funds"] }, human: { title: "Human Welfare", description: "", alt: "Human welfare, representative image", labels: ["Report a Human in Need", "Request Help", "Volunteer", "Donate Supplies", "Donate Funds"] }, adoptionImage: "/images/pet-fix.png", adoptionAlt: "Rottweiler sitting and smiling" },
+  homepage: { callLabel: "Call our team", figures: [{ value: "250+", label: "Animals rescued", verified: false }, { value: "800+", label: "People supported", verified: false }], animal: { title: "Animal Welfare", description: "", alt: "Animal welfare, representative image", labels: ["Report an Animal", "Volunteer", "Donate Supplies", "Rehome Your Pet", "Donate Funds"] }, human: { title: "Human Welfare", description: "", alt: "Human welfare, representative image", labels: ["Report a Human in Need", "Request Help", "Volunteer", "Donate Supplies", "Donate Funds"] }, adoptionImage: "/images/pet-fix.png", adoptionAlt: "Rottweiler sitting and smiling",
+    adoptionDescription: 'Meet our lovely animals looking for a second chance at a happy life.',
+    adoptionProfileButton: 'View Profile',
+    adoptionSummaryFallback: 'Explore this animal’s profile and care information.',
+    adoptionEmptyMessage: 'No featured animals at the moment. Visit our adoption page for updates.',
+    adoptionUnavailableMessage: 'Featured animals are currently unavailable. Visit the adoption page to try again.',
+  },
   metadata: {
     title: 'Kind Pet Soul | Animal & Human Welfare',
     description: 'Discover Kind Pet Soul and its work in animal rescue, human rescue, responsible adoption and community welfare in Rohtak, Haryana.',
@@ -69,7 +75,13 @@ const schema = new mongoose.Schema({
   work: nested({ eyebrow: text(200), heading: text(200), description: text(), button: text(200), animalPanelImage: { ...text(500), default: defaults.work.animalPanelImage }, humanPanelImage: { ...text(500), default: defaults.work.humanPanelImage }, cards: [card] }),
   featured: nested({ animals: selection(), activities: selection({ exampleHeading: text(200) }), gallery: selection() }),
   involvement: nested({ eyebrow: text(200), heading: text(200), cards: [simpleCard] }),
-  homepage: nested({ callLabel: text(200), figures: [nested({ value: text(40), label: text(200), verified: Boolean })], animal: nested({ title: text(200), description: text(), alt: text(250), labels: [String] }), human: nested({ title: text(200), description: text(), alt: text(250), labels: [String] }), adoptionImage: text(500), adoptionAlt: text(250) }),
+  homepage: nested({ callLabel: text(200), figures: [nested({ value: text(40), label: text(200), verified: Boolean })], animal: nested({ title: text(200), description: text(), alt: text(250), labels: [String] }), human: nested({ title: text(200), description: text(), alt: text(250), labels: [String] }), adoptionImage: text(500), adoptionAlt: text(250),
+    adoptionDescription: { ...text(), default: defaults.homepage.adoptionDescription },
+    adoptionProfileButton: { ...text(200), default: defaults.homepage.adoptionProfileButton },
+    adoptionSummaryFallback: { ...text(), default: defaults.homepage.adoptionSummaryFallback },
+    adoptionEmptyMessage: { ...text(), default: defaults.homepage.adoptionEmptyMessage },
+    adoptionUnavailableMessage: { ...text(), default: defaults.homepage.adoptionUnavailableMessage },
+  }),
   metadata: nested({ title: text(120), description: text(320), ogImage: text(500) }),
 }, { timestamps: true, strict: 'throw' });
 
@@ -112,7 +124,7 @@ export function validateHome(value) {
       value.banners.some(b => !/^[a-zA-Z0-9-]{1,80}$/.test(b.id))) return false;
   if (value.actions.length !== 4 || value.work.cards.length !== 4 || value.involvement.cards.length !== 3) return false;
   if (value.homepage.figures.length !== 2 || value.homepage.animal.labels.length !== 5 || value.homepage.human.labels.length !== 5 || [value.homepage.animal, value.homepage.human].some(panel => panel.labels.some(label => !label.trim() || label.length > 200))) return false;
-  if (!value.metadata.title.trim() || !value.metadata.description.trim()) return false;
+  if (!value.metadata.title.trim() || !value.metadata.description.trim() || !value.homepage.adoptionProfileButton.trim() || !value.homepage.adoptionEmptyMessage.trim() || !value.homepage.adoptionUnavailableMessage.trim()) return false;
   return Object.entries(limits).every(([kind, limit]) => {
     const { ids } = value.featured[kind];
     return ids.length <= limit && new Set(ids).size === ids.length
