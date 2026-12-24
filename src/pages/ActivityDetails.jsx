@@ -144,7 +144,7 @@ function categoryStyle(category = '') {
   return { Icon, tone };
 }
 
-function ActivityArticle({ item }) {
+function ActivityArticle({ item, copy = {} }) {
   const { photoButton, viewer, hasPhoto } = useGallery();
   const [message, setMessage] = useState('');
   const [all, setAll] = useState(false);
@@ -185,15 +185,16 @@ function ActivityArticle({ item }) {
           </header>
           <figure className="atd-cover">{photoButton(photos, 0)}</figure>
           <div className="atd-text">
-            <h2>About this activity</h2>
+            <h2>{copy.detailHeading || 'About this activity'}</h2>
             {item.content?.length ? item.content.map((block, index) => <section key={index}>
               {block.heading && <h3>{block.heading}</h3>}
               {block.paragraphs.map((text, i) => <p key={i}>{text}</p>)}
             </section>) : <p>{item.summary}</p>}
+            {item.involvement?.trim() && <section><h3>{copy.involvementHeading || 'How visitors can help'}</h3><p>{item.involvement}</p></section>}
             {!PREVIEW && item.sample && <p><em>This example and its photos do not document an actual Kind Pet Soul event.</em></p>}
           </div>
           {visible.length > 0 && <section className="atd-more">
-            <h2>More from the day</h2>
+            <h2>{copy.galleryHeading || 'More from the day'}</h2>
             <div className="atd-gallery">
               {(all ? visible : visible.slice(0, LIMIT)).map(image => {
                 const ratio = ratios[image.src] || 1.33;
@@ -221,7 +222,7 @@ export default function ActivityDetails() {
   usePageMetadata(item ? { title: `${item.title} | ${settings.branding.name}`, description: item.summary, ogImage: item.coverImage || settings.metadata.ogImage } : settings.metadata);
   if (status === 'loading') return <PageLoading />;
   if (status !== 'ready') return <section className="atd-page atd-empty" role="status">{status === 'loading' ? 'Loading…' : 'Unable to load content. Please refresh to try again.'}</section>;
-  if (item) return <ActivityArticle key={item.id} item={item} />;
+  if (item) return <ActivityArticle copy={data.pageCopy} key={item.id} item={item} />;
   return (
     <section className="atd-page atd-empty">
       <h1>Activity not found</h1>
