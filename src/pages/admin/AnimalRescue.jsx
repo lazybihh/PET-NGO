@@ -10,38 +10,36 @@ import './AnimalRescue.css';
 const tabs = [
   ['banner', 'Banner'],
   ['introduction', 'Introduction'],
-  ['approach', 'Our Approach'],
-  ['recoveryAwareness', 'Recovery & Awareness'],
-  ['involvement', 'Get Involved'],
+  ['approach', 'Rescue, Care & Recovery'],
+  ['awareness', 'Reporting Guidance'],
+  ['related', 'Recovery Stories'],
+  ['involvement', 'Support'],
+  ['photographs', 'Photographs'],
   ['faq', 'FAQs'],
   ['metadata', 'SEO']
 ];
 const sectionPaths = {
   banner: [['banner']],
-  introduction: [['introduction'], ['photographs', 'photo1']],
-  approach: [['emergency'], ['approach'], ['photographs', 'photo2'], ['photographs', 'photo3']],
-  recoveryAwareness: [
-    ['journey'],
-    ['awareness'],
-    ['related'],
-    ['photographs', 'photo4'],
-    ['photographs', 'photo5']
-  ],
+  introduction: [['introduction']],
+  approach: [['approach'], ['journey']],
+  awareness: [['awareness']],
+  related: [['related']],
   involvement: [['involvement']],
+  photographs: [['photographs']],
   faq: [['faq']],
   metadata: [['metadata']]
 };
 const photoLabels = {
-  "photo1": "Introduction",
-  "photo2": "Rescue and protection",
-  "photo3": "Medical assistance",
-  "photo4": "Recovery and rehabilitation",
-  "photo5": "Awareness"
+  photo1: 'Introduction',
+  photo2: 'Rescue card',
+  photo3: 'Care card',
+  photo4: 'Recovery card',
+  photo5: 'Reporting guidance'
 };
 const fieldLabels = {
   "sectionLabel": "Section label",
   "heading": "Heading",
-  "heading2": "Heading (second line)",
+  "heading2": "Highlighted heading text",
   "highlightedText": "Highlighted heading text",
   "description": "Description",
   "description2": "Second paragraph",
@@ -187,6 +185,9 @@ export default function AnimalRescue() {
     const controller = new AbortController();
     getAdminAnimalRescue(controller.signal).then(data => {
       if (controller.signal.aborted) return;
+      if (!Array.isArray(data.introduction?.highlights) || data.introduction.highlights.length !== 3 || !Array.isArray(data.awareness?.guidance) || data.awareness.guidance.length !== 3 || typeof data.awareness.callLabel !== 'string') {
+        throw new Error('The backend is returning an older page schema. Apply the matching server update and restart the backend, then try again.');
+      }
       setContent(data);
       setFiles({});
       setDirty(false);
@@ -264,31 +265,18 @@ export default function AnimalRescue() {
     );
   }
 
-  function renderFields(object, path) {
-    return Object.entries(object).map(([key, value]) => {
-      if (path[0] === 'related' && key === 'recordIds') return null;
-      const nextPath = [...path, key];
-      if (Array.isArray(value)) {
-        return (
-          <div className="adm-animal-rescue-fields" key={key}>
-            {value.map((item, index) => (
-              <section className="adm-animal-rescue-subcard" key={index}>
-                <h3>
-                  {key === 'steps'
-                    ? 'Step'
-                    : key === 'supplies' ? 'Supply' : key === 'observations' ? 'Observation' : 'Card'}
-                  {index + 1}
-                </h3>
-                {typeof item === 'string'
-                  ? field([...nextPath, index], `Item ${index + 1}`)
-                  : renderFields(item, [...nextPath, index])}
-              </section>
-            ))}
-          </div>
-        );
-      }
-      return field(nextPath);
-    });
+  function fields(section, keys) {
+    return keys.map(key => field([section, key]));
+  }
+
+  function rows(path, label) {
+    return get(path).map((item, index) => (
+      <section className="adm-animal-rescue-subcard" key={index}>
+        <h3>{label} {index + 1}</h3>
+        {field([...path, index, 'title'])}
+        {field([...path, index, 'text'])}
+      </section>
+    ));
   }
 
   function moveFaq(index, delta) {
@@ -372,37 +360,44 @@ export default function AnimalRescue() {
     );
     if (tab === 'introduction') return (
       <div className="adm-animal-rescue-fields">
-        {renderFields(content.introduction, ['introduction'])}
-        {renderPhotographs(['photo1'])}
+        {fields('introduction', ['sectionLabel', 'heading', 'highlightedText', 'description', 'buttonText', 'caption'])}
+        <section className="adm-animal-rescue-subcard">
+          <h3>Highlights</h3>
+          {content.introduction.highlights.map((_, i) => field(['introduction', 'highlights', i], `Highlight ${i + 1}`))}
+        </section>
       </div>
     );
     if (tab === 'approach') return (
       <div className="adm-animal-rescue-fields">
-        <section className="adm-animal-rescue-subcard">
-          <h3>Emergency assistance</h3>
-          {renderFields(content.emergency, ['emergency'])}
-        </section>
-        {renderFields(content.approach, ['approach'])}
-        {renderPhotographs(['photo2', 'photo3'])}
+        {fields('approach', ['sectionLabel', 'heading'])}
+        {rows(['approach', 'cards'], 'Main card')}
+        <h3>Rescue steps</h3>
+        {rows(['journey', 'steps'], 'Step')}
       </div>
     );
-    if (tab === 'recoveryAwareness') return (
+    if (tab === 'awareness') return (
       <div className="adm-animal-rescue-fields">
-        {renderFields(content.journey, ['journey'])}
-        {renderFields(content.awareness, ['awareness'])}
-        <section className="adm-animal-rescue-subcard">
-          <h3>Recovery stories</h3>
-          {renderFields(content.related, ['related'])}
-          {renderRelatedSelection()}
-        </section>
-        {renderPhotographs(['photo4', 'photo5'])}
+        {fields('awareness', ['sectionLabel', 'heading', 'highlightedText', 'description'])}
+        {rows(['awareness', 'guidance'], 'Guidance row')}
+        {field(['awareness', 'callLabel'], 'Phone label')}
+        {field(['awareness', 'buttonText'], 'Report button text')}
+        <p className="adm-animal-rescue-hint">The displayed phone number is managed in Site Settings.</p>
       </div>
     );
     if (tab === 'involvement') return (
       <div className="adm-animal-rescue-fields">
-        {renderFields(content.involvement, ['involvement'])}
+        {fields('involvement', ['heading', 'description'])}
+        {['Volunteer', 'Donate supplies', 'Donate funds'].map((label, i) =>
+          field(['involvement', 'cards', i, 'action'], `${label} button label`))}
       </div>
     );
+    if (tab === 'related') return (
+      <div className="adm-animal-rescue-fields">
+        {fields('related', ['sectionLabel', 'heading', 'buttonText', 'cardButtonText'])}
+        {renderRelatedSelection()}
+      </div>
+    );
+    if (tab === 'photographs') return renderPhotographs(Object.keys(photoLabels));
     if (tab === 'metadata') return (
       <div className="adm-animal-rescue-fields">
         {field(['metadata', 'title'], 'Page title')}
@@ -467,11 +462,7 @@ export default function AnimalRescue() {
         ))}
       </div>
     );
-    return (
-      <div className="adm-animal-rescue-fields">
-        {renderFields(content[tab], [tab])}
-      </div>
-    );
+    return null;
   }
 
   async function save(event) {
@@ -525,9 +516,9 @@ export default function AnimalRescue() {
     <div className="adm-animal-rescue">
       <header className="adm-animal-rescue-heading">
         <div>
-          <span className="adm-animal-rescue-kicker">OUR WORK / ANIMAL RESCUE &amp; CARE</span>
-          <h1>Animal Rescue &amp; Care</h1>
-          <p>Manage page content, photographs and frequently asked questions.</p>
+          <span className="adm-animal-rescue-kicker">ANIMAL WELFARE / RESCUE &amp; RECOVERY</span>
+          <h1>Animal Rescue &amp; Recovery</h1>
+          <p>Manage the public page content, photographs, related media and frequently asked questions.</p>
         </div>
         <Link
           className="adm-animal-rescue-secondary"
@@ -589,7 +580,7 @@ export default function AnimalRescue() {
                 {!success && !error && <p>
                   {dirty ? 'Unsaved changes' : 'All changes saved'}
                 </p>}
-                {content.updatedAt && <span className="adm-animal-rescue-hint">Last saved: {new Date(content.updatedAt).toLocaleString()}</span>}
+                {content.updatedAt && <span className="adm-animal-rescue-hint">Last saved: {new Date(content.updatedAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}</span>}
               </div>
               <div className="adm-animal-rescue-save-actions">
                 <button
