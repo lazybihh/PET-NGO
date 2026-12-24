@@ -13,19 +13,11 @@ const clone = value => structuredClone(value);
 const blankPhoto = () => ({ src: '', alt: '', caption: '' });
 const blankBlock = () => ({ heading: '', paragraphs: [''] });
 
-function prepareRecord(record) {
-  const value = clone(record);
-  if (isStory) {
-    while (value.images.length < value.content.length) value.images.push(blankPhoto());
-  } else if (!isGallery) {
-    while (value.images.length < value.additionalPhotoSlots) value.images.push(blankPhoto());
-  }
-  return value;
-}
+function prepareRecord(record) { return clone(record); }
 function newRecord() {
   return prepareRecord({
     id: '', slug: '', title: '', categoryId: 'other', summary: '', coverImage: '', coverAlt: '',
-    src: '', alt: '', images: [], content: isGallery ? [] : [blankBlock()], imageSlots: isStory ? [0] : [],
+    src: '', alt: '', images: [], content: isGallery ? [] : [blankBlock()], imageSlots: [],
     additionalPhotoSlots: 0, portrait: false, involvement: '', outcomeTitle: '', outcome: '', location: '',
     eventDate: null, publishedAt: null, featured: false, published: false, sample: false,
   });
@@ -137,7 +129,7 @@ export default function Stories() {
     setMessage('');
   }
   function pageForm(source) {
-    return { heading: source.heading, intro: source.intro, metadata: clone(source.metadata) };
+    return { heading: source.heading, intro: source.intro, metadata: clone(source.metadata), pageCopy: clone(source.pageCopy || {}) };
   }
   function switchTab(next) {
     if (busy || (dirty && !window.confirm('Discard unsaved changes?'))) return;
@@ -181,21 +173,9 @@ export default function Stories() {
   function setPhoto(index, key, value) {
     setForm(previous => ({ ...previous, images: previous.images.map((photo, position) => position === index ? { ...photo, [key]: value } : photo) }));
   }
-  function addBlock() {
-    if (!isStory) { setField('content', [...form.content, blankBlock()]); return; }
-    // Insert a reserved image slot before any extra gallery photographs.
-    const index = form.content.length;
-    const images = [...form.images];
-    images.splice(index, 0, blankPhoto());
-    setForm(previous => ({ ...previous, content: [...previous.content, blankBlock()], images, imageSlots: [...previous.imageSlots, index] }));
-    setFiles(previous => Object.fromEntries(Object.entries(previous).map(([slot, file]) => {
-      const match = /^photo(\d+)$/.exec(slot);
-      return [match && +match[1] >= index ? `photo${+match[1] + 1}` : slot, file];
-    })));
-  }
+  function addBlock() { setField('content', [...form.content, blankBlock()]); }
   function removeBlock(index) {
-    if (!window.confirm('Remove this article section and its attached photograph?')) return;
-    if (isStory) removePhoto(index);
+    if (!window.confirm('Remove this article section? Its photographs will remain in the gallery.')) return;
     setForm(previous => ({ ...previous, content: previous.content.filter((_, position) => position !== index), imageSlots: previous.imageSlots.filter(slot => slot !== index).map(slot => slot > index ? slot - 1 : slot) }));
   }
   function updateBlock(index, patch) {
@@ -337,13 +317,18 @@ export default function Stories() {
           </div>}
           {tab === 'page' && <>
             <div className={`${prefix}-panel`}><h2>Page introduction</h2><Field label="Heading" value={form.heading} onChange={value => setField('heading', value)} required maxLength={200} /><Field
-              label="Description"
+              label="Description (optional)"
               value={form.intro}
               onChange={value => setField('intro', value)}
-              required
               multiline
               maxLength={2000}
             /></div>
+            <div className={`${prefix}-panel`}><h2>Display text</h2>
+              <Field label="Section label" value={form.pageCopy.eyebrow} onChange={value => setField('pageCopy', { ...form.pageCopy, eyebrow: value })} required maxLength={120} />
+              <Field label="Featured label" value={form.pageCopy.featuredLabel} onChange={value => setField('pageCopy', { ...form.pageCopy, featuredLabel: value })} required maxLength={120} />
+              <Field label="Story link label" value={form.pageCopy.cardLinkText} onChange={value => setField('pageCopy', { ...form.pageCopy, cardLinkText: value })} required maxLength={120} />
+              <Field label="Detail photograph gallery heading" value={form.pageCopy.galleryHeading} onChange={value => setField('pageCopy', { ...form.pageCopy, galleryHeading: value })} required maxLength={120} />
+            </div>
             {!isGallery && <div className={`${prefix}-panel`}><h2>Search engine optimization</h2>
               <Field
                 label="Page title"
@@ -429,7 +414,7 @@ export default function Stories() {
               <div className={`${prefix}-panel`}>
                 <div className={`${prefix}-section-head`}><h2>Article sections</h2><button
                   type="button"
-                  disabled={form.content.length >= (isStory ? 15 : 25) || (isStory && form.images.length >= 15)}
+                  disabled={form.content.length >= 25}
                   onClick={addBlock}
                 ><Plus size={18} /> Add section</button></div>
                 {form.content.map((block, index) => <section className={`${prefix}-subpanel`} key={index}>
@@ -459,12 +444,7 @@ export default function Stories() {
                     disabled={block.paragraphs.length >= 15}
                     onClick={() => updateBlock(index, { paragraphs: [...block.paragraphs, ''] })}
                   ><Plus size={18} /> Add paragraph</button>
-                  {isStory && <><label className={`${prefix}-checks`}><input
-                    type="checkbox"
-                    checked={form.imageSlots.includes(index)}
-                    disabled={Boolean(form.images[index]?.src || files[`photo${index}`])}
-                    onChange={event => setField('imageSlots', event.target.checked ? [...form.imageSlots, index] : form.imageSlots.filter(slot => slot !== index))}
-                  /> Include photograph slot</label>{form.imageSlots.includes(index) && photoFields(form.images[index], index)}</>}
+
                 </section>)}
               </div>
               <div className={`${prefix}-panel`}>
@@ -474,11 +454,11 @@ export default function Stories() {
                   onClick={() => setForm(previous => ({ ...previous, images: [...previous.images, blankPhoto()], additionalPhotoSlots: isStory ? previous.additionalPhotoSlots : previous.images.length + 1 }))}
                 ><Plus size={18} /> Add photograph</button></div>
                 <div className={`${prefix}-grid`}>
-                  {form.images.map((photo, index) => isStory && index < form.content.length ? null : <div className={`${prefix}-subpanel`} key={index}>
+                  {form.images.map((photo, index) => <div className={`${prefix}-subpanel`} key={index}>
                     {photoFields(photo, index)}
                     <div className={`${prefix}-actions`}><button
                       type="button"
-                      disabled={index <= (isStory ? form.content.length : 0)}
+                      disabled={index === 0}
                       onClick={() => reorderPhoto(index, -1)}
                       aria-label="Move photograph up"
                     ><ArrowUp size={18} /></button><button
@@ -486,7 +466,7 @@ export default function Stories() {
                       disabled={index === form.images.length - 1}
                       onClick={() => reorderPhoto(index, 1)}
                       aria-label="Move photograph down"
-                    ><ArrowDown size={18} /></button><button type="button" onClick={() => removePhoto(index)}><Trash2 size={18} /> Remove slot</button></div>
+                    ><ArrowDown size={18} /></button><button type="button" onClick={() => { if ((!photo.src && !files[`photo${index}`]) || window.confirm('Remove this photograph from the story gallery?')) removePhoto(index); }}><Trash2 size={18} /> Remove slot</button></div>
                   </div>)}
                 </div>
               </div>
