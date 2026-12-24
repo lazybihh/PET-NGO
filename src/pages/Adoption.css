@@ -27,13 +27,6 @@
   font-size:var(--text-body,18px);
   line-height:1.65
 }
-.adp-intro {
-  margin-bottom:28px;
-  padding-bottom:28px;
-  border-bottom:1px solid #d8dfd3
-}
-.adp-intro h1 { margin:0 0 12px; text-wrap:balance }
-.adp-intro p { max-width:72ch; font-size:var(--text-body,18px) }
 .adp-rehome { display:flex; flex-wrap:wrap; align-items:center; gap:10px 20px; margin-top:4px }
 .adp-rehome p { margin:0 }
 .adp-container {
@@ -242,7 +235,6 @@
 .adp-page h1 { font-size:34px }
 .adp-page h2 { font-size:29px }
 .adp-page h3, .adp-card-top h3, .adp-steps h3 { font-size:22px }
-.adp-intro p { font-size:19px }
 .adp-page p, .adp-faq summary, .adp-faq details p { font-size:17px }
 .adp-card-body p, .adp-steps p { font-size:17px }
 .adp-page label, .adp-page input:not([type=checkbox]), .adp-page select, .adp-page textarea { font-size:17px }
@@ -288,10 +280,7 @@
 .adp-page label, .adp-page input:not([type=checkbox]), .adp-page select, .adp-page textarea {
   font-size:16px
 }
-.adp-intro p {
-  font-size:17px
-}
-.adp-page p, .adp-demo, .adp-note {
+.adp-page p, .adp-note {
   font-size:16px!important
 }
 .adp-eyebrow {
@@ -309,20 +298,10 @@
 }
 
 }
-.adp-intro em {
-  color:#7A5C10;
-  font-style:normal
-}
 .adp-listing {
   background:#F8F7F0
 }
 .adp-faq {
-  background:#fff
-}
-.adp-demo {
-  border-left:3px solid #E5B83E;
-  padding:9px 14px;
-  font-size:19px!important;
   background:#fff
 }
 .adp-filters {
@@ -436,13 +415,6 @@
   margin:4px 0 12px;
   font-size:17px;
   line-height:1.55
-}
-.adp-card-body .adp-summary {
-  display:-webkit-box;
-  -webkit-line-clamp:2;
-  -webkit-box-orient:vertical;
-  overflow:hidden;
-  color:#405347
 }
 .adp-card-link::after {
   content:"";
@@ -596,7 +568,6 @@
   .adp-page h1 { font-size:26px }
   .adp-page h2 { font-size:23px }
   .adp-page h3, .adp-card-top h3, .adp-steps h3 { font-size:19px }
-  .adp-intro p { font-size:16px }
   .adp-page p, .adp-card-body p, .adp-steps p, .adp-faq summary, .adp-faq details p { font-size:15px!important }
   .adp-eyebrow { font-size:11px }
   .adp-button { font-size:14px }
@@ -623,7 +594,7 @@
 .adp-page p.adp-demo-note{display:inline-flex;align-items:center;gap:6px;margin:0 0 0 auto;padding:4px 12px;border:1px solid #e5b83e;border-radius:999px;background:#e5b83e26;color:#5c4508;font-size:14px!important;font-weight:600;line-height:1.4}
 .adp-demo-note svg{flex:none;color:#927018}
 .adp-active button{min-height:36px;padding:4px 10px;font-size:15px}
-@media(max-width:900px){.adp-intro{margin-bottom:20px;padding-bottom:20px}.adp-page p.adp-demo-note{margin-left:0}}
+@media(max-width:900px){.adp-page p.adp-demo-note{margin-left:0}}
 @media(max-width:600px){.adp-section{padding:32px 0}.adp-page .adp-hero-label{font-size:inherit}}
 
 .adp-button--outline { background:#fff; color:#063D28; border:1.5px solid #063D28; min-height:44px; padding:8px 20px; font-size:16px }
@@ -646,15 +617,6 @@
 .adp-banner { position:relative; background:var(--mint) }
 .adp-banner>img { display:block; width:100%; height:auto }
 .adp-wave { display:block; position:relative; width:100%; height:48px; margin:-14px 0 -1px }
-
-.adp-intro { display:grid; grid-template-columns:1fr 1fr; gap:clamp(24px,5vw,72px); align-items:center; border:0; padding:0; margin-bottom:28px }
-.adp-intro p { font-size:17px; max-width:54ch }
-.adp-intro em { display:block; color:var(--orange-text) }
-.adp-intro-art { position:relative; isolation:isolate; margin:0; padding:18px 36px; justify-self:center; width:100%; max-width:540px }
-.adp-intro-art::before { content:""; position:absolute; inset:0 8px; z-index:-1; background:var(--mint); border-radius:58% 42% 46% 54% / 48% 56% 44% 52% }
-.adp-intro-art img { display:block; width:100%; height:auto; border-radius:90px 20px 90px 20px }
-.adp-intro-art figcaption { font-size:12px; text-align:right; color:#44564b }
-.adp-intro-paw { position:absolute; right:4px; top:4px; color:var(--orange); transform:rotate(18deg) }
 .adp-leaf { position:absolute; width:56px; height:70px; color:#9cc9ac; pointer-events:none }
 .adp-leaf--left { left:0; bottom:8px; transform:rotate(-24deg) }
 .adp-leaf--right { right:0; bottom:24px; transform:rotate(28deg) }
@@ -702,7 +664,6 @@
 @media(max-width:767px) {
   .adp-container { width:calc(100% - 32px) }
   .adp-wave { height:28px; margin-top:-8px }
-  .adp-intro { grid-template-columns:minmax(0,1fr) }
   .adp-rehome { grid-template-columns:auto minmax(0,1fr); padding:18px; gap:14px }
   .adp-rehome .adp-button { grid-column:1/-1 }
   .adp-rehome-icon { width:58px; height:58px }
@@ -712,4 +673,56 @@
 .adp-photo { position:relative; flex:none }
 .adp-photo img { position:absolute; inset:0 }
 .adp-placeholder { height:100% }
-@media(min-width:1101px) { .adp-filler { align-self:end; height:260px } .adp-filler .adp-leaf { bottom:30px } }
+@media(min-width:1101px) { .adp-filler { align-self:end; height:260px } .adp-filler .adp-leaf { bottom:30px } }/* Redesign */
+.adp-page{overflow-x:clip;background:#fbfcf7}
+.adp-page .adp-listing{padding-top:16px}
+.adp-page .adp-companion{text-align:center;font:700 clamp(26px,3.5vw,38px) Poppins,sans-serif;color:#0f4a34}
+.adp-page .adp-filters{padding:12px 16px}
+.adp-page .adp-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;align-items:stretch}
+.adp-page .adp-card{display:flex;flex-direction:column}.adp-page .adp-card-body{flex:1;display:flex;flex-direction:column}.adp-page .adp-card-link{margin-top:auto}
+.adp-page .adp-photo{aspect-ratio:1}.adp-page .adp-photo img{width:100%;height:100%;object-fit:contain;background:#eaf5ed}
+.adp-page .adp-filler{display:none}
+.adp-page .adp-rehome{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:18px;margin:28px 0 0;padding:18px 36px;background:#eaf5ed;border-radius:24px}
+.adp-page .adp-rehome-icon{width:60px;height:60px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center}
+.adp-page .adp-rehome h2,.adp-page .adp-rehome p{margin:0}
+.adp-page .adp-section{padding-block:28px}
+.adp-page .adp-journey{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.adp-page .adp-journey article{position:relative;text-align:center;background:none;border:0;box-shadow:none;padding:0;min-height:0}
+.adp-page .adp-journey .adp-step-top{display:flex;flex-direction:column;align-items:center;gap:4px}
+.adp-page .adp-journey .adp-step-top svg{box-sizing:content-box;padding:13px;border:2px solid #9cc9ae;border-bottom-color:#ff8a45;border-radius:50%;background:#fff;color:#176b50}
+.adp-page .adp-journey article:not(:last-child)::after{content:"";position:absolute;top:28px;left:calc(50% + 34px);width:calc(100% - 50px);border-top:2px dotted #9cc9ae}
+.adp-page .adp-faq details{background:#fff;border:1px solid #cfe3d5;border-radius:16px;margin-bottom:8px;box-shadow:none}
+.adp-page .adp-faq summary{color:#0f4a34;min-height:48px}
+@media(max-width:1023px){.adp-page .adp-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){.adp-page .adp-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.adp-page .adp-card .adp-meta{display:flex;flex-wrap:wrap;gap:0 4px;font-size:14px!important;min-height:3em;align-content:flex-start}
+.adp-page .adp-card-body{padding-inline:10px}
+.adp-page .adp-rehome{grid-template-columns:auto minmax(0,1fr);padding:16px;gap:12px}.adp-page .adp-rehome>a{grid-column:1/-1;justify-content:center}
+.adp-page .adp-rehome-icon{width:46px;height:46px}
+.adp-page .adp-journey{grid-template-columns:1fr;gap:14px}
+.adp-page .adp-journey article{display:grid;grid-template-columns:80px 1fr;column-gap:12px;text-align:left;align-items:center}
+.adp-page .adp-journey .adp-step-top{grid-row:span 2}.adp-page .adp-journey h3,.adp-page .adp-journey p{margin:0}
+.adp-page .adp-journey article:not(:last-child)::after{top:auto;bottom:-14px;left:40px;width:0;height:14px;border-top:0;border-left:2px dotted #9cc9ae}}
+@media(max-width:339px){.adp-page .adp-grid{grid-template-columns:1fr}}
+
+/* Motion and finish */
+.adp-page .adp-card{transition:translate .3s,box-shadow .3s}
+.adp-page .adp-card:hover,.adp-page .adp-card:focus-within{translate:0 -8px;box-shadow:0 18px 34px #173d2e26}
+.adp-page .adp-card-edge>svg:last-child{transition:rotate .4s,scale .4s}
+.adp-page .adp-card:hover .adp-card-edge>svg:last-child{rotate:-18deg;scale:1.25}
+.adp-page .adp-card-link{transition:color .25s}
+.adp-page .adp-card-link:hover{color:#a94f12}
+.adp-page .adp-card-link svg,.adp-page .adp-rehome>a svg{transition:translate .25s}
+.adp-page .adp-card-link:hover svg,.adp-page .adp-rehome>a:hover svg{translate:4px -4px}
+.adp-page .adp-rehome>a,.adp-page .adp-filter-actions button,.adp-page .adp-pagination button,.adp-page .adp-button{transition:translate .2s,box-shadow .25s,filter .25s,background-color .25s}
+.adp-page .adp-rehome>a:hover,.adp-page .adp-button:hover{translate:0 -3px;filter:brightness(1.07);box-shadow:0 12px 22px #a94f1240}
+.adp-page .adp-filter-actions button:hover,.adp-page .adp-pagination button:enabled:not([aria-current]):hover{background-color:#eaf5ed;translate:0 -2px}
+.adp-page .adp-filters :is(select,input){transition:box-shadow .25s}
+.adp-page .adp-filters :is(select,input):hover{box-shadow:0 0 0 3px #9cc9ae66}
+.adp-page .adp-journey .adp-step-top svg{transition:translate .3s,background-color .3s,color .3s}
+.adp-page .adp-journey article:hover .adp-step-top svg{translate:0 -5px;background:#176b50;color:#fff}
+.adp-page .adp-faq details{transition:border-color .25s,box-shadow .25s}
+.adp-page .adp-faq details:hover,.adp-page .adp-faq details[open]{border-color:#ff8a45;box-shadow:0 8px 20px #173d2e14}
+.adp-page :is(a,button,summary):focus-visible{outline:3px solid #397ccb;outline-offset:3px}
+.adp-page button:active{scale:.97}
+@media(prefers-reduced-motion:reduce){.adp-page *{animation:none!important;transition:none!important}}
