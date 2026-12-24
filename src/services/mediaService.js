@@ -19,6 +19,18 @@ export function mediaImage(kind, source, admin = false) {
   return imageUrl(source);
 }
 
+// Replace only legacy story covers, retaining administrator-uploaded images.
+function storyCover(kind, record) {
+  if (kind !== 'stories') return record.coverImage;
+  const replacements = {
+    'a-place-to-call-home': ['/images/adoption-2.jpg', '/images/media/a-place-to-call-home.jpg'],
+    'learning-to-trust': ['/images/adoption-3.jpg', '/images/media/learning-to-trust.jpg'],
+    'new-beginnings': ['/images/adoption-4.jpg', '/images/media/new-beginnings.jpg'],
+  };
+  const pair = replacements[record.slug];
+  return pair && record.coverImage === pair[0] ? pair[1] : record.coverImage;
+}
+
 const empty = { heading: '', intro: '', categories: [], records: [], metadata: null };
 export function useMedia(kind) {
   const [state, setState] = useState({ data: empty, status: 'loading' });
@@ -34,7 +46,7 @@ export function useMedia(kind) {
           records: data.records.map(record => ({
             ...record,
             src: mediaImage(kind, record.src),
-            coverImage: mediaImage(kind, record.coverImage),
+            coverImage: mediaImage(kind, storyCover(kind, record)),
             images: (record.images || []).map(photo => ({ ...photo, src: mediaImage(kind, photo.src) })),
           })),
         } });
