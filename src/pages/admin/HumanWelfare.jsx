@@ -10,37 +10,30 @@ import './HumanWelfare.css';
 const tabs = [
   ['banner', 'Banner'],
   ['introduction', 'Introduction'],
-  ['assistance', 'Meaningful Assistance'],
-  ['dignity', 'Dignity First'],
-  ['requestGiving', 'Request Assistance & Giving'],
+  ['assistance', 'Support Areas'],
+  ['request', 'Request Assistance'],
+  ['related', 'Community Activities'],
+  ['giving', 'Ways to Contribute'],
+  ['photographs', 'Photographs'],
   ['faq', 'FAQs'],
   ['metadata', 'SEO']
 ];
 const sectionPaths = {
   banner: [['banner']],
-  introduction: [['introduction'], ['photographs', 'photo1']],
-  assistance: [
-    ['assistance'],
-    ['photographs', 'photo2'],
-    ['photographs', 'photo3'],
-    ['photographs', 'photo4']
-  ],
-  dignity: [['dignity']],
-  requestGiving: [
-    ['request'],
-    ['giving'],
-    ['related'],
-    ['photographs', 'photo5']
-  ],
+  introduction: [['introduction']],
+  assistance: [['assistance']],
+  request: [['request']],
+  related: [['related']],
+  giving: [['giving']],
+  photographs: [['photographs']],
   faq: [['faq']],
   metadata: [['metadata']]
 };
 const photoLabels = {
-  "photo1": "Introduction",
-  "photo2": "Food assistance",
-  "photo3": "Essential supplies",
-  "photo4": "Community support",
-  "photo5": "Thoughtful giving"
+  photo1: 'Introduction',
+  photo2: 'Food assistance',
+  photo3: 'Essential supplies',
+  photo4: 'Community support'
 };
 const fieldLabels = {
   "sectionLabel": "Section label",
@@ -191,6 +184,9 @@ export default function HumanWelfare() {
     const controller = new AbortController();
     getAdminHumanWelfare(controller.signal).then(data => {
       if (controller.signal.aborted) return;
+      if (!Array.isArray(data.introduction?.highlights) || data.introduction.highlights.length !== 3 || typeof data.introduction.highlightedText !== 'string' || !Array.isArray(data.giving?.linkDescriptions) || data.giving.linkDescriptions.length !== 3 || typeof data.giving.fundButtonText !== 'string') {
+        throw new Error('The backend is returning an older page schema. Apply the matching server update and restart the backend, then try again.');
+      }
       setContent(data);
       setFiles({});
       setDirty(false);
@@ -235,7 +231,7 @@ export default function HumanWelfare() {
       value={get(path)}
       maxLength={limit}
       multiline={limit > 250}
-      required={!(path[0] === 'banner' && key === 'alt')}
+      required={!(path[0] === 'banner' && key === 'alt') && !(path[0] === 'introduction' && key === 'highlightedText')}
       onChange={value => change(path, value)}
     />;
   }
@@ -268,31 +264,18 @@ export default function HumanWelfare() {
     );
   }
 
-  function renderFields(object, path) {
-    return Object.entries(object).map(([key, value]) => {
-      if (path[0] === 'related' && key === 'recordIds') return null;
-      const nextPath = [...path, key];
-      if (Array.isArray(value)) {
-        return (
-          <div className="adm-human-welfare-fields" key={key}>
-            {value.map((item, index) => (
-              <section className="adm-human-welfare-subcard" key={index}>
-                <h3>
-                  {key === 'steps'
-                    ? 'Step'
-                    : key === 'supplies' ? 'Supply' : key === 'observations' ? 'Observation' : 'Card'}
-                  {index + 1}
-                </h3>
-                {typeof item === 'string'
-                  ? field([...nextPath, index], `Item ${index + 1}`)
-                  : renderFields(item, [...nextPath, index])}
-              </section>
-            ))}
-          </div>
-        );
-      }
-      return field(nextPath);
-    });
+  function fields(section, keys) {
+    return keys.map(key => field([section, key]));
+  }
+
+  function rows(path, label) {
+    return get(path).map((item, index) => (
+      <section className="adm-human-welfare-subcard" key={index}>
+        <h3>{label} {index + 1}</h3>
+        {field([...path, index, 'title'])}
+        {field([...path, index, 'text'])}
+      </section>
+    ));
   }
 
   function moveFaq(index, delta) {
@@ -376,33 +359,48 @@ export default function HumanWelfare() {
     );
     if (tab === 'introduction') return (
       <div className="adm-human-welfare-fields">
-        {renderFields(content.introduction, ['introduction'])}
-        {renderPhotographs(['photo1'])}
+        {fields('introduction', ['sectionLabel', 'heading', 'highlightedText', 'description', 'buttonText', 'caption'])}
+        <section className="adm-human-welfare-subcard">
+          <h3>Highlights</h3>
+          {content.introduction.highlights.map((_, i) => field(['introduction', 'highlights', i], `Highlight ${i + 1}`))}
+        </section>
       </div>
     );
     if (tab === 'assistance') return (
       <div className="adm-human-welfare-fields">
-        {renderFields(content.assistance, ['assistance'])}
-        {renderPhotographs(['photo2', 'photo3', 'photo4'])}
+        {fields('assistance', ['sectionLabel', 'heading'])}
+        {rows(['assistance', 'cards'], 'Support card')}
       </div>
     );
-    if (tab === 'dignity') return (
+    if (tab === 'request') return (
       <div className="adm-human-welfare-fields">
-        {renderFields(content.dignity, ['dignity'])}
+        {fields('request', ['sectionLabel', 'heading', 'description', 'buttonText'])}
+        {rows(['request', 'steps'], 'Step')}
       </div>
     );
-    if (tab === 'requestGiving') return (
+    if (tab === 'giving') return (
       <div className="adm-human-welfare-fields">
-        {renderFields(content.request, ['request'])}
-        {renderFields(content.giving, ['giving'])}
-        <section className="adm-human-welfare-subcard">
-          <h3>Related community initiatives</h3>
-          {renderFields(content.related, ['related'])}
-          {renderRelatedSelection()}
-        </section>
-        {renderPhotographs(['photo5'])}
+        {fields('giving', ['sectionLabel', 'heading'])}
+        {[
+          ['Volunteer', 'buttonText2'],
+          ['Donate supplies', 'buttonText'],
+          ['Donate funds', 'fundButtonText']
+        ].map(([label, key], i) => (
+          <section className="adm-human-welfare-subcard" key={key}>
+            <h3>{label}</h3>
+            {field(['giving', key], 'Link label')}
+            {field(['giving', 'linkDescriptions', i], 'Link description')}
+          </section>
+        ))}
       </div>
     );
+    if (tab === 'related') return (
+      <div className="adm-human-welfare-fields">
+        {fields('related', ['sectionLabel', 'heading', 'buttonText', 'cardButtonText'])}
+        {renderRelatedSelection()}
+      </div>
+    );
+    if (tab === 'photographs') return renderPhotographs(Object.keys(photoLabels));
     if (tab === 'metadata') return (
       <div className="adm-human-welfare-fields">
         {field(['metadata', 'title'], 'Page title')}
@@ -412,7 +410,6 @@ export default function HumanWelfare() {
     );
     if (tab === 'faq') return (
       <div className="adm-human-welfare-fields">
-        {field(['faq', 'sectionLabel'])}
         {field(['faq', 'heading'])}
         <div className="adm-human-welfare-row">
           <h3>Questions ({content.faq.items.length})</h3>
@@ -471,11 +468,7 @@ export default function HumanWelfare() {
         ))}
       </div>
     );
-    return (
-      <div className="adm-human-welfare-fields">
-        {renderFields(content[tab], [tab])}
-      </div>
-    );
+    return null;
   }
 
   async function save(event) {
@@ -486,6 +479,7 @@ export default function HumanWelfare() {
       if (typeof value === 'string') {
         if (['image', 'src', 'ogImage'].includes(path.at(-1))) return false;
         if (path[0] === 'banner' && path.at(-1) === 'alt') return value.length > 250;
+        if (path[0] === 'introduction' && path.at(-1) === 'highlightedText') return value.length > 180;
         return !value.trim() || value.length > fieldLimit(path);
       }
       if (value && typeof value === 'object') return Object.entries(value).some(([key, item]) => invalid(item, [...path, key]));
@@ -532,7 +526,7 @@ export default function HumanWelfare() {
         <div>
           <span className="adm-human-welfare-kicker">OUR WORK / HUMAN WELFARE</span>
           <h1>Human Welfare</h1>
-          <p>Manage page content, photographs and frequently asked questions.</p>
+          <p>Manage page content, photographs, related activities and frequently asked questions.</p>
         </div>
         <Link
           className="adm-human-welfare-secondary"
@@ -594,7 +588,7 @@ export default function HumanWelfare() {
                 {!success && !error && <p>
                   {dirty ? 'Unsaved changes' : 'All changes saved'}
                 </p>}
-                {content.updatedAt && <span className="adm-human-welfare-hint">Last saved: {new Date(content.updatedAt).toLocaleString()}</span>}
+                {content.updatedAt && <span className="adm-human-welfare-hint">Last saved: {new Date(content.updatedAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}</span>}
               </div>
               <div className="adm-human-welfare-save-actions">
                 <button
