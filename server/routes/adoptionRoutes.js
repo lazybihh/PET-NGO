@@ -7,6 +7,7 @@ import {
   Adoption, Animal, animalContent, animalFields, animalOptionDefaults, animalOptionFields,
   pageContent, pageKeys, publicFilter, validateAnimalFieldDefinitions, validateAnimalOptionSets,
 } from '../models/Adoption.js';
+import { profileTemplates, validateProfileFields } from '../models/adoptionProfileFields.js';
 import AdoptionApplication, { activeStatuses, statuses, transitions } from '../models/AdoptionApplication.js';
 import { requireAdmin } from '../middleware/auth.js';
 import { upload, storeImage, deleteImage, badRequest, uploadRoot } from '../middleware/upload.js';
@@ -104,8 +105,10 @@ router.get('/admin/adoption', requireAdmin, async (req, res) => {
 router.get('/admin/adoption/options', requireAdmin, async (req, res) => {
   const doc = await current();
   if (!doc) return res.status(503).json({ message: 'Adoption options are unavailable.' });
+  if (req.query.templates === 'true') return noStore(res).json({ templates: profileTemplates(doc), revision: doc.optionRevision || 0 });
   const fieldDefinitions = doc.fieldDefinitions || [];
   noStore(res).json({
+    templates: profileTemplates(doc),
     optionSets: doc.optionSets || animalOptionDefaults,
     fieldDefinitions,
     revision: doc.optionRevision || 0,
@@ -114,6 +117,17 @@ router.get('/admin/adoption/options', requireAdmin, async (req, res) => {
 });
 router.put('/admin/adoption/options', requireAdmin, async (req, res) => {
   const body = req.body;
+  if (body && Object.hasOwn(body, 'templates')) {
+    if (Object.keys(body).some(key => !['templates','revision'].includes(key)) || !Number.isInteger(body.revision) || body.revision < 0) throw badRequest('A valid template revision is required.');
+    const templates = validateProfileFields(body.templates);
+    const saved = await Adoption.findOneAndUpdate(
+      { key:'adoption', optionRevision:body.revision },
+      { $set:{ profileTemplates:templates }, $inc:{ optionRevision:1 } },
+      { new:true, runValidators:true },
+    ).lean();
+    if (!saved) throw conflict('Adoption templates changed. Reload before saving.');
+    return noStore(res).json({ templates:profileTemplates(saved), revision:saved.optionRevision });
+  }
   if (!body || typeof body !== 'object' || Array.isArray(body)
     || Object.keys(body).some(key => !['optionSets', 'fieldDefinitions', 'revision'].includes(key))
     || !Number.isInteger(body.revision) || body.revision < 0) {
@@ -121,6 +135,7 @@ router.put('/admin/adoption/options', requireAdmin, async (req, res) => {
   }
   const existing = await current();
   if (!existing) return res.status(503).json({ message: 'Adoption options are unavailable.' });
+  if (Array.isArray(existing.profileTemplates)) throw conflict('The new global templates are enabled. Reload the current admin editor.');
   const revision = existing.optionRevision || 0;
   if (body.revision !== revision) throw conflict('Adoption options changed. Reload before saving.');
   const optionSets = validateAnimalOptionSets(body.optionSets);
@@ -260,7 +275,7 @@ async function saveAnimal(req, res) {
   if (id && !old) throw missing('Animal not found.');
   if (old?.archived) throw conflict('Archived animals cannot be edited.');
   const body = parseContent(req);
-  checkKeys(body, [...animalFields, 'revision']);
+  checkKeys(body, [...animalFields, 'profileFields', 'revision', 'templateRevision']);
   if (old) checkRevision(body, old);
   if (!['published', 'featured'].every(key => typeof body[key] === 'boolean')) throw badRequest('Invalid publication settings.');
   if (!Array.isArray(body.images) || body.images.length > 5 || body.images.some(url => typeof url !== 'string' || (url && !old?.images.includes(url)))) throw badRequest('Choose up to five photographs using the upload controls.');
@@ -273,62 +288,71 @@ async function saveAnimal(req, res) {
   const optionSets = catalog.optionSets || animalOptionDefaults;
   const fieldDefinitions = catalog.fieldDefinitions || [];
   const oldContent = old ? animalContent(old, true, optionSets, fieldDefinitions) : null;
-  function optionId(field, value) {
-    const items = optionSets[field] || animalOptionDefaults[field];
-    if (field === 'specialCare' && typeof value === 'boolean') value = value ? 'yes' : 'no';
-    const legacy = typeof value === 'string'
-      ? ({ yes: 'yes', no: 'no', 'not assessed': 'not-assessed', 'not-assessed': 'not-assessed' })[value.trim().toLowerCase()]
-      : null;
-    const id = items.some(item => item.id === value) ? value : legacy || (value == null || value === '' ? 'not-assessed' : null);
-    const option = items.find(item => item.id === id);
-    if (!option || (!option.active && oldContent?.[field === 'specialCare' ? 'specialCare' : 'compatibility']?.[field] !== id
-      && !(field === 'specialCare' && oldContent?.specialCare === id))) {
-      throw badRequest(`${animalOptionFields[field]} must use an active option.`);
-    }
-    return id;
-  }
-  if (!body.compatibility || typeof body.compatibility !== 'object' || Array.isArray(body.compatibility)
-    || Object.keys(body.compatibility).some(key => !['dogs', 'cats', 'children'].includes(key))) {
-    throw badRequest('Invalid compatibility options.');
-  }
-  const compatibility = Object.fromEntries(['dogs', 'cats', 'children'].map(key => [key, optionId(key, body.compatibility[key])]));
-  const suppliedCustomFields = body.customFields ?? {};
-  if (!suppliedCustomFields || typeof suppliedCustomFields !== 'object' || Array.isArray(suppliedCustomFields)) {
-    throw badRequest('Invalid custom field values.');
-  }
-  const customFieldMap = new Map(fieldDefinitions.map(field => [field.id, field]));
-  const customFields = {};
-  for (const [fieldId, value] of Object.entries(suppliedCustomFields)) {
-    if (!customFieldMap.has(fieldId) && typeof value === 'string' && !value.trim()) continue;
-    if (!customFieldMap.has(fieldId)) throw badRequest('A custom field is no longer available.');
-  }
-  for (const field of fieldDefinitions) {
-    const raw = suppliedCustomFields[field.id];
-    if (raw === undefined || raw === null || raw === '') continue;
-    if (typeof raw !== 'string') throw badRequest(`${field.label} must be text.`);
-    const value = raw.trim();
-    if (!value) continue;
-    if (!field.active && !old?.customFields?.[field.id]) throw badRequest(`${field.label} is inactive for new profiles.`);
-    if (field.type === 'dropdown') {
-      const option = field.options.find(item => item.id === value);
-      if (!option || (!option.active && old?.customFields?.[field.id] !== value)) {
-        throw badRequest(`Choose an active option for ${field.label}.`);
+  let data;
+  if (Object.hasOwn(body,'profileFields')) {
+    if (!old && body.templateRevision !== (catalog.optionRevision || 0)) throw conflict('Global fields changed. Reload before creating a profile.');
+    const profileFields = validateProfileFields(body.profileFields);
+    data = Object.fromEntries(animalFields.filter(key=>!['health','compatibility','specialCare','customFields','careRequirements'].includes(key)).map(key=>[key,body[key]]));
+    data.profileFields = profileFields;
+  } else {
+    if (Array.isArray(catalog.profileTemplates) || (old && Array.isArray(old.profileFields))) throw conflict('Reload the current profile editor to edit these fields.');
+    function optionId(field, value) {
+      const items = optionSets[field] || animalOptionDefaults[field];
+      if (field === 'specialCare' && typeof value === 'boolean') value = value ? 'yes' : 'no';
+      const legacy = typeof value === 'string'
+        ? ({ yes: 'yes', no: 'no', 'not assessed': 'not-assessed', 'not-assessed': 'not-assessed' })[value.trim().toLowerCase()]
+        : null;
+      const id = items.some(item => item.id === value) ? value : legacy || (value == null || value === '' ? 'not-assessed' : null);
+      const option = items.find(item => item.id === id);
+      if (!option || (!option.active && oldContent?.[field === 'specialCare' ? 'specialCare' : 'compatibility']?.[field] !== id
+        && !(field === 'specialCare' && oldContent?.specialCare === id))) {
+        throw badRequest(`${animalOptionFields[field]} must use an active option.`);
       }
-      customFields[field.id] = value;
-    } else {
-      const max = field.type === 'shortText' ? 250 : 3000;
-      if (value.length > max) throw badRequest(`${field.label} must be ${max} characters or fewer.`);
-      customFields[field.id] = value;
+      return id;
     }
+    if (!body.compatibility || typeof body.compatibility !== 'object' || Array.isArray(body.compatibility)
+      || Object.keys(body.compatibility).some(key => !['dogs', 'cats', 'children'].includes(key))) {
+      throw badRequest('Invalid compatibility options.');
+    }
+    const compatibility = Object.fromEntries(['dogs', 'cats', 'children'].map(key => [key, optionId(key, body.compatibility[key])]));
+    const suppliedCustomFields = body.customFields ?? {};
+    if (!suppliedCustomFields || typeof suppliedCustomFields !== 'object' || Array.isArray(suppliedCustomFields)) {
+      throw badRequest('Invalid custom field values.');
+    }
+    const customFieldMap = new Map(fieldDefinitions.map(field => [field.id, field]));
+    const customFields = {};
+    for (const [fieldId, value] of Object.entries(suppliedCustomFields)) {
+      if (!customFieldMap.has(fieldId) && typeof value === 'string' && !value.trim()) continue;
+      if (!customFieldMap.has(fieldId)) throw badRequest('A custom field is no longer available.');
+    }
+    for (const field of fieldDefinitions) {
+      const raw = suppliedCustomFields[field.id];
+      if (raw === undefined || raw === null || raw === '') continue;
+      if (typeof raw !== 'string') throw badRequest(`${field.label} must be text.`);
+      const value = raw.trim();
+      if (!value) continue;
+      if (!field.active && !old?.customFields?.[field.id]) throw badRequest(`${field.label} is inactive for new profiles.`);
+      if (field.type === 'dropdown') {
+        const option = field.options.find(item => item.id === value);
+        if (!option || (!option.active && old?.customFields?.[field.id] !== value)) {
+          throw badRequest(`Choose an active option for ${field.label}.`);
+        }
+        customFields[field.id] = value;
+      } else {
+        const max = field.type === 'shortText' ? 250 : 3000;
+        if (value.length > max) throw badRequest(`${field.label} must be ${max} characters or fewer.`);
+        customFields[field.id] = value;
+      }
+    }
+    data = Object.fromEntries(animalFields.map(key => [key, body[key]]));
+    data.compatibility = compatibility;
+    data.specialCare = optionId('specialCare', body.specialCare);
+    data.customFields = customFields;
   }
-  const data = Object.fromEntries(animalFields.map(key => [key, body[key]]));
-  data.compatibility = compatibility;
-  data.specialCare = optionId('specialCare', body.specialCare);
-  data.customFields = customFields;
   const slug = old?.slug || `${String(body.name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 65).replace(/-$/, '') || 'animal'}-${randomUUID().slice(0, 8)}`;
   const candidate = new Animal({ ...data, slug, status: old?.status || 'available' });
   await candidate.validate();
-  const clean = Object.fromEntries(animalFields.map(key => [key, candidate.toObject()[key]]));
+  const clean = Object.fromEntries((Array.isArray(data.profileFields) ? [...Object.keys(data)] : animalFields).map(key => [key, candidate.toObject()[key]]));
   if (!clean.published || old?.status === 'adopted') clean.featured = false;
   const created = [];
   let committed = false;
