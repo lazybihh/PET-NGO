@@ -1,69 +1,367 @@
-.transparency-page { background: #fff; color: #202020; font-family: var(--font-body, "DM Sans", Arial, sans-serif); font-size: 22px; line-height: 1.75; }
-.transparency-page h1, .transparency-page h2 { font-family: var(--font-heading, "Libre Baskerville", Georgia, serif); font-weight: 700; color: #063D28; line-height: 1.35; margin: 0 0 12px; }
-.transparency-page p { margin: 0; font-size: inherit; line-height: 1.75; }
-.transparency-wrap { width: min(1360px, calc(100% - 80px)); margin-inline: auto; }
-.transparency-intro { background: #F8F7F0; padding: 28px 0 36px; border-bottom: 1px solid #dce4da; }
-.transparency-breadcrumb { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; color: #246344; font-size: 17px; line-height: 1.5; padding-bottom: 16px; margin-bottom: 22px; border-bottom: 1px solid #dce4da; }
-.transparency-breadcrumb a { color: inherit; text-decoration: none; }
-.transparency-breadcrumb a:hover { text-decoration: underline; }
-.transparency-intro h1 { font-size: clamp(36px, 4vw, 54px); margin-top: 10px; }
-.transparency-intro p { max-width: 950px; font-size: 23px; }
-.transparency-eyebrow { color: #927018; font-size: 16px; letter-spacing: .08em; text-transform: uppercase; font-weight: 600; }
-.transparency-rule { display: block; width: 54px; height: 3px; background: #E5B83E; margin-top: 20px; }
-.transparency-layout { padding-block: 40px; }
-.transparency-related a:hover { text-decoration: underline; }
-.transparency-content { min-width: 0; overflow-wrap: anywhere; }
-.transparency-section { padding: 0 0 30px; margin-bottom: 30px; border-bottom: 1px solid #dce4da; scroll-margin-top: 170px; }
-.transparency-section h2 { font-size: clamp(28px, 2.7vw, 36px); margin-top: 5px; }
-.transparency-section p { max-width: 72ch; }
-.transparency-contact { background: #063D28; color: #fff; padding: 26px; border-radius: 10px; }
-.transparency-contact h2 { color: #fff; font-size: 30px; }
-.transparency-button { display: inline-flex; align-items: center; gap: 14px; padding: 11px 18px; min-height: 44px; margin-top: 16px; background: #E5B83E; color: #063D28; border-radius: 6px; text-decoration: none; font-size: 19px; font-weight: 600; }
-.transparency-button:hover { background: #f1ca62; }
-.transparency-related { display: flex; flex-wrap: wrap; gap: 20px; margin-top: 22px; }
-.transparency-related a { color: #246344; font-size: 19px; }
-.transparency-page a:focus-visible { outline: 3px solid #927018; outline-offset: 4px; }
-.transparency-list { margin: 12px 0 0; padding-left: 26px; max-width: 72ch; }
-.transparency-list li { margin-bottom: 8px; }
-.transparency-docs { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 14px; }
-.transparency-doc { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; padding: 18px 20px; border: 1px solid #dce4da; border-radius: 10px; background: #fff; }
-.transparency-doc-text { min-width: 0; flex: 1 1 260px; }
-.transparency-doc h3 { margin: 0 0 6px; font-family: var(--font-heading, "Libre Baskerville", Georgia, serif); color: #063D28; font-size: 23px; line-height: 1.35; }
-.transparency-doc p { font-size: 18px; }
-.transparency-doc-meta { display: block; margin-top: 6px; color: #52665a; font-size: 15px; letter-spacing: .04em; text-transform: uppercase; }
-.transparency-doc-link { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 10px 16px; border-radius: 6px; background: #063D28; color: #fff; text-decoration: none; font-size: 17px; font-weight: 600; }
-.transparency-doc-link:hover { background: #246344; }
-@media (max-width: 1050px) { .transparency-wrap { width: calc(100% - 48px); } }
+.transparency-page {
+  background: #fff;
+  color: #202020;
+  font-family: var(--font-body, "DM Sans", Arial, sans-serif);
+  font-size: 22px;
+  line-height: 1.75;
+}
+
+.transparency-page h1,
+.transparency-page h2 {
+  font-family: var(--font-heading, "Libre Baskerville", Georgia, serif);
+  font-weight: 700;
+  color: #063D28;
+  line-height: 1.35;
+  margin: 0 0 12px;
+}
+
+.transparency-page p {
+  margin: 0;
+  font-size: inherit;
+  line-height: 1.75;
+}
+
+.transparency-wrap {
+  width: min(1360px, calc(100% - 80px));
+  margin-inline: auto;
+}
+
+.transparency-intro {
+  background: #F8F7F0;
+  padding: 28px 0 36px;
+  border-bottom: 1px solid #dce4da;
+}
+
+.transparency-breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  color: #246344;
+  font-size: 17px;
+  line-height: 1.5;
+  padding-bottom: 16px;
+  margin-bottom: 22px;
+  border-bottom: 1px solid #dce4da;
+}
+
+.transparency-breadcrumb a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.transparency-breadcrumb a:hover {
+  text-decoration: underline;
+}
+
+.transparency-intro h1 {
+  font-size: clamp(36px, 4vw, 54px);
+  margin-top: 10px;
+}
+
+.transparency-intro p {
+  max-width: 950px;
+  font-size: 23px;
+}
+
+.transparency-eyebrow {
+  color: #927018;
+  font-size: 16px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+.transparency-rule {
+  display: block;
+  width: 54px;
+  height: 3px;
+  background: #E5B83E;
+  margin-top: 20px;
+}
+
+.transparency-layout {
+  padding-block: 40px;
+}
+
+.transparency-related a:hover {
+  text-decoration: underline;
+}
+
+.transparency-content {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.transparency-section {
+  padding: 0 0 30px;
+  margin-bottom: 30px;
+  border-bottom: 1px solid #dce4da;
+  scroll-margin-top: 170px;
+}
+
+.transparency-section h2 {
+  font-size: clamp(28px, 2.7vw, 36px);
+  margin-top: 5px;
+}
+
+.transparency-section p {
+  max-width: 72ch;
+}
+
+.transparency-contact {
+  background: #063D28;
+  color: #fff;
+  padding: 26px;
+  border-radius: 10px;
+}
+
+.transparency-contact h2 {
+  color: #fff;
+  font-size: 30px;
+}
+
+.transparency-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  padding: 11px 18px;
+  min-height: 44px;
+  margin-top: 16px;
+  background: #E5B83E;
+  color: #063D28;
+  border-radius: 6px;
+  text-decoration: none;
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.transparency-button:hover {
+  background: #f1ca62;
+}
+
+.transparency-related {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  margin-top: 22px;
+}
+
+.transparency-related a {
+  color: #246344;
+  font-size: 19px;
+}
+
+.transparency-page a:focus-visible {
+  outline: 3px solid #927018;
+  outline-offset: 4px;
+}
+
+.transparency-list {
+  margin: 12px 0 0;
+  padding-left: 26px;
+  max-width: 72ch;
+}
+
+.transparency-list li {
+  margin-bottom: 8px;
+}
+
+.transparency-docs {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+
+.transparency-doc {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 18px 20px;
+  border: 1px solid #dce4da;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.transparency-doc-text {
+  min-width: 0;
+  flex: 1 1 260px;
+}
+
+.transparency-doc h3 {
+  margin: 0 0 6px;
+  font-family: var(--font-heading, "Libre Baskerville", Georgia, serif);
+  color: #063D28;
+  font-size: 23px;
+  line-height: 1.35;
+}
+
+.transparency-doc p {
+  font-size: 18px;
+}
+
+.transparency-doc-meta {
+  display: block;
+  margin-top: 6px;
+  color: #52665a;
+  font-size: 15px;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+.transparency-doc-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 6px;
+  background: #063D28;
+  color: #fff;
+  text-decoration: none;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.transparency-doc-link:hover {
+  background: #246344;
+}
+
+@media (max-width: 1050px) {
+  .transparency-wrap {
+    width: calc(100% - 48px);
+  }
+}
+
 @media (max-width: 900px) {
-  .transparency-principles { grid-template-columns: 1fr; gap: 14px; }
-  .transparency-intro h1 { font-size: 34px; }
-  .transparency-section h2, .transparency-contact h2, .transparency-principles h2 { font-size: 29px; }
-  .transparency-intro p { font-size: 19px; }
-  .transparency-page, .transparency-principles article p { font-size: 17px; }
-  .transparency-eyebrow { font-size: 13px; }
-  .transparency-button { font-size: 16px; }
+  .transparency-principles {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .transparency-intro h1 {
+    font-size: 34px;
+  }
+
+  .transparency-section h2,
+  .transparency-contact h2,
+  .transparency-principles h2 {
+    font-size: 29px;
+  }
+
+  .transparency-intro p {
+    font-size: 19px;
+  }
+
+  .transparency-page,
+  .transparency-principles article p {
+    font-size: 17px;
+  }
+
+  .transparency-eyebrow {
+    font-size: 13px;
+  }
+
+  .transparency-button {
+    font-size: 16px;
+  }
 }
+
 @media (max-width: 600px) {
-  .transparency-wrap { width: calc(100% - 32px); }
-  .transparency-doc { padding: 14px; }
-  .transparency-doc h3 { font-size: 20px; }
-  .transparency-doc p { font-size: 16px; }
-  .transparency-doc-link { font-size: 15px; width: 100%; justify-content: center; }
-  .transparency-intro, .transparency-layout { padding-block: 28px; }
-  .transparency-intro h1 { font-size: 29px; }
-  .transparency-section h2, .transparency-contact h2, .transparency-principles h2 { font-size: 26px; }
-  .transparency-page, .transparency-principles article p, .transparency-related a { font-size: 16px; }
-  .transparency-intro p { font-size: 17px; }
-  .transparency-eyebrow { font-size: 12px; }
-  .transparency-button { font-size: 15px; }
-  .transparency-contact { padding: 18px; }
-  .transparency-section { scroll-margin-top: 110px; }
+  .transparency-wrap {
+    width: calc(100% - 32px);
+  }
+
+  .transparency-doc {
+    padding: 14px;
+  }
+
+  .transparency-doc h3 {
+    font-size: 20px;
+  }
+
+  .transparency-doc p {
+    font-size: 16px;
+  }
+
+  .transparency-doc-link {
+    font-size: 15px;
+    width: 100%;
+    justify-content: center;
+  }
+
+  .transparency-intro,
+  .transparency-layout {
+    padding-block: 28px;
+  }
+
+  .transparency-intro h1 {
+    font-size: 29px;
+  }
+
+  .transparency-section h2,
+  .transparency-contact h2,
+  .transparency-principles h2 {
+    font-size: 26px;
+  }
+
+  .transparency-page,
+  .transparency-principles article p,
+  .transparency-related a {
+    font-size: 16px;
+  }
+
+  .transparency-intro p {
+    font-size: 17px;
+  }
+
+  .transparency-eyebrow {
+    font-size: 12px;
+  }
+
+  .transparency-button {
+    font-size: 15px;
+  }
+
+  .transparency-contact {
+    padding: 18px;
+  }
+
+  .transparency-section {
+    scroll-margin-top: 110px;
+  }
 }
+
 @media (max-width: 375px) {
-  .transparency-intro h1 { font-size: 26px; }
-  .transparency-section h2, .transparency-contact h2, .transparency-principles h2 { font-size: 23px; }
-  .transparency-intro p { font-size: 16px; }
-  .transparency-page, .transparency-principles article p, .transparency-related a { font-size: 15px; }
-  .transparency-eyebrow { font-size: 11px; }
-  .transparency-button { font-size: 14px; }
+  .transparency-intro h1 {
+    font-size: 26px;
+  }
+
+  .transparency-section h2,
+  .transparency-contact h2,
+  .transparency-principles h2 {
+    font-size: 23px;
+  }
+
+  .transparency-intro p {
+    font-size: 16px;
+  }
+
+  .transparency-page,
+  .transparency-principles article p,
+  .transparency-related a {
+    font-size: 15px;
+  }
+
+  .transparency-eyebrow {
+    font-size: 11px;
+  }
+
+  .transparency-button {
+    font-size: 14px;
+  }
 }
