@@ -370,7 +370,7 @@ export default function ApplicationModal({ animal, onClose, returnFocus }) {
           }}
         >
           <div className="and-modal-scroll" data-behind-confirm>
-            {animal.sample && <p className="and-modal-demo">Demonstration profile: please use fictional details. No application will be sent.</p>}
+            {animal.sample && !(import.meta.env.DEV || import.meta.env.VITE_CLIENT_PREVIEW === 'true') && <p className="and-modal-demo">Demonstration profile: please use fictional details. No application will be sent.</p>}
             <p className="and-req">All fields are required except email.</p>
             <fieldset>
               <legend>Personal details</legend>
