@@ -1,173 +1,129 @@
-.welfare-page { --w-forest:#063d28; --w-green:#246344; --w-gold:#e5b83e; --w-ochre:#927018; --w-ivory:#f8f7f0; --w-line:#dce2d8; background:#fff; color:#202020; font-family:var(--font-body, 'DM Sans', sans-serif); }
-.welfare-page .welfare-wrap { width:min(1360px, calc(100% - 80px)); margin-inline:auto; }
-.welfare-page h1,.welfare-page h2,.welfare-page h3 { margin:0; color:var(--w-forest); font-family:'Libre Baskerville', Georgia, serif; font-weight:700; letter-spacing:-.025em; }
-.welfare-page h1 { font-size:clamp(38px,3.3vw,54px); line-height:1.2; }
-.welfare-page h2 { font-size:clamp(30px,2.6vw,38px); line-height:1.3; }
-.welfare-page h3 { font-size:clamp(24px,1.5vw,26px); line-height:1.35; }
-.welfare-page p { margin:0; font-size:22px; line-height:1.7; font-weight:400; }
-.welfare-page figure { margin:0; min-width:0; }
-.welfare-page a { text-decoration:none; }
-.welfare-hero { background:var(--w-ivory); padding:36px 0 40px; }
-.welfare-hero-grid { display:grid; grid-template-columns:1.05fr .95fr; gap:clamp(28px,4vw,64px); align-items:center; }
-.welfare-hero-copy { display:grid; justify-items:start; gap:14px; }
-.welfare-eyebrow { display:flex; align-items:center; gap:9px; color:var(--w-ochre); font-size:16px; font-weight:600; letter-spacing:.055em; text-transform:uppercase; margin-bottom:10px; }
-.welfare-hero-copy .welfare-eyebrow { margin:0; }
-.welfare-gold-rule { width:88px; height:3px; background:var(--w-gold); border-radius:2px; }
-.welfare-hero-copy p { max-width:58ch; font-size:23px; }
-.welfare-primary { display:inline-flex; align-items:center; justify-content:center; gap:18px; min-height:52px; padding:12px 22px; border-radius:7px; background:var(--w-forest); color:#fff; font-size:18px; font-weight:500; transition:background .2s; }
-.welfare-primary:hover { background:var(--w-green); }
-.welfare-photo { position:relative; display:block; width:100%; padding:0; border:0; border-radius:10px; overflow:hidden; background:#e5e9e0; aspect-ratio:4/3; isolation:isolate; }
-.welfare-photo img { display:block; width:100%; height:100%; object-fit:cover; object-position:center; transition:filter .2s; }
-.welfare-photo:hover img { filter:brightness(.94); }
-.welfare-photo-label { position:absolute; bottom:9px; right:9px; display:flex; align-items:center; gap:5px; padding:5px 9px; min-height:32px; background:rgba(6,61,40,.93); color:white; border:1px solid #ffffff80; border-radius:5px; font-size:15px; line-height:1.3; font-weight:500; }
-.welfare-photo-fallback { display:grid; place-items:center; color:var(--w-forest); font-size:17px; }
-.welfare-hero-figure { width:100%; max-width:560px; justify-self:center; }
-.welfare-hero-figure .welfare-photo { aspect-ratio:auto; }
-.welfare-hero-figure .welfare-photo img { height:auto; object-fit:contain; }
-.welfare-page figcaption { display:flex; flex-wrap:wrap; align-items:center; gap:7px; font-size:17px; line-height:1.55; color:#52645a; margin-top:9px; }
-.welfare-hero-figure figcaption svg { color:var(--w-ochre); }
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Poppins:wght@600;700&display=swap');
+.welfare-page{--w-forest:#063d28;--w-green:#246344;--w-gold:#e5b83e;--w-ochre:#927018;--w-ivory:#f8f7f0;--w-line:#dce2d8}
 
-.welfare-viewer { position:fixed; inset:0; margin:0; width:100%; max-width:none; height:100dvh; max-height:none; border:0; padding:12px 24px; background:#101d17; color:#fff; overflow:hidden; }
-.welfare-viewer[open] { display:grid; grid-template-rows:auto minmax(0,1fr) auto; gap:10px; }
-.welfare-viewer::backdrop { background:#101d17; }
-.welfare-viewer-top { display:flex; justify-content:space-between; align-items:center; font-size:17px; }
-.welfare-viewer button { display:grid; place-items:center; width:48px; height:48px; border:1px solid #82978a; background:#244638; color:#fff; border-radius:7px; }
-.welfare-viewer button:hover { background:#34634d; }
-.welfare-viewer-stage { position:relative; display:grid; place-items:center; min-height:0; padding-inline:64px; }
-.welfare-viewer-stage img { position:absolute; inset:0 64px; width:calc(100% - 128px); height:100%; min-height:0; object-fit:contain; }
-.welfare-viewer-stage .welfare-prev,.welfare-viewer-stage .welfare-next { position:absolute; top:50%; transform:translateY(-50%); z-index:1; }
-.welfare-prev { left:0; } .welfare-next { right:0; }
-.welfare-viewer-caption { display:grid; text-align:center; font-size:16px; line-height:1.4; }
-.welfare-viewer-caption strong { font-size:18px; font-weight:500; }
-/* Universal inner-page banner: preserve the entire artwork. */
-.welfare-banner { position: relative; width: 100%; aspect-ratio: 1920 / 427; background: var(--w-ivory); }
-.welfare-banner > img { display: block; width: 100%; height: 100%; object-fit: contain; }
-.welfare-banner-content { position: absolute; inset: 0; pointer-events: none; }
-.welfare-banner-location { position: absolute; top: 22px; right: 0; display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 999px; background: var(--w-gold); color: var(--w-forest); font-size: 14px; font-weight: 700; }
-.welfare-breadcrumb { position: absolute; bottom: 22px; left: 0; display: inline-flex; align-items: center; gap: 8px; padding: 7px 13px; border-radius: 999px; background: var(--w-forest); color: white; font-size: 14px; line-height: 1.4; pointer-events: auto; }
-.welfare-breadcrumb a { color: inherit; }
-.welfare-breadcrumb a:hover { text-decoration: underline; }
-/* Full-width FAQ, matching the Donate page. */
-.welfare-faq { background: #fff; padding: 32px 0 28px; }
+.welfare-page{--g:#176B50;--o:#FF8A45;--ot:#b4490c;--bl:#285f9f;--m:#EAF5ED;--iv:#FBF8F1;--d:#202020;--leaf:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 90 120'%3E%3Cpath d='M20 118C40 80 50 50 46 6M45 30C25 28 16 16 14 4C32 6 44 14 45 30M47 55C68 52 78 38 80 24C62 28 49 38 47 55M38 82C18 82 8 70 4 58C22 58 35 66 38 82' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E");--swash:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 14'%3E%3Cpath d='M2 10C25 2 45 2 62 7S88 12 98 4' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E");background:#fff;color:var(--d);font-family:Inter,Arial,sans-serif;overflow-x:clip}
+.welfare-page .welfare-wrap{width:min(1180px,calc(100% - 64px));margin-inline:auto}
+.welfare-page :is(h1,h2,h3){margin:0;font-family:Poppins,Arial,sans-serif;color:var(--g);line-height:1.28}
+.welfare-page h1{font-size:clamp(28px,3.6vw,44px)}.welfare-page h1 em{display:block;font-style:normal;color:var(--ot)}.welfare-page h2{font-size:clamp(23px,2.5vw,32px)}.welfare-page h3{font-size:18px}
+.welfare-page p{margin:0;font-size:16px;line-height:1.6}.welfare-page :is(ul,ol){margin:0;padding:0;list-style:none}.welfare-page figure{margin:0}.welfare-page a{text-decoration:none}
+.welfare-page :is(a,button,summary):focus-visible{outline:3px solid var(--o);outline-offset:3px}
+.welfare-page .welfare-eyebrow{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--bl);margin-bottom:6px}.welfare-eyebrow::after{content:"";width:34px;height:2px;background:var(--o)}
+.welfare-page h2::after{content:"";display:block;width:56px;height:5px;margin-top:10px;border-radius:9px;background:linear-gradient(90deg,var(--o) 68%,transparent 68% 78%,var(--bl) 78%)}
+.welfare-page h1::after{content:"";display:block;width:90px;height:14px;margin-top:6px;background:var(--o);-webkit-mask:var(--swash) left/contain no-repeat;mask:var(--swash) left/contain no-repeat}
+.welfare-page .welfare-alert h2::after{display:none}
+.welfare-intro,.welfare-section{position:relative;isolation:isolate;padding:44px 0}
 
-.welfare-faq .welfare-eyebrow { font-size: 14px; letter-spacing: .08em; margin-bottom: 8px; }
-.welfare-faq h2 { margin-bottom: 12px; }
-.welfare-faq details { border-bottom: 1px solid #dce4da; }
-.welfare-faq summary { display: flex; justify-content: space-between; align-items: center; gap: 16px; cursor: pointer; list-style: none; padding: 18px 0; font-size: 22px; line-height: 1.4; font-weight: 600; color: var(--w-forest); }
-.welfare-faq summary::-webkit-details-marker { display: none; }
-.welfare-faq summary svg { flex-shrink: 0; transition: transform .2s; }
-.welfare-faq details[open] summary svg { transform: rotate(180deg); }
-.welfare-faq details p { padding-bottom: 18px; max-width: 950px; font-size: 22px; }
-.welfare-faq summary:focus-visible { outline: 2px solid var(--w-green); outline-offset: 3px; }
-@media (max-width: 900px) {
-  .welfare-banner-location { top: 12px; font-size: 12px; }
-  .welfare-breadcrumb { bottom: 12px; font-size: 12px; }
-  .welfare-page h1 { font-size: 34px; }
-  .welfare-page h2 { font-size: 29px; }
-  .welfare-page h3, .welfare-steps h3, .welfare-values h3 { font-size: 22px; }
-  .welfare-hero-copy p, .welfare-area-heading > p { font-size: 19px; }
-  .welfare-page p, .welfare-pair p, .welfare-dignity p, .welfare-values p, .welfare-steps p, .welfare-activities p, .welfare-faq summary, .welfare-faq details p { font-size: 17px; }
-  .welfare-eyebrow { font-size: 13px; }
-  .welfare-primary { font-size: 16px; }
+.welfare-dark::after,.welfare-tint::after{content:"";position:absolute;z-index:-1;right:14px;bottom:8px;width:80px;height:108px;background:var(--g);opacity:.17;-webkit-mask:var(--leaf) center/contain no-repeat;mask:var(--leaf) center/contain no-repeat}
+.welfare-copy{display:grid;gap:16px;justify-items:start;align-content:center}
+.welfare-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 24px;border-radius:99px;font-weight:600;transition:transform .2s,box-shadow .2s}
+.welfare-page .welfare-btn{background:var(--g);color:#fff}
+.welfare-figure{min-width:0}.welfare-frame{position:relative;isolation:isolate;width:max-content;max-width:100%;margin-inline:auto}
+
+
+.welfare-page .welfare-photo{position:relative;display:block;width:fit-content;max-width:100%;margin-inline:auto;padding:0;border:0;background:none;cursor:zoom-in}
+.welfare-photo img{display:block;max-width:100%;max-height:430px;border-radius:44px 14px;transition:filter .25s}
+.welfare-page .welfare-photo-fallback{width:100%;min-width:200px;min-height:150px;display:grid;place-items:center;border:1px dashed #176b5066;border-radius:16px;font-size:14px;cursor:default}
+.welfare-page .welfare-photo-label{position:absolute;right:10px;top:10px;width:fit-content;display:flex;gap:6px;align-items:center;padding:4px 10px;border-radius:99px;background:#000000b3;color:#fff;font-size:13px}
+.welfare-page .welfare-icon{position:relative;display:grid;place-items:center;flex:none;width:46px;height:46px;border-radius:50%;background:var(--m);color:var(--g);box-shadow:0 0 0 1px #176b5040,0 0 0 5px #fff}
+.welfare-tint{background:var(--m)}.welfare-warm{background:var(--iv)}
+.welfare-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:18px}
+.welfare-cards article{background:#fff;border-radius:40px 14px;padding:12px;box-shadow:0 12px 28px #176b5014;border-bottom:4px solid var(--g);transition:transform .25s}
+.welfare-cards article:nth-child(2){border-color:var(--o)}.welfare-cards article:nth-child(3){border-color:var(--bl)}
+.welfare-page :is(.welfare-cards,.welfare-records) .welfare-photo{width:100%;aspect-ratio:4/3}
+.welfare-page :is(.welfare-cards,.welfare-records) .welfare-photo img{position:absolute;inset:0;margin:auto;max-height:100%;border-radius:18px}
+.welfare-cards article>div{display:grid;gap:8px;padding:0 10px 12px}.welfare-cards .welfare-icon{margin-top:-22px}
+.welfare-dark{background:var(--g)}.welfare-page .welfare-dark::after{background:#fff}.welfare-dark :is(h2,h3,p){color:#fff}.welfare-page .welfare-dark .welfare-eyebrow{color:#ffd2b5}
+.welfare-flow{display:grid;grid-template-columns:.85fr 1.15fr;gap:52px;align-items:center}.welfare-guide{display:grid;gap:16px;justify-items:start}.welfare-page .welfare-guide .welfare-btn{background:#fff;color:var(--g)}
+.welfare-guide li{display:flex;gap:16px;padding:12px 0;border-top:1px solid #ffffff38}
+.welfare-steps li{position:relative;display:flex;gap:20px;padding-bottom:22px}.welfare-steps li:last-child{padding:0}
+.welfare-steps li:not(:last-child)::before{content:"";position:absolute;left:22px;top:50px;bottom:4px;border-left:2px dashed #ffffff80}
+.welfare-page .welfare-steps .welfare-icon{background:#fff;box-shadow:none}.welfare-steps b{position:absolute;right:-6px;top:-6px;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ot);color:#fff;font-size:12px}
+.welfare-head{display:flex;justify-content:space-between;align-items:end;gap:14px;flex-wrap:wrap}
+.welfare-link{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-weight:600;color:var(--g)}
+.welfare-two{display:grid;grid-template-columns:.75fr 1.25fr;gap:48px;align-items:start}.welfare-side{display:grid;gap:12px}
+.welfare-page .welfare-side .welfare-photo img{max-height:200px;border-radius:30px 10px}
+.welfare-two details{border-bottom:1px solid #176b5033;padding-inline:8px}.welfare-two summary{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:56px;font-weight:600;cursor:pointer;list-style:none}.welfare-two summary svg{flex:none;color:var(--g);transition:transform .25s}.welfare-two details[open] svg{transform:rotate(180deg)}.welfare-two details p{padding-bottom:16px}
+@media(hover:hover){.welfare-page .welfare-btn:hover{transform:translateY(-2px);box-shadow:0 10px 20px #0000002e}.welfare-cards article:hover{transform:translateY(-3px)}.welfare-photo:hover img{filter:brightness(1.07)}.welfare-link:hover{text-decoration:underline}}
+@media(max-width:1023px){.welfare-page .welfare-photo-label{display:none}.welfare-flow,.welfare-two{grid-template-columns:minmax(0,1fr);gap:24px}}
+@media(max-width:767px){
+.welfare-page .welfare-wrap{width:calc(100% - 36px)}.welfare-intro,.welfare-section{padding:28px 0}.welfare-tint::after{display:none}.welfare-dark::after{width:44px;height:60px}
+.welfare-cards{grid-template-columns:minmax(0,1fr);gap:12px}
+.welfare-cards article{display:grid;grid-template-columns:36% minmax(0,1fr);gap:8px;align-items:center;padding:8px;border-radius:24px 10px}
+.welfare-cards .welfare-icon{display:none}.welfare-cards article>div{padding:4px}.welfare-page :is(.welfare-cards,.welfare-records) p{font-size:15px}.welfare-page :is(.welfare-cards,.welfare-records) h3{font-size:16px}
+.welfare-photo img{max-height:300px}.welfare-figure{padding-inline:8px}
+.welfare-side .welfare-photo,.welfare-side .welfare-photo-fallback{display:none}.welfare-page .welfare-last{padding-bottom:90px}
 }
-@media (max-width: 600px) {
-  .welfare-banner-location, .welfare-breadcrumb { display: none; }
-  .welfare-page h1 { font-size: 29px; }
-  .welfare-page h2 { font-size: 26px; }
-  .welfare-page h3, .welfare-steps h3, .welfare-values h3 { font-size: 20px; }
-  .welfare-hero-copy p, .welfare-area-heading > p { font-size: 17px; }
-  .welfare-page p, .welfare-pair p, .welfare-dignity p, .welfare-values p, .welfare-steps p, .welfare-activities p, .welfare-faq summary, .welfare-faq details p { font-size: 16px; }
-  .welfare-eyebrow { font-size: 12px; }
-  .welfare-primary { font-size: 15px; }
-  .welfare-page figcaption { font-size: 14px; }
-  .welfare-supplies { grid-template-columns: 1fr; }
+@media(prefers-reduced-motion:reduce){.welfare-page *{transition:none!important}}
+
+.welfare-hero{display:grid;grid-template-columns:1fr 1.1fr;gap:56px;align-items:center}
+
+.welfare-page h2::after{width:70px;height:10px;border-radius:0;background:radial-gradient(circle,var(--o) 4px,transparent 5px) 0 0/18px 10px}
+.welfare-page .welfare-cards .welfare-photo{aspect-ratio:16/10}.welfare-cards article{border-radius:48px 16px}.welfare-page .welfare-cards .welfare-photo img{width:100%;height:100%;object-fit:contain;border-radius:38px 10px}.welfare-cards .welfare-icon{margin-left:8px;background:#fff}.welfare-page .welfare-cards img[src*="donation-extra-support"]{object-fit:cover;object-position:right}
+.welfare-flow{grid-template-columns:1fr;gap:28px}.welfare-guide{grid-template-columns:1fr auto;column-gap:32px}.welfare-guide>*{grid-column:1}.welfare-guide>.welfare-btn{grid-column:2;grid-row:1/4;align-self:end}
+.welfare-flow .welfare-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}.welfare-steps li{display:grid;justify-items:start;align-content:start;gap:12px;background:#fff;border-radius:44px 16px;padding:22px}.welfare-steps li:last-child{padding:22px}.welfare-page .welfare-steps :is(h3){color:var(--g)}.welfare-page .welfare-steps p{color:var(--d)}.welfare-page .welfare-steps .welfare-icon{background:var(--m)}.welfare-flow .welfare-steps li:not(:last-child)::before{left:86px;right:-20px;top:45px;bottom:auto;border:0;border-top:2px dashed var(--o)}
+.welfare-records{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin-top:16px}.welfare-records[data-n="3"]{grid-template-columns:repeat(3,minmax(0,1fr))}.welfare-records[data-n="1"]{grid-template-columns:minmax(0,1fr);max-width:860px}
+.welfare-records[data-n="2"] article{display:grid;grid-template-columns:42% minmax(0,1fr);gap:14px;align-items:center}
+.welfare-records article{display:flex;flex-direction:column;gap:8px}.welfare-records article>div>.welfare-link{margin-top:auto}
+.welfare-records article{padding:12px;border:1px solid #176b5033;border-radius:30px 12px;background:var(--iv)}.welfare-records[data-n="1"] article{display:grid;grid-template-columns:42% minmax(0,1fr);gap:24px;align-items:center}.welfare-records article>div{display:grid;gap:6px;justify-items:start;padding:6px}.welfare-records span{font-size:14px;font-weight:600;color:var(--ot)}.welfare-records p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.welfare-side nav{display:grid;gap:10px}.welfare-page .welfare-row{display:flex;align-items:center;gap:16px;min-height:66px;padding:8px 16px;border-radius:30px 12px;background:#fff;border:1px solid #176b5033;color:var(--g);transition:transform .2s,border-color .2s}.welfare-row small{display:block;font-size:14px;color:var(--d)}.welfare-row>svg{margin-left:auto;flex:none}.welfare-row:nth-child(2) .welfare-icon{background:#fff1e8;color:var(--ot)}.welfare-row:nth-child(3) .welfare-icon{background:#eaf2fc;color:var(--bl)}
+@media(hover:hover){.welfare-page .welfare-row:hover{transform:translateX(4px);border-color:var(--o)}}
+@media(min-width:1024px) and (min-height:640px){.welfare-side{position:sticky;top:96px}}
+@media(max-width:767px){.welfare-hero{grid-template-columns:minmax(0,1fr);gap:24px}.welfare-guide{grid-template-columns:1fr}.welfare-guide>.welfare-btn{grid-column:1;grid-row:auto;justify-self:start}.welfare-flow .welfare-steps{grid-template-columns:1fr;gap:10px}.welfare-flow .welfare-steps li,.welfare-flow .welfare-steps li:last-child{display:flex;gap:16px;padding:14px;border-radius:24px 10px}.welfare-flow .welfare-steps li::before{display:none}.welfare-page .welfare-cards .welfare-photo img{border-radius:14px}.welfare-records,.welfare-records[data-n]{grid-template-columns:minmax(0,1fr);gap:12px}.welfare-records[data-n] article{display:grid;grid-template-columns:36% minmax(0,1fr);gap:8px;align-items:center;padding:8px}}
+
+.welfare-page{--font-body:Inter,Arial,sans-serif;--font-heading:Poppins,Arial,sans-serif}
+.welfare-page :is(p,a,button,li,summary,small,span,strong,figcaption){font-family:var(--font-body)}
+.welfare-page .welfare-intro{padding:30px 0 40px}
+.welfare-figure{width:fit-content;max-width:100%;justify-self:center}.welfare-frame{position:relative;width:fit-content;max-width:100%;margin:0}
+.welfare-intro .welfare-photo img{display:block;width:auto;height:auto;max-width:100%;max-height:clamp(260px,100vh - 250px,420px)}
+.welfare-page .welfare-figure figcaption{position:absolute;left:14px;bottom:14px;margin:0;padding:4px 12px;border-radius:99px;background:#fffffff0;color:#333;font-size:13px;pointer-events:none}
+.welfare-page .welfare-figure{position:relative}
+.welfare-tint .welfare-wrap>:is(.welfare-eyebrow,h2){justify-content:center;text-align:center}.welfare-tint .welfare-wrap>h2::after{margin-inline:auto}
+.welfare-tint .welfare-eyebrow::before{content:"";width:34px;height:2px;background:var(--o)}
+.welfare-tint .welfare-wrap{position:relative}
+.welfare-tint .welfare-wrap::before,.welfare-tint .welfare-wrap::after{content:"";position:absolute;top:0;width:64px;height:86px;background:var(--g);opacity:.35;-webkit-mask:var(--leaf) center/contain no-repeat;mask:var(--leaf) center/contain no-repeat}
+.welfare-tint .welfare-wrap::before{left:12%;transform:rotate(-18deg)}.welfare-tint .welfare-wrap::after{right:12%;transform:scaleX(-1) rotate(-18deg)}
+.welfare-page .welfare-tint::after{display:none}
+.welfare-cards article{position:relative}.welfare-cards article::after{content:"";position:absolute;inset:6px;border:1px solid #ff8a4570;border-radius:inherit;pointer-events:none}
+.welfare-tint{background:radial-gradient(#176b501f 1.5px,transparent 2px) 0 0/22px 22px,var(--m)}
+
+.welfare-intro{background:radial-gradient(ellipse 60% 75% at 16% 50%,var(--m) 0 70%,transparent 71%),var(--iv)}
+.welfare-intro .welfare-figure{order:-1}
+.welfare-intro .welfare-photo img{border-radius:90px 18px}
+.welfare-intro .welfare-photo{border-radius:90px 18px;box-shadow:0 0 0 8px #fff,18px 18px 0 8px #ffd9c2,0 20px 36px 8px #176b501f}
+.welfare-page .welfare-chips{display:flex;flex-wrap:wrap;gap:8px}.welfare-chips li{display:flex;align-items:center;gap:6px;padding:7px 14px;border-radius:99px;background:#fff;border:1px solid #176b5033;color:var(--g);font-size:14px;font-weight:600}
+@media(max-width:767px){.welfare-page .welfare-intro{padding:26px 0 34px}.welfare-intro .welfare-figure{order:0;padding-right:12px}.welfare-intro .welfare-photo img{max-height:300px;border-radius:48px 12px}.welfare-intro .welfare-photo{border-radius:48px 12px;box-shadow:0 0 0 5px #fff,10px 10px 0 5px #ffd9c2}.welfare-tint .welfare-wrap::before,.welfare-tint .welfare-wrap::after{display:none}}
+
+/* Banner and photo viewer */
+.welfare-viewer{ position:fixed; inset:0; margin:0; width:100%; max-width:none; height:100dvh; max-height:none; border:0; padding:12px 24px; background:#101d17; color:#fff; overflow:hidden; }
+.welfare-viewer[open]{ display:grid; grid-template-rows:auto minmax(0,1fr) auto; gap:10px; }
+.welfare-viewer::backdrop{ background:#101d17; }
+.welfare-viewer-top{ display:flex; justify-content:space-between; align-items:center; font-size:17px; }
+.welfare-viewer button{ display:grid; place-items:center; width:48px; height:48px; border:1px solid #82978a; background:#244638; color:#fff; border-radius:7px; }
+.welfare-viewer button:hover{ background:#34634d; }
+.welfare-viewer-stage{ position:relative; display:grid; place-items:center; min-height:0; padding-inline:64px; }
+.welfare-viewer-stage img{ position:absolute; inset:0 64px; width:calc(100% - 128px); height:100%; min-height:0; object-fit:contain; }
+.welfare-viewer-stage .welfare-prev,.welfare-viewer-stage .welfare-next{ position:absolute; top:50%; transform:translateY(-50%); z-index:1; }
+.welfare-prev{ left:0; }
+.welfare-next{ right:0; }
+.welfare-viewer-caption{ display:grid; text-align:center; font-size:16px; line-height:1.4; }
+.welfare-viewer-caption strong{ font-size:18px; font-weight:500; }
+.welfare-banner{ position: relative; width: 100%; aspect-ratio: 1920 / 427; background: var(--w-ivory); }
+.welfare-banner > img{ display: block; width: 100%; height: 100%; object-fit: contain; }
+.welfare-banner-content{ position: absolute; inset: 0; pointer-events: none; }
+.welfare-banner-location{ position: absolute; top: 22px; right: 0; display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 999px; background: var(--w-gold); color: var(--w-forest); font-size: 14px; font-weight: 700; }
+.welfare-breadcrumb{ position: absolute; bottom: 22px; left: 0; display: inline-flex; align-items: center; gap: 8px; padding: 7px 13px; border-radius: 999px; background: var(--w-forest); color: white; font-size: 14px; line-height: 1.4; pointer-events: auto; }
+.welfare-breadcrumb a{ color: inherit; }
+.welfare-breadcrumb a:hover{ text-decoration: underline; }
+@media (max-width: 900px){.welfare-banner-location{ top: 12px; font-size: 12px; }
+.welfare-breadcrumb{ bottom: 12px; font-size: 12px; }
 }
-@media (max-width: 375px) {
-  .welfare-page h1 { font-size: 26px; }
-  .welfare-page h2 { font-size: 23px; }
-  .welfare-page h3, .welfare-steps h3, .welfare-values h3 { font-size: 19px; }
-  .welfare-hero-copy p, .welfare-area-heading > p { font-size: 16px; }
-  .welfare-page p, .welfare-pair p, .welfare-dignity p, .welfare-values p, .welfare-steps p, .welfare-activities p, .welfare-faq summary, .welfare-faq details p { font-size: 15px; }
-  .welfare-eyebrow { font-size: 11px; }
-  .welfare-primary { font-size: 14px; }
-  .welfare-page figcaption { font-size: 13px; }
+@media (max-width: 600px){.welfare-banner-location, .welfare-breadcrumb{ display: none; }
 }
-@media (prefers-reduced-motion: reduce) { .welfare-faq summary svg { transition: none; } }
-
-.welfare-section { padding-block:44px; }
-
-.welfare-round { display:grid; place-items:center; width:54px; height:54px; flex:none; border-radius:50%; background:#e7eee3; color:var(--w-green); }
-
-.welfare-essentials { background:var(--w-ivory); padding:44px 0; }
-
-.welfare-pair { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:24px; margin-top:25px; align-items:stretch; }
-.welfare-pair article { min-width:0; display:flex; flex-direction:column; background:#fff; border:1px solid var(--w-line); border-radius:12px; box-shadow:0 4px 14px #063d2808; transition:box-shadow .2s,border-color .2s,transform .2s; }
-.welfare-pair .welfare-photo { aspect-ratio:4/3; border-radius:11px 11px 0 0; flex:none; }
-.welfare-pair .welfare-photo:focus-visible { outline-offset:-4px; }
-.welfare-care-body { display:flex; flex-direction:column; flex:1; padding:24px; gap:12px; }
-.welfare-care-top { display:flex; align-items:center; justify-content:space-between; gap:12px; }
-.welfare-care-icon { display:grid; place-items:center; width:46px; height:46px; border-radius:9px; background:#e8eee4; color:var(--w-green); }
-.welfare-care-number { color:var(--w-ochre); font-size:17px; font-weight:500; letter-spacing:.08em; }
-.welfare-pair h3 { margin:0; }
-.welfare-pair p { color:#46564b; font-size:20px; line-height:1.7; }
-.welfare-care-rule { display:block; width:34px; height:2px; background:var(--w-gold); margin-top:auto; }
-@media (hover:hover) and (pointer:fine) { .welfare-pair article:hover { transform:translateY(-3px); border-color:#a7bba9; box-shadow:0 9px 24px #063d2810; } }
-.welfare-activity-button { margin-top:4px; }
-@media (min-width:761px) and (max-width:1050px) { .welfare-pair { grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; } .welfare-care-body { padding:18px; } }
-
-.welfare-section-head { display:flex; align-items:end; justify-content:space-between; gap:18px; margin-bottom:24px; }
-.welfare-text-link { display:inline-flex; align-items:center; gap:7px; color:var(--w-green); font-size:17px; font-weight:500; }
-.welfare-text-link:hover { text-decoration:underline; text-underline-offset:4px; }
-.welfare-activities { display:grid; gap:20px; }
-.welfare-activities article { display:grid; grid-template-columns:minmax(0, .65fr) minmax(0,1.35fr); gap:24px; align-items:center; border-top:1px solid var(--w-line); padding-top:20px; }
-.welfare-activities .welfare-photo { aspect-ratio:1.6; max-height:240px; }
-.welfare-activities h3 { margin:7px 0; }
-.welfare-activities p { margin-bottom:12px; font-size:20px; }
-.welfare-story-meta { color:var(--w-ochre); font-size:17px; }
-.welfare-page :is(a,button,summary):focus-visible { outline:2px solid var(--w-green); outline-offset:4px; }
-
-.welfare-viewer button:focus-visible { outline-color:var(--w-gold); }
-@media(max-width:1050px) { .welfare-page .welfare-wrap { width:calc(100% - 48px); } .welfare-hero-grid { gap:28px; } }
-@media(max-width:760px) { .welfare-page .welfare-wrap { width:calc(100% - 36px); } .welfare-hero-grid,.welfare-pair { grid-template-columns:1fr; gap:22px; }   .welfare-section,.welfare-essentials,.welfare-hero { padding-block:32px; } .welfare-page p,.welfare-hero-copy p { font-size:19px; } .welfare-section-head { align-items:start; flex-direction:column; } }
-@media(max-width:500px) { .welfare-activities article { grid-template-columns:1fr; }    .welfare-viewer { padding:10px; } .welfare-viewer-stage { padding-inline:0; } .welfare-viewer-stage img { inset:0; width:100%; } .welfare-viewer button { width:44px; height:44px; background:#244638e8; }  }
-@media(prefers-reduced-motion:reduce) { .welfare-page *, .welfare-page *::before,.welfare-page *::after { transition:none!important; } }
-
-@media(max-width:500px) { .welfare-care-body { padding:20px; } }
-@media(prefers-reduced-motion:reduce) { .welfare-pair article:hover { transform:none; } }
-
-.welfare-area-heading { display:grid; grid-template-columns:1.2fr .8fr; align-items:end; gap:32px; }
-.welfare-area-heading>p { border-left:1px solid var(--w-line); padding-left:24px; color:#46564b; font-size:23px; }
-#welfare-support-areas { scroll-margin-top:100px; }
-.welfare-dignity { background:var(--w-forest); color:white; padding:44px 0; }
-.welfare-dignity-grid { display:grid; grid-template-columns:1fr 1fr; align-items:center; gap:36px; }
-.welfare-dignity-copy { display:flex; align-items:flex-start; gap:22px; }
-.welfare-dignity-copy>svg { flex:none; color:var(--w-gold); }
-.welfare-dignity .welfare-eyebrow,.welfare-values svg { color:var(--w-gold); }
-.welfare-dignity h2,.welfare-dignity h3 { color:white; }
-.welfare-dignity p { color:#e0ece3; margin-top:12px; font-size:19px; }
-.welfare-values { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
-.welfare-values article { border-left:1px solid #ffffff40; padding:0 16px; text-align:center; }
-.welfare-values h3 { font-size:20px; margin-top:12px; }
-.welfare-values p { font-size:20px; line-height:1.7; }
-.welfare-request { display:grid; grid-template-columns:.8fr 1.2fr; gap:32px; padding:30px; border:1px solid #b9cbbd; border-radius:12px; align-items:center; background:#fff; }
-.welfare-request>div:first-child p { margin:12px 0 20px; font-size:19px; }
-.welfare-steps { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px; border-left:1px solid var(--w-line); padding-left:28px; }
-.welfare-steps article { display:grid; align-content:start; gap:10px; }
-.welfare-steps h3 { font-size:24px; }
-.welfare-steps p { font-size:20px; line-height:1.7; }
-.welfare-giving { background:var(--w-ivory); padding:44px 0; }
-.welfare-giving-grid { display:grid; grid-template-columns:.85fr 1.15fr; gap:36px; align-items:center; }
-.welfare-giving .welfare-photo { max-height:350px; }
-.welfare-giving h2+p { margin-top:12px; }
-.welfare-supplies { list-style:none; padding:0; margin:22px 0; display:grid; grid-template-columns:1fr 1fr; gap:14px; }
-.welfare-supplies li { display:flex; align-items:center; gap:10px; font-size:18px; line-height:1.4; }
-.welfare-supplies .welfare-round { width:42px; height:42px; }
-.welfare-buttons { display:flex; flex-wrap:wrap; gap:12px; }
-.welfare-outline { background:transparent; color:var(--w-forest); border:1px solid var(--w-forest); }
-.welfare-outline:hover { background:#e7eee3; }
-.welfare-activities h3 a { color:inherit; }
-.welfare-photo,.welfare-viewer button { cursor:pointer; }
-.welfare-viewer { box-sizing:border-box; }
-@media(max-width:1050px) { .welfare-dignity-grid,.welfare-request { grid-template-columns:1fr; } .welfare-steps { border-left:0; border-top:1px solid var(--w-line); padding:24px 0 0; } }
-@media(max-width:760px) { .welfare-hero-grid,.welfare-area-heading,.welfare-giving-grid { grid-template-columns:1fr; gap:22px; } .welfare-area-heading>p { border:0; padding:0; } .welfare-dignity,.welfare-giving { padding:32px 0; } .welfare-request { padding:22px; } .welfare-dignity-copy>svg { width:36px; } }
-@media(max-width:550px) { .welfare-values,.welfare-steps,.welfare-supplies { grid-template-columns:1fr; } .welfare-values article { border-left:0; border-top:1px solid #ffffff40; padding:18px 0; text-align:left; } .welfare-dignity-copy { display:block; } .welfare-dignity-copy>svg { margin-bottom:12px; } .welfare-steps article { border-bottom:1px solid var(--w-line); padding-bottom:16px; } .welfare-buttons>a { width:100%; } }
+.welfare-viewer button:focus-visible{ outline-color:var(--w-gold); }
+@media(max-width:500px){.welfare-viewer{ padding:10px; }
+.welfare-viewer-stage{ padding-inline:0; }
+.welfare-viewer-stage img{ inset:0; width:100%; }
+.welfare-viewer button{ width:44px; height:44px; background:#244638e8; }
+}
+.welfare-viewer button{ cursor:pointer; }
+.welfare-viewer{ box-sizing:border-box; }
