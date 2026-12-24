@@ -102,34 +102,6 @@ function AboutImage({
   );
 }
 
-/* Concise copy. Overrides the longer admin text until the database is updated. */
-const COPY = {
-  who: 'We work for animals that are hurt, abandoned or vulnerable, and for people who need practical help. Our focus is rescue and care, human support and community awareness. You can volunteer with us or get in touch to ask how to help.',
-  animal: 'Our work for animals covers rescue, care and rehabilitation. You can help by contacting us about an animal in need, learning responsible animal care, and encouraging your neighbourhood to treat street and companion animals well.',
-  human: 'We offer practical assistance to people in need, supported by awareness and community participation. You can help by volunteering your time, telling us about local needs, or joining our outreach.',
-  values: {
-    compassion: 'We respond to animals and people in need with patience and care.',
-    dignity: 'Every person and animal deserves to be treated with respect.',
-    responsibility: 'We aim to act carefully, honestly and in the interest of those helped.',
-    community: 'Lasting welfare grows when neighbours, volunteers and supporters take part together.',
-  },
-  mission: 'To protect and care for animals, support people in need, and encourage communities to take part in welfare work.',
-  vision: 'Communities where animals are safe and people in need are not left unsupported.',
-  team: 'Meet the people behind our animal and human welfare work.',
-};
-
-/* Demonstration profiles: local development only, never in production builds. */
-const PHOTO = n => `/images/about/team-${n}.jpg`;
-const PREVIEW = import.meta.env.DEV ? [
-  ['Aarav Mehta', 'Animal Rescue Coordinator', 'Coordinates rescue requests and follow-up care.'],
-  ['Priya Nair', 'Feeding Programme Lead', 'Plans feeding rounds with local volunteers.'],
-  ['Rohan Verma', 'Human Welfare Coordinator', 'Organises practical support for people in need.'],
-  ['Sneha Kapoor', 'Community Outreach Lead', 'Connects neighbourhoods with welfare activities.'],
-  ['Vikram Singh', 'Volunteer Coordinator', 'Helps new volunteers find suitable roles.'],
-  ['Ananya Sharma', 'Welfare Awareness Lead', 'Runs talks on responsible animal care.'],
-  ['Kabir Malhotra', 'Rescue Support Associate', 'Assists with transport and supplies.'],
-].map(([name, designation, description], i) => ({ id: `preview-${i + 4}`, name, designation, description, image: PHOTO(i + 4) })) : [];
-
 function useReducedMotion() {
   const query = '(prefers-reduced-motion: reduce)';
   const [reduced, setReduced] = useState(() => window.matchMedia(query).matches);
@@ -198,7 +170,7 @@ function Intro({ slides, hash }) {
       <div className="about-container">
         <div className="about-intro-controls">
           {slides.map((item, i) => (
-            <button key={item.tab} type="button" aria-pressed={i === slide} onClick={() => setSlide(i)}>{item.tab}</button>
+            <button key={i} type="button" aria-pressed={i === slide} onClick={() => setSlide(i)}>{item.tab}</button>
           ))}
           <span />
           <button type="button" aria-label="Previous section" onClick={() => move(-1)}><ChevronLeft size={18} /></button>
@@ -207,7 +179,7 @@ function Intro({ slides, hash }) {
         </div>
         <div className="about-slides">
           {slides.map((item, i) => (
-            <div key={item.tab} id={item.id} className={`about-slide about-slide-${i}${i === slide ? ' is-active' : ''}`}>
+            <div key={i} id={item.id} className={`about-slide about-slide-${i}${i === slide ? ' is-active' : ''}`}>
               <svg className="about-waves" viewBox="0 0 600 100" preserveAspectRatio="none" aria-hidden="true">
                 <path d="M0 70C120 20 260 100 400 60S560 30 600 40V100H0Z" />
                 <path d="M0 90C160 50 280 110 440 80S560 70 600 66V100H0Z" />
@@ -217,8 +189,10 @@ function Intro({ slides, hash }) {
               <Paws />
               <figure>
                 <div className="about-frame">
+                  {item.image ? <>
                   <img className="about-frame-backdrop" src={item.image} alt="" aria-hidden="true" />
                   <img className="about-frame-photo" src={item.image} alt={item.alt} />
+                  </> : <AboutImage label={item.alt} />}
                 </div>
                 <span className="about-frame-badge"><item.Icon size={26} aria-hidden="true" /></span>
                 {item.caption && <figcaption>{item.caption}</figcaption>}
@@ -228,7 +202,7 @@ function Intro({ slides, hash }) {
                 <h2>{item.title} <em>{item.accent}</em></h2>
                 <p>{item.text}</p>
                 <ul className="about-points">
-                  {item.points.map(([Icon, label]) => <li key={label}><Icon size={18} aria-hidden="true" />{label}</li>)}
+                  {item.points.map(([Icon, label], index) => <li key={index}><Icon size={18} aria-hidden="true" />{label}</li>)}
                 </ul>
                 {item.to && <Link to={item.to} className="about-text-link">{item.link}<ArrowUpRight size={17} aria-hidden="true" /></Link>}
               </div>
@@ -361,13 +335,13 @@ export default function About() {
     );
   }
 
-  const { banner, introduction, story, purpose, values, team } = data;
-  const teamCards = [...[...team.members].sort((a, b) => a.order - b.order), ...PREVIEW];
+  const { banner, who, introduction, story, purpose, values, team } = data;
+  const teamCards = [...team.members].sort((a, b) => a.order - b.order);
   const slides = [
-    { tab: 'Who We Are', Icon: HeartHandshake, title: 'A community for', accent: 'animal and human welfare', points: [[PawPrint, 'Rescue and care'], [HeartHandshake, 'Human support'], [Users, 'Community awareness']], art: 'leaf', image: '/images/home/about.jpg', alt: 'Representative image of animal care', caption: 'Representative image', text: `${contact.location ? `Based in ${contact.location}, Kind Pet Soul is` : 'Kind Pet Soul is'} an animal and human welfare NGO. ${COPY.who}`, to: '/volunteer', link: 'Volunteer with us' },
-    { tab: 'Animal Welfare', Icon: PawPrint, title: 'Rescue, care and', accent: 'a better life for animals', points: [[PawPrint, 'Animal rescue'], [Heart, 'Care'], [ShieldCheck, 'Rehabilitation']], art: 'paws', image: imageUrl(introduction.image), alt: introduction.imageAlt, caption: introduction.caption, text: COPY.animal, to: '/animal-rescue', link: 'Explore Animal Welfare' },
-    { tab: 'Human Welfare', Icon: HandHeart, id: 'human-rescue', title: 'Support and dignity', accent: 'for people in need', points: [[HandHeart, 'Practical help'], [HeartHandshake, 'Awareness'], [Users, 'Participation']], art: 'people', image: imageUrl(story.image), alt: story.imageAlt, text: COPY.human, to: '/human-welfare', link: story.buttonText },
-  ];
+    [who, HeartHandshake, [PawPrint, HeartHandshake, Users], 'leaf', '/volunteer'],
+    [introduction, PawPrint, [PawPrint, Heart, ShieldCheck], 'paws', '/animal-rescue'],
+    [story, HandHeart, [HandHeart, HeartHandshake, Users], 'people', '/human-welfare', 'human-rescue'],
+  ].map(([item, Icon, icons, art, to, id]) => ({ tab: item.eyebrow, Icon, id, title: item.heading, accent: item.highlightedText, points: item.points.map((label, i) => [icons[i], label]), art, image: imageUrl(item.image), alt: item.imageAlt, caption: item.caption, text: item.paragraphs.join(' '), to, link: item.buttonText }));
   return (
     <article
       className="about-page"
@@ -459,7 +433,7 @@ export default function About() {
                       {title}
                     </h3>
                     <p>
-                      {COPY.values[key] || description}
+                      {description}
                     </p>
                   </div>
                 </div>
@@ -503,7 +477,7 @@ export default function About() {
                 </h3>
 
                 <p>
-                  {COPY.mission}
+                  {purpose.mission.description}
                 </p>
               </div>
             </div>
@@ -519,7 +493,7 @@ export default function About() {
                 </h3>
 
                 <p>
-                  {COPY.vision}
+                  {purpose.vision.description}
                 </p>
               </div>
             </div>
@@ -543,7 +517,7 @@ export default function About() {
             </h2>
 
             <p>
-              {COPY.team}
+              {team.description}
             </p>
           </div>
 
