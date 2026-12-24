@@ -30,8 +30,8 @@
 .atd-photo-trigger:is(:hover,:focus-visible) .atd-view-label { background:#176b50; color:#fff }
 .atd-placeholder { display:flex; justify-content:center; align-items:center; width:100%; aspect-ratio:3/2; border-radius:16px; background:#eaf5ed; color:#246344 }
 .atd-cover { margin:20px 0 0 }
-.atd-cover .atd-photo-trigger { display:inline-block; max-width:100%; border-radius:16px; box-shadow:0 12px 28px #173d2e1f }
-.atd-cover img { width:auto; height:auto; max-width:min(100%,640px); max-height:420px }
+.atd-cover .atd-photo-trigger { display:inline-block; max-width:min(100%,640px); border-radius:16px; box-shadow:0 12px 28px #173d2e1f }
+.atd-cover img { width:auto; height:auto; max-width:100%; max-height:420px }
 .atd-cover .atd-placeholder { max-width:520px; margin:auto }
 
 /* Story text */
